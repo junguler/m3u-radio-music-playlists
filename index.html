@@ -1280,6 +1280,9 @@ html[data-theme="concrete"] .tw-selbar { background: var(--yellow); color: var(-
     .playlist-track.buffering::after { animation: none; }
     .modal-overlay, .modal { transition: none; }
     .switch-slider, .switch-slider::before, .tree-toggle svg { transition: none; }
+    /* The narrow-screen and twin-pane variants of these come later in the sheet and would win the cascade over the earlier reduced-motion rules. */
+    .preview-audio-container .np-song, .preview-audio-container .np-stack, .preview-audio-container .np-stack .playlist-now-playing { transition: none !important; }
+    .rec-panel:not([hidden]) { animation: none !important; }
 }
     /* --- One control size for every icon button in the preview: header actions, playlist bar (steppers, Test, Songs, Record) and player transport. ---
        The goto number box keeps its width but shares the height. Touch screens step all of them up together. */
@@ -2908,7 +2911,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                                     </div>
                                     <div class="settings-row">
                                         <div class="theme-toggle" id="themeToggle" data-tmode="dark" role="group" aria-label="Choose a theme">
-                                            <button type="button" class="theme-btn" data-theme="auto" title="Follow your system color-scheme preference" aria-label="Use automatic theme based on system preference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg><span class="theme-btn-label">Auto</span></button>
+                                            <button type="button" class="theme-btn" data-theme="auto" title="Follow your system color-scheme preference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg><span class="theme-btn-label">Auto</span></button>
                                             <button class="theme-btn" data-dark="dark" data-light="light" data-theme="dark" title="Dark / Light theme"><svg class="ic-d" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3c-4.97.0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98.0-5.4-2.42-5.4-5.4.0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 7c-2.76.0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55.0 1-.45 1-1s-.45-1-1-1H2c-.55.0-1 .45-1 1s.45 1 1 1zm18 0h2c.55.0 1-.45 1-1s-.45-1-1-1h-2c-.55.0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41.0-.39.39-.39 1.03.0 1.41l1.06 1.06c.39.39 1.03.39 1.41.0s.39-1.03.0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41.0-.39.39-.39 1.03.0 1.41l1.06 1.06c.39.39 1.03.39 1.41.0.39-.39.39-1.03.0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03.0-1.41-.39-.39-1.03-.39-1.41.0l-1.06 1.06c-.39.39-.39 1.03.0 1.41s1.03.39 1.41.0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03.0-1.41-.39-.39-1.03-.39-1.41.0l-1.06 1.06c-.39.39-.39 1.03.0 1.41s1.03.39 1.41.0l1.06-1.06z"/></svg><span class="theme-btn-label lb-d">Dark</span><span class="theme-btn-label lb-l">Light</span></button>
                                             <button class="theme-btn" data-dark="hc-dark" data-light="hc-light" data-theme="hc-dark" title="High contrast theme"><svg class="ic-d" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 2a10 10 0 000 20 10 10 0 000-20zm0 2v16a8 8 0 010-16z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 2a10 10 0 000 20 10 10 0 000-20zm0 18V4a8 8 0 010 16z"/></svg><span class="theme-btn-label lb-d">HC Dark</span><span class="theme-btn-label lb-l">HC Light</span></button>
                                             <button class="theme-btn" data-dark="concrete" data-light="concrete-light" data-theme="concrete" title="Concrete Signal theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 3h18v18H3V3zm4 4v10h10V7H7z"/></svg><span class="theme-btn-label">Concrete</span></button>
@@ -2950,7 +2953,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                                         <div class="theme-swatches" id="themeSwatches"></div>
                                     </div>
                                     <div class="theme-custom-row">
-                                        <input type="color" id="themeColorInput" value="#8080ff" title="Pick a custom color" />
+                                        <input type="color" id="themeColorInput" value="#8080ff" title="Pick a custom color" aria-label="Pick a custom theme color" />
                                         <button id="themeResetBtn" class="theme-reset-btn">Reset</button>
                                     </div>
                                 </div>
@@ -5915,9 +5918,11 @@ function stopTransport(mediaEl) {
 // Two buttons at the player's top right, for files with a known length and for files read through the page's own buffer ("Load extra source"), never live streams.
 // Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered. A-B repeat: press for A, press again for B to loop that part; a third press clears it.
 const SPEED_STEPS = [1, 1.25, 1.5, 2, 0.5, 0.75], SPEED_KEY = "playSpeed";
+let fileToolsResizeObserver = null;
 function wireFileTools(mediaEl) {
     const tools = document.querySelector("#modalContent .player-controls-row .player-file-tools");
     if (!tools || tools._wiredFor === mediaEl) return;
+    if (fileToolsResizeObserver) { fileToolsResizeObserver.disconnect(); fileToolsResizeObserver = null; }
     tools._wiredFor = mediaEl;
     const abBtn = document.getElementById("playerAbBtn"), spBtn = document.getElementById("playerSpeedBtn");
     const abVal = abBtn.querySelector(".btn-val"), spVal = spBtn.querySelector(".btn-val");
@@ -5990,7 +5995,13 @@ function wireFileTools(mediaEl) {
     ["loadedmetadata", "durationchange", "playing"].forEach((ev) => mediaEl.addEventListener(ev, sync));
     // A new track starts at normal speed with no repeat; the saved speed returns once its length is known.
     ["loadstart", "emptied"].forEach((ev) => mediaEl.addEventListener(ev, () => { if (a !== null) clearAb(); mediaEl.defaultPlaybackRate = 1; mediaEl.playbackRate = 1; }));
-    if (typeof ResizeObserver === "function" && row) new ResizeObserver(placeMarks).observe(row);
+    if (typeof ResizeObserver === "function" && row) {
+        fileToolsResizeObserver = new ResizeObserver(() => {
+            if (!row.isConnected) { fileToolsResizeObserver.disconnect(); fileToolsResizeObserver = null; return; }
+            placeMarks();
+        });
+        fileToolsResizeObserver.observe(row);
+    }
     setRate(1);
     paintAb();
     sync();
@@ -7148,6 +7159,12 @@ function handleTreeClick(e) {
         if (path) navigateTo(path);
     }
 }
+// A lazy image that a re-render discards before it ever intersects stays observed (the only unobserve paths are intersect and error).
+// Unobserve everything still queued in a container just before its innerHTML is replaced.
+function unobserveLazyIn(container) {
+    if (!intersectionObserver) return;
+    container.querySelectorAll("img.lazy").forEach((im) => intersectionObserver.unobserve(im));
+}
 function setupIntersectionObserver() {
     intersectionObserver = new IntersectionObserver(
         (e) => {
@@ -7909,6 +7926,7 @@ function render() {
         html += `<button class="load-more-btn" id="loadMoreBtn">Show more (${all.length - visibleItems.length} remaining)</button>`;
     }
     html += "</div>";
+    unobserveLazyIn(mainEl);
     mainEl.innerHTML = html;
     document.querySelectorAll(".file-thumbnail.lazy").forEach((img) => {
         intersectionObserver.observe(img);
@@ -8331,7 +8349,7 @@ const npDebug = {
     state: "idle", streamUrl: "", station: "", startedAt: null, lastPollAt: null,
     lastTitle: "", lastSource: "", lastTitleAt: null, lastError: "", sources: Object.create(null)
 };
-window.__radioMetadataDebug = npDebug;
+if (DEBUG) window.__radioMetadataDebug = npDebug;
 let healthTest = null;
 let testUiAt = 0;
 let songsHeard = [];
@@ -12350,6 +12368,7 @@ function syncGallery(filePath, kind) {
         if (items.length < 2 || !items.some((it) => it.path === filePath)) { hideGallery(); return false; }
         gallery = { key, kind, items };
         rail.dataset.kind = kind;
+        unobserveLazyIn(rail);
         rail.innerHTML = `<div class="gal-head"><span>${GALLERY_LABELS[kind]}</span><span class="gal-count" id="galCount"></span></div><div class="gal-list">${items.map((it, i) => galleryItemHtml(it, i, kind)).join("")}</div>`;
         if (kind === "image") rail.querySelectorAll(".gal-thumb.lazy").forEach((img) => intersectionObserver.observe(img));
     }
@@ -12646,6 +12665,14 @@ function metaDerive() {
     if (a && a.kbps && !a.vbr) v.bitrate = (a.approx ? "~" : "") + a.kbps + " kbps";
     else if (META.dur && META.size) v.bitrate = (a && a.vbr ? "VBR · ~" : "~") + Math.round((META.size * 8) / META.dur / 1000) + " kbps";
 }
+// Shared meta-bar markup for the modal player (metaPaint) and the twin panes (paintMeta): one row per [label, value, tip] entry, the doubled marquee track, and the resize wiring.
+function metaBarBuild(bar, entries) {
+    const items = entries.map(([l, v, t]) => '<span class="mi" title="' + escapeHtml(t != null ? t : v) + '"><span class="ml">' + escapeHtml(l) + '</span> <span class="mv">' + escapeHtml(v) + "</span></span>").join("");
+    bar.innerHTML = '<div class="mb-run"><div class="mb-t">' + items + '</div><div class="mb-t" aria-hidden="true" hidden></div></div>';
+    bar.scrollLeft = 0;
+    if (!bar._ro && typeof ResizeObserver === "function") { bar._ro = new ResizeObserver(() => Marquee.fitBar(bar)); bar._ro.observe(bar); }
+    Marquee.fitBar(bar);
+}
 function metaPaint() {
     const bar = document.getElementById("metaBar");
     if (!META.kind || bar.hidden) return;
@@ -12675,10 +12702,7 @@ function metaPaint() {
         return;
     }
     bar._sig = sig;
-    const items = keys.map((k) => '<span class="mi" title="' + escapeHtml(tip(k)) + '"><span class="ml">' + escapeHtml(META.labels[k] || META_LABELS[k]) + '</span> <span class="mv">' + escapeHtml(META.vals[k]) + "</span></span>").join("");
-    bar.innerHTML = '<div class="mb-run"><div class="mb-t">' + items + '</div><div class="mb-t" aria-hidden="true" hidden></div></div>';
-    bar.scrollLeft = 0;
-    Marquee.fitBar(bar);
+    metaBarBuild(bar, keys.map((k) => [META.labels[k] || META_LABELS[k], META.vals[k], tip(k)]));
 }
 // Button and bar follow the one saved choice (open/closed) for every picture, video and song until changed.
 function metaSync() {
@@ -13307,15 +13331,19 @@ function encodePathForUrl(path) {
 }
 // Where a hosted file loads from: next to this page, except files the build left out of the site (flagged "external", the large "---" files),
 // which load from the GitHub repo. Falls back to the relative URL when the repo is unknown.
-function hostedUrl(path) {
-    const f = filesByPath.get(path);
+// One place for the hosted-URL rules, used by hostedUrl (main library) and hostedUrlIn (twin contexts).
+function hostedUrlCtx(files, index, path) {
+    const f = files.get(path);
     if (PREVIEW.active) return previewUrl(path, f);
-    const s = fileIndex && fileIndex.source;
+    const s = index && index.source;
     if (f && f.external && s && s.repo && s.branch) {
         // f.repo: the file's real path when the index lists it elsewhere (a "checked" file shown in its parent folder).
         return `https://raw.githubusercontent.com/${s.repo}/${encodePathForUrl(s.branch)}/${encodePathForUrl(f.repo || path)}`;
     }
     return `./${encodePathForUrl(path)}`;
+}
+function hostedUrl(path) {
+    return hostedUrlCtx(filesByPath, fileIndex, path);
 }
 // Escapes text and quoted attribute values (&, <, >, " and '). A plain replace: a DOM element per call added up (one per line in a 10,000-line preview).
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -15651,12 +15679,7 @@ const TWIN = (() => {
         }
         return true;
     }
-    function hostedUrlIn(c, path) {
-        const f = c.filesByPath.get(path), s = c.fileIndex && c.fileIndex.source;
-        if (PREVIEW.active) return previewUrl(path, f);
-        if (f && f.external && s && s.repo && s.branch) return `https://raw.githubusercontent.com/${s.repo}/${encodePathForUrl(s.branch)}/${encodePathForUrl(f.repo || path)}`;
-        return `./${encodePathForUrl(path)}`;
-    }
+    function hostedUrlIn(c, path) { return hostedUrlCtx(c.filesByPath, c.fileIndex, path); }
     function walk(c, path) {
         let items = c.fileIndex.root;
         for (const n of path) {
@@ -15945,6 +15968,7 @@ const TWIN = (() => {
         }
         html += "</div>";
         if (!all.length) html += emptyHtml("Empty folder.");
+        unobserveLazyIn(sc);
         sc.innerHTML = html;
         sc.scrollTop = top;
         if (intersectionObserver) sc.querySelectorAll(".file-thumbnail.lazy").forEach((img) => intersectionObserver.observe(img));
@@ -16557,6 +16581,7 @@ const TWIN = (() => {
                     const idx = names.indexOf(item.name);
                     const thumb = (n) => `<img class="gal-thumb lazy" ${p.source === "local" ? `data-tlocal="${escapeHtml(fullOf(p, n))}"` : `data-src="${escapeHtml(hostedUrlIn(c, fullOf(p, n)))}"`} alt="" decoding="async">`;
                     body.classList.add("tw-has-rail");
+                    unobserveLazyIn(body);
                     body.innerHTML = `<aside class="gallery-rail tw-rail" data-kind="image" aria-label="Pictures in this folder"><div class="gal-head"><span>Images</span><span class="gal-count">${idx + 1} / ${names.length}</span></div><div class="gal-list">${names.map((n, i) => `<button type="button" class="gal-item${i === idx ? " active" : ""}" data-rn="${escapeHtml(n)}" title="${escapeHtml(n)}" aria-label="${escapeHtml(n)}"${i === idx ? ' aria-current="true"' : ""}><span class="gal-ico">${icons.image}</span>${thumb(n)}</button>`).join("")}</div></aside><div class="tw-gal-main">${img}</div>`;
                     if (intersectionObserver) body.querySelectorAll(".gal-thumb.lazy").forEach((im) => intersectionObserver.observe(im));
                     const act = body.querySelector(".gal-item.active");
@@ -16645,12 +16670,10 @@ const TWIN = (() => {
         btn.title = (META.open ? "Hide" : "Show") + " file details";
         bar.hidden = !on;
         if (!on) return;
-        const items = p.metaRows.map(([l, v]) => '<span class="mi" title="' + escapeHtml(v) + '"><span class="ml">' + escapeHtml(l) + '</span> <span class="mv">' + escapeHtml(v) + "</span></span>").join("");
-        if (bar._sig === items) return;
-        bar._sig = items;
-        bar.innerHTML = '<div class="mb-run"><div class="mb-t">' + items + '</div><div class="mb-t" aria-hidden="true" hidden></div></div>';
-        if (!bar._ro && typeof ResizeObserver === "function") { bar._ro = new ResizeObserver(() => Marquee.fitBar(bar)); bar._ro.observe(bar); }
-        Marquee.fitBar(bar);
+        const sig = p.metaRows.map(([l, v]) => l + "|" + v).join("\u0000");
+        if (bar._sig === sig) return;
+        bar._sig = sig;
+        metaBarBuild(bar, p.metaRows);
     }
     function toggleMeta() {
         META.open = !META.open;
