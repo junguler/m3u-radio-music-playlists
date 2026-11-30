@@ -2962,7 +2962,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                                     <div class="settings-row">
                                         <div class="intensity-bar-wrap">
                                             <span class="intensity-bar-label">Square</span>
-                                            <div class="intensity-bar depth-bar" id="depthControl" role="group" aria-label="Corner rounding: square on the left, round on the right">
+                                            <div class="intensity-bar" id="depthControl" role="group" aria-label="Corner rounding: square on the left, round on the right">
                                                 <button type="button" class="intensity-seg depth-seg" data-depth="1" title="Square" aria-label="Square"><span class="depth-seg-preview"></span></button>
                                                 <button type="button" class="intensity-seg depth-seg" data-depth="2" title="Mild" aria-label="Mild"><span class="depth-seg-preview"></span></button>
                                                 <button type="button" class="intensity-seg depth-seg" data-depth="3" title="Moderate" aria-label="Moderate"><span class="depth-seg-preview"></span></button>
@@ -2980,7 +2980,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <div class="view-toggle" role="group" aria-label="View mode">
                     <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></button>
                     <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again to reset the tree width)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg></button>
-                    <button class="view-btn twin-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to put the panels side by side with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 4h8v16H3V4zm10 0h8v16h-8V4z"/></svg></button>
+                    <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to put the panels side by side with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 4h8v16H3V4zm10 0h8v16h-8V4z"/></svg></button>
                 </div>
                 </div>
             </div>
@@ -3174,7 +3174,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <div class="modal-actions"><button class="modal-btn" id="previewModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
-                <div class="pv-actions pv-presets" id="pvPresets" hidden></div>
+                <div class="pv-actions" id="pvPresets" hidden></div>
                 <label class="pv-label" for="previewJsonInput">Index JSON link</label>
                 <input class="pv-input" id="previewJsonInput" type="text" inputmode="url" placeholder="user/repo   (or a full link to its file_index.json)" autocomplete="off" autocapitalize="off" spellcheck="false" />
                 <label class="pv-label" for="previewFilesInput">Load files from <span>(optional)</span></label>
@@ -4748,6 +4748,7 @@ function formatFileSize(bytes) {
     let i = 0, v = bytes;
     if (v < 1024 && Number.isInteger(v)) return v + " B";
     while (v >= 1024 && i < 4) { v /= 1024; i++; }
+    if (i < 4 && v.toFixed(2) >= 1024) { v /= 1024; i++; } // 1048575 B rounds to "1 MB", not "1024 KB"
     return parseFloat(v.toFixed(2)) + " " + SIZE_UNITS[i];
 }
 // "1.2 MB" text of a file, made on first use and kept ("—" while only the lean index has loaded). Folders have none.
@@ -4958,6 +4959,7 @@ function parseSearch(q) {
         else words.push(tok);
     }
     const out = { text: words.join(" "), tests, sort, fsig: fsig.join(" ") };
+    if (/(?:^|\s)-?(?:newer|older):/.test(q)) return out; // measured from "now": parse again each time so a long-open page stays right
     if (searchParseCache.size > 50) searchParseCache.clear();
     searchParseCache.set(q, out);
     return out;
@@ -13253,6 +13255,7 @@ function formatBytes(bytes) {
         n /= 1024;
         i++;
     }
+    if (i > 0 && i < units.length - 1 && n.toFixed(1) >= 1024) { n /= 1024; i++; } // 1048575 B reads "1.0 MB", not "1024.0 KB"
     return `${n.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 // Walks the flattened allFiles (built once by preprocessFiles), not fileIndex.root, to stay cheap for thousands of entries.
@@ -13600,12 +13603,12 @@ function mdInline(src, env) {
     });
     src = src.replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s+[^<>]*)?\/?>/g, (m) => hold(m));
     const imgHtml = (alt, url, title) => `<img src="${attr(url)}" alt="${attr(alt)}"${title ? ` title="${attr(title)}"` : ""}>`;
-    src = src.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"([^"]*)")?\s*\)/g, (m, alt, url, title) => hold(imgHtml(alt, url, title)));
+    src = src.replace(/!\[([^\]]*)\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))+)>?(?:\s+"([^"]*)")?\s*\)/g, (m, alt, url, title) => hold(imgHtml(alt, url, title)));
     src = src.replace(/!\[([^\]]*)\]\[([^\]]*)\]/g, (m, alt, ref) => {
         const r = refOf(ref || alt);
         return r ? hold(imgHtml(alt, r.url, r.title)) : m;
     });
-    const linkRe = /\[((?:[^[\]]|\u0000\d+\u0000)*)\]\(\s*<?([^)\s>]*)>?(?:\s+"([^"]*)")?\s*\)/g;
+    const linkRe = /\[((?:[^[\]]|\u0000\d+\u0000)*)\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))*)>?(?:\s+"([^"]*)")?\s*\)/g;
     for (let pass = 0; pass < 3; pass++) {
         src = src.replace(linkRe, (m, text, url, title) => hold(`<a href="${attr(url)}"${title ? ` title="${attr(title)}"` : ""}>${fmt(text)}</a>`));
     }
