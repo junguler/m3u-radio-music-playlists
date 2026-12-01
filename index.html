@@ -436,7 +436,7 @@ html[data-theme="hc-dark"] .view-toggle, html[data-theme="hc-light"] .view-toggl
 }
 .main { flex: 1; overflow: auto; padding: 0.75rem; display: flex; flex-direction: column; }
 .main-content { flex: 1; }
-.stats-bar { display: flex; gap: 1rem; margin-bottom: 0.5rem; font-size: var(--data-size); line-height: 1.4; color: var(--text-muted); }
+.stats-bar { display: flex; flex-wrap: wrap; row-gap: 0.25rem; gap: 1rem; margin-bottom: 0.5rem; font-size: var(--data-size); line-height: 1.4; color: var(--text-muted); }
 .stat { display: flex; align-items: center; gap: 0.25rem; }
 .stat svg { width: 12px; height: 12px; color: var(--accent-text, var(--accent)); }
 .stat-link { background: none; border: none; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
@@ -2029,7 +2029,7 @@ body.twin-on .header-actions { margin-left: auto; }
 .tw-tools { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
 .tw-tools .tw-zip { padding: 0.25rem; }
 .tw-tools .tw-sort { width: auto; max-width: 9rem; }
-.tw-tools .tw-favtab { padding: 0.25rem; }
+.tw-tools .tw-favtab, .tw-tools .tw-shuf, .tw-tools .tw-rand { padding: 0.25rem; }
 .tw-tools .tw-favtab[aria-pressed="true"] { color: var(--accent-text, var(--accent)); border-color: var(--accent-text, var(--accent)); }
 /* The Favorites tab replaces one panel's file list; the view/sort/zip tools mean nothing there, so only the tab button stays. */
 .tw-pane[data-tab="fav"] .tw-tools > :not(.tw-favtab) { display: none; }
@@ -2980,7 +2980,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <div class="view-toggle" role="group" aria-label="View mode">
                     <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></button>
                     <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again to reset the tree width)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg></button>
-                    <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to put the panels side by side with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 4h8v16H3V4zm10 0h8v16h-8V4z"/></svg></button>
+                    <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to put the panels side by side with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 4h18v16H3zM5 6v12h14V6zM10 6h4v12h-4z"/></svg></button>
                 </div>
                 </div>
             </div>
@@ -3335,6 +3335,7 @@ const icons = {
     prevCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>`,
     nextCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>`,
     shuffleCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>`,
+    dice: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 4h16v16H4zM6 6v12h12V6zM9 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zM12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zM15 13.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/></svg>`,
     volDownCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>`,
     eq: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>`,
     volUpCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`,
@@ -7033,6 +7034,91 @@ async function exportM3u(paths, name) {
         m3uExportBusy = false;
     }
 }
+// ---- Shuffle play and Random play ----
+// Two buttons in every view's bar (the stats line, and each twin panel's head): "Shuffle play" = this folder, "Random play" = the whole library
+// (or the opened local folder). A random playlist/sound/video is picked and the player opens straight away with shuffle on and a random first item.
+// A playlist plays its own stations; a random sound or video becomes a queue of up to RANDOM_QUEUE_MAX random ones. The "everything" files (external) are left out.
+let randomStart = false; // read once by startPlaylistMode: begin at a random item instead of the first
+let shuffleBusy = false;
+const PLAY_CATS = new Set(["audio", "video", "playlist"]);
+const RANDOM_QUEUE_MAX = 300;
+const isPlayableItem = (it) => it.type === "file" && !it.external && PLAY_CATS.has(categoryForName(it.name));
+let playableMemo = { ref: null, len: -1, has: false };
+function libraryHasPlayable(list) {
+    list = list || allFiles;
+    if (!list) return false;
+    if (playableMemo.ref === list && playableMemo.len === list.length) return playableMemo.has;
+    const has = list.some(isPlayableItem);
+    playableMemo = { ref: list, len: list.length, has };
+    return has;
+}
+function entriesOfItems(items, dir) {
+    const out = [];
+    for (const it of items) if (isPlayableItem(it)) out.push({ path: dir ? dir + "/" + it.name : it.name, name: it.name });
+    return out;
+}
+function entriesOfLibrary(list) {
+    const out = [];
+    for (const it of list) if (isPlayableItem(it)) out.push({ path: it.fullPath, name: it.name });
+    return out;
+}
+function shuffleNote(msg) { opStart(msg); opDone(msg, 2800); }
+// host: null (the page's own player window) or a twin panel's { use(), openFile(entry), openQueue(r) }.
+async function playShuffled(entries, host, label) {
+    if (shuffleBusy || extraBusy) return;
+    if (!entries.length) { shuffleNote("Nothing playable here."); return; }
+    shuffleBusy = true;
+    try {
+        const pick = entries[Math.floor(Math.random() * entries.length)];
+        isShuffle = true;
+        randomStart = true;
+        if (categoryForName(pick.name) === "playlist") {
+            if (host) await host.openFile(pick);
+            else {
+                await openFile(pick.path, "playlist", pick.name, true);
+                if (currentFilePath === pick.path) await startPlaylistMode();
+            }
+            announce(`${label}: ${pick.name}`);
+            return;
+        }
+        const media = entries.filter((e) => categoryForName(e.name) !== "playlist");
+        for (let i = media.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [media[i], media[j]] = [media[j], media[i]]; }
+        if (host && !host.use()) return;
+        const local = host ? host.local : LOCAL.active;
+        const items = [];
+        for (const e of media) {
+            if (items.length >= RANDOM_QUEUE_MAX) break;
+            if (local && categoryForName(e.name) === "video") continue; // a bare blob link can't be identified by the station player
+            const title = e.name.replace(/\.[^.]+$/, "") || e.name;
+            try { items.push({ title, url: local ? await urlForPath(e.path) : new URL(hostedUrl(e.path), window.location.href).href }); } catch (err) { swallow(err); }
+        }
+        if (!items.length) { shuffleNote("Nothing playable here (videos of a local folder can't be queued)."); return; }
+        const name = `${label} (${items.length}).m3u`;
+        const old = new Map(EXTRA);
+        const path = extraAdd(name, extraBlobUrl(extraM3u(items)), true);
+        if (host) await host.openQueue({ path, type: "playlist", name });
+        else {
+            await openFile(path, "playlist", name, true);
+            if (currentFilePath === path) await startPlaylistMode();
+        }
+        const keep = new Set(TWIN.on ? TWIN.usedExtras() : []);
+        for (const [k, v] of old) { if (keep.has(k)) continue; extraRelease(v); EXTRA.delete(k); }
+    } catch (err) {
+        console.error(err);
+        shuffleNote("Could not start the player.");
+    } finally {
+        randomStart = false;
+        shuffleBusy = false;
+    }
+}
+function shufflePlayFolder() {
+    if (searchQuery) return;
+    playShuffled(entriesOfItems(getCurrentItems(), currentPath.join("/")), null, "Shuffle play");
+}
+function randomPlayAll() {
+    if (fileIndex && fileIndex.partial) { shuffleNote("The library is still loading. Try again in a moment."); return; }
+    playShuffled(entriesOfLibrary(allFiles), null, "Random play");
+}
 const selExportM3u = (list) => exportM3u(list.filter(selIsPlayable).map((e) => e.path), `selection-${list.filter(selIsPlayable).length}.m3u`);
 function selInit() {
     const main = document.getElementById("main");
@@ -7819,6 +7905,8 @@ function render() {
             ${folderCount} ${folderCount === 1 ? "folder" : "folders"}
           </span>
           ${searchQuery && parseSearch(searchQuery).sort === "new" ? "" : `<button type="button" class="stat stat-link" data-act="recent" title="The newest files of the whole library (the same as searching: type:file sort:new)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Recently changed</button>`}
+          ${!searchQuery && all.some(isPlayableItem) ? `<button type="button" class="stat stat-link" data-act="shuffle-folder" title="Play a random playlist, sound or video of this folder in the player, shuffled">${icons.shuffleCtl}Shuffle play</button>` : ""}
+          ${libraryHasPlayable() ? `<button type="button" class="stat stat-link" data-act="random-all" title="Play random items from the whole ${LOCAL.active ? "local folder" : "library"} in the player">${icons.dice}Random play</button>` : ""}
           ${currentView === "grid" ? thumbSizeCtl() : ""}
         </div>
         <div class="main-content">
@@ -8160,21 +8248,24 @@ function setupGotoStepper() {
 }
 async function startPlaylistMode() {
     if (!isPlaylistFile || !currentFilePath) return;
+    const wantRandom = randomStart;
+    randomStart = false;
     const startedFor = currentFilePath;
     const e = await urlForPath(currentFilePath),
         t = await parsePlaylistForCurrent(e);
     if (currentFilePath !== startedFor) return;
     failStreak = 0;
+    const first = wantRandom && t.length > 1 ? Math.floor(Math.random() * t.length) : 0; // Shuffle/Random play begins anywhere in the list
     await Promise.race([streamHealth.open(), new Promise((r) => setTimeout(r, 1200))]);
     if (currentFilePath !== startedFor) return;
     t.length > 0
         ? ((currentPlaylist = t),
-          (currentPlaylistIndex = 0),
-          isShuffle && ((shuffleHistory = [0]), refillShuffleBag()),
+          (currentPlaylistIndex = first),
+          isShuffle && ((shuffleHistory = [first]), refillShuffleBag()),
           document.getElementById("playPlaylistBtn").classList.add("hidden"),
           updatePlaylistUI(),
           syncTestUI(true),
-          playPlaylistTrack(0))
+          playPlaylistTrack(first))
         : (document.getElementById("modalBody").innerHTML = `
       <div class="preview-unavailable">
         <svg viewBox="0 0 24 24" fill="currentColor">
@@ -15364,7 +15455,7 @@ function setupNewFeatureListeners() {
     const $ = (id) => document.getElementById(id);
     $("treeCollapseAll").addEventListener("click", collapseAllFolders);
     $("breadcrumb").addEventListener("click", (e) => { if (e.target.closest("#zipFolderBtn")) downloadFolderZip(); });
-    $("main").addEventListener("click", (e) => { if (e.target.closest('[data-act="open-local"]')) openLocalFolder(); else if (e.target.closest('[data-act="go-home"]')) navigateTo([]); else if (e.target.closest('[data-act="recent"]')) showRecentlyChanged(); });
+    $("main").addEventListener("click", (e) => { if (e.target.closest('[data-act="open-local"]')) openLocalFolder(); else if (e.target.closest('[data-act="go-home"]')) navigateTo([]); else if (e.target.closest('[data-act="recent"]')) showRecentlyChanged(); else if (e.target.closest('[data-act="shuffle-folder"]')) shufflePlayFolder(); else if (e.target.closest('[data-act="random-all"]')) randomPlayAll(); });
     $("localBtn").addEventListener("click", openLocalFolder);
     $("localOpenBtn").addEventListener("click", () => { $("settingsMenu").classList.remove("active"); $("settingsBtn").setAttribute("aria-expanded", "false"); openLocalFolder(); });
     $("localCloseBtn").addEventListener("click", closeLocalFolder);
@@ -15645,7 +15736,7 @@ const TWIN = (() => {
         swap: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>',
         same: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M5 9h14v2H5zm0 4h14v2H5z"/></svg>',
         max: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>',
-        cols: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 4h8v16H3V4zm10 0h8v16h-8V4z"/></svg>',
+        cols: '<svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 4h18v16H3zM5 6v12h14V6zM10 6h4v12h-4z"/></svg>',
         rows: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 3h16v8H4V3zm0 10h16v8H4v-8z"/></svg>',
         prev: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
         next: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
@@ -15746,6 +15837,9 @@ const TWIN = (() => {
         const head = pn.querySelector(".tw-head");
         head.querySelectorAll(".search-container").forEach((e) => e.remove()); // the boxes live on (placeBoxes puts them back below)
         const grid = p.view === "grid";
+        const hc = ctxOf(p.source);
+        const canShuffle = p.tab === "files" && !p.filter.trim() && itemsOf(p).items.some(isPlayableItem);
+        const canRandom = !!hc && (hc.fileIndex.partial || libraryHasPlayable(hc.allFiles));
         const sorts = [["name-asc", "Name (A-Z)"], ["name-desc", "Name (Z-A)"], ["ext-asc", "Extension"], ["size-desc", "Size (largest)"], ["size-asc", "Size (smallest)"], ["date-desc", "Date (newest)"], ["date-asc", "Date (oldest)"], ["type", "Type"]];
         head.innerHTML = `
             <button type="button" class="tw-src" aria-haspopup="menu" aria-expanded="${T.menu === p.id}" title="Choose what this panel shows">${p.source === "local" ? icons.folder : ICON.repo}<span class="tw-src-text">${p.source === "local" ? "Local" : "Repo"}</span>${ICON.caret}</button>
@@ -15754,6 +15848,8 @@ const TWIN = (() => {
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
                 ${grid ? thumbSizeCtl() : ""}
                 ${grid ? `<select class="sort-select tw-sort" aria-label="Sort panel ${p.id + 1} by">${sorts.map(([v, l]) => `<option value="${v}"${v === p.sort ? " selected" : ""}>${l}</option>`).join("")}</select>` : ""}
+                ${canShuffle ? `<button type="button" class="settings-btn tw-shuf" data-tl="Shuffle" data-need title="Shuffle play: a random playlist, sound or video of this folder" aria-label="Shuffle play this folder in panel ${p.id + 1}">${icons.shuffleCtl}</button>` : ""}
+                ${canRandom ? `<button type="button" class="settings-btn tw-rand" data-tl="Random" data-need title="Random play from the whole ${p.source === "local" ? "local folder" : "library"}" aria-label="Random play from the whole ${p.source === "local" ? "local folder" : "library"} in panel ${p.id + 1}">${icons.dice}</button>` : ""}
                 <button type="button" class="settings-btn tw-zip" data-tl="Zip" data-need title="Download this folder as a zip" aria-label="Download this folder as a zip">${ICON.zip}</button>
                 <span class="view-toggle" role="group" aria-label="View of panel ${p.id + 1}">
                     <button type="button" class="view-btn tw-vbtn${grid ? "" : " active"}" data-v="list" data-tl="List" title="List" aria-label="List view" aria-pressed="${!grid}">${ICON.list}</button>
@@ -16782,6 +16878,8 @@ const TWIN = (() => {
         const vb = t.closest(".tw-vbtn");
         if (vb) { setView(p, vb.dataset.v); return; }
         if (t.closest(".tw-favtab")) { setTab(p, p.tab === "fav" ? "files" : "fav"); return; }
+        if (t.closest(".tw-shuf")) { shufflePane(p, false); return; }
+        if (t.closest(".tw-rand")) { shufflePane(p, true); return; }
         const sb = t.closest(".card-star-btn");
         if (sb) { starClick(p, sb); return; }
         if (t.closest(".tw-zip")) {
@@ -16818,6 +16916,24 @@ const TWIN = (() => {
         openItem(p, card.dataset.n);
     }
     function renderAllHeads() { T.panes.forEach((p) => renderHead(p)); }
+    // Shuffle / Random play inside a panel: the player opens in this panel (the other panel's player, if any, stops).
+    function shufflePane(p, whole) {
+        const c = ctxOf(p.source);
+        if (!c) return;
+        if (whole && c.fileIndex.partial) { shuffleNote("The library is still loading. Try again in a moment."); return; }
+        if (T.active !== p.id) setActive(p.id);
+        const entries = whole ? entriesOfLibrary(c.allFiles) : entriesOfItems(itemsOf(p).items, p.path.join("/"));
+        const host = {
+            local: p.source === "local",
+            use() {
+                if (T.media !== null && T.panes[T.media].source !== p.source) { announce("Close the player first, then use this"); return false; }
+                return useSource(p.source);
+            },
+            openFile: (e) => openMedia(p, { name: e.name, type: "file", category: "playlist", xpath: e.path }, true),
+            openQueue: (r) => openMedia(p, { name: r.name, type: "file", category: r.type, xpath: r.path }, true),
+        };
+        playShuffled(entries, host, whole ? "Random play" : "Shuffle play");
+    }
     function menuAct(p, act) {
         T.menu = null;
         if (act === "src-hosted") setSource(p, "hosted");
