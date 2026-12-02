@@ -633,8 +633,6 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 .playlist-bar { --bar-btn-h: var(--ctl); --bar-btn-w: var(--ctl); display: none; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.5rem; padding: 0.45rem 0.75rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); position: relative; }
 .playlist-bar.active { display: flex; }
 .playlist-controls { display: flex; gap: 0.25rem; align-items: center; }
-.playlist-btn.top-native-btn { display: none; }
-body.native-player-mode .playlist-btn.top-native-btn { display: inline-flex; }
 .playlist-btn { padding: 0.375rem 0.5rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.75rem; }
 @media (hover: hover) {
 .playlist-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
@@ -688,7 +686,6 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .audio-icon svg { width: 54px; height: 54px; }
 .playlist-now-playing { font-weight: 500; text-align: center; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
 .preview-audio { width: 100%; height: 40px; display: none; }
-.preview-audio[controls] { display: block; }
 .player-bar { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 100%; max-width: 480px; margin: 0.1rem auto 0; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); padding: 0.4rem 0.75rem; }
 .player-seek-row { display: flex; align-items: center; gap: 0.5rem; width: 100%; position: relative; }
 .ab-mark { position: absolute; top: 50%; width: 2px; height: 16px; margin-top: -8px; background: var(--accent); border-radius: 1px; pointer-events: none; z-index: 1; }
@@ -1826,7 +1823,6 @@ html[data-theme="concrete"] .view-btn[data-view="tree"]:not(.active) { --c: var(
 html[data-theme="concrete"] .tree-hdr-btn { --c: var(--cyan); }
 html[data-theme="concrete"] #listViewBtn,
 html[data-theme="concrete"] #infoBtn,
-html[data-theme="concrete"] #topPrevBtn, html[data-theme="concrete"] #topNextBtn,
 html[data-theme="concrete"] #playlistPrev, html[data-theme="concrete"] #playlistNext,
 html[data-theme="concrete"] .vb-info,
 html[data-theme="concrete"] .tw-vhead [data-vact="prev"], html[data-theme="concrete"] .tw-vhead [data-vact="next"] { --c: var(--cyan); }
@@ -1838,7 +1834,6 @@ html[data-theme="concrete"] #imgFitBtn,
 html[data-theme="concrete"] #imgActualBtn,
 html[data-theme="concrete"] .vb-imgactual,
 html[data-theme="concrete"] .vb-imgfit,
-html[data-theme="concrete"] #topShuffleBtn:not([aria-pressed="true"]),
 html[data-theme="concrete"] #playlistShuffle:not([aria-pressed="true"]) { --c: var(--lime); }
 html[data-theme="concrete"] #fullscreenBtn { --c: var(--blue); }
 html[data-theme="concrete"] .vb-play, html[data-theme="concrete"] .vb-playother { --c: var(--orange); }
@@ -2029,10 +2024,10 @@ body.twin-on .header-actions { margin-left: auto; }
 .tw-tools { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
 .tw-tools .tw-zip { padding: 0.25rem; }
 .tw-tools .tw-sort { width: auto; max-width: 9rem; }
-.tw-tools .tw-favtab, .tw-tools .tw-shuf, .tw-tools .tw-rand { padding: 0.25rem; }
-.tw-tools .tw-favtab[aria-pressed="true"] { color: var(--accent-text, var(--accent)); border-color: var(--accent-text, var(--accent)); }
+.tw-tools .tw-favtab, .tw-tools .tw-rectab, .tw-tools .tw-shuf, .tw-tools .tw-rand { padding: 0.25rem; }
+.tw-tools .tw-favtab[aria-pressed="true"], .tw-tools .tw-rectab[aria-pressed="true"] { color: var(--accent-text, var(--accent)); border-color: var(--accent-text, var(--accent)); }
 /* The Favorites tab replaces one panel's file list; the view/sort/zip tools mean nothing there, so only the tab button stays. */
-.tw-pane[data-tab="fav"] .tw-tools > :not(.tw-favtab) { display: none; }
+.tw-pane[data-tab="fav"] .tw-tools > :not(.tw-favtab):not(.tw-rectab), .tw-pane[data-tab="recent"] .tw-tools > :not(.tw-favtab):not(.tw-rectab) { display: none; }
 .tw-fav-head { padding: 0.5rem 0.5rem 0.25rem; font-size: var(--label-size); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track); }
 .tw-fav-list .card-star-btn { position: relative; top: 0; right: auto; opacity: 1; flex-shrink: 0; width: 24px; height: 24px; background: none; border: none; color: var(--accent-text, var(--accent)); }
 .tw-fav-list .file-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2702,6 +2697,40 @@ button, input, select, textarea { font-family: inherit; }
 .file-list-header .sort-arrow { display: inline-flex; align-items: center; justify-content: center; width: 1rem; }
 .file-list-header .sort-arrow svg { width: 0.95rem; height: 0.95rem; }
 @media (max-width: 600px) { .player-controls-row.tight2 { --ctl: 1.5rem; } }
+/* Command palette, Recently opened, backup (Dec 2026) */
+/* Progress and notices: a flat strip in the page right under the header (no floating card), with the progress bar and Cancel where they apply. */
+.op-toast, html[data-theme="concrete"] .op-toast { position: static; transform: none; width: auto; margin: 0; z-index: auto; flex-shrink: 0; box-shadow: none; border-width: 0 0 var(--bw) 0; border-radius: 0; padding: 0.35rem 1rem; gap: 0.5rem 0.75rem; font-size: 0.8rem; }
+.op-toast .op-bar { height: 3px; }
+
+#paletteModal { align-items: flex-start; padding-top: min(12vh, 6rem); z-index: 1060; }
+.palette-modal { max-width: 620px; max-height: min(72vh, 36rem); }
+.pal-top { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem 0.4rem 0.75rem; border-bottom: var(--bw) solid var(--border-color); flex-shrink: 0; }
+.pal-top > svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; color: var(--text-muted); }
+.pal-input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--text-primary); font: inherit; font-size: 1rem; padding: 0.4rem 0; }
+.pal-input::placeholder { color: var(--text-muted); opacity: 1; }
+.pal-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem; }
+.pal-group { padding: 0.55rem 0.55rem 0.2rem; font-size: var(--label-size, 0.7rem); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track, 0.06em); }
+.pal-item { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.45rem 0.55rem; background: none; border: 0; border-radius: var(--radius); color: var(--text-primary); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.pal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-hint { flex-shrink: 1; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.75rem; }
+.pal-item[aria-selected="true"] { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent); }
+.pal-foot { flex-shrink: 0; padding: 0.35rem 0.75rem; border-top: var(--bw) solid var(--border-color); font-size: 0.7rem; color: var(--text-muted); }
+@media (forced-colors: active) { .pal-item[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
+.settings-note { color: var(--text-muted); font-size: 0.75em; }
+.settings-note:not(:empty) { display: block; }
+.settings-label { min-width: 0; }
+.settings-control.stack { flex-direction: column; align-items: stretch; }
+.tw-rec-bar .tw-clearbtn { width: auto; height: auto; flex: none; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; font-size: 0.75rem; font-weight: 600; }
+.tw-clearbtn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+body[data-btn-style="icons"] .tw-clearbtn .tw-clr-lbl { display: none; }
+body[data-btn-style="labels"] .tw-clearbtn svg { display: none; }
+.rv-head { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.8rem 0.6rem 0.25rem; font-size: var(--label-size, 0.7rem); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track, 0.06em); }
+.rv-head:first-child { padding-top: 0.4rem; }
+.rv-n { font-weight: 400; }
+.tw-rec-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
+html[data-theme="concrete"] #paletteBtn { --c: var(--violet); }
+html[data-theme="concrete"] .view-btn[data-view="recent"]:not(.active) { --c: var(--yellow); }
+html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
 </style>
 </head>
 <body>
@@ -2740,6 +2769,7 @@ button, input, select, textarea { font-family: inherit; }
                 <button class="settings-btn" id="shortcutsBtn" data-lbl="Keys" title="Keyboard shortcuts" aria-label="Show keyboard shortcuts">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>
                 </button>
+                <button class="settings-btn" id="paletteBtn" data-lbl="Commands" title="Command palette (Ctrl+K)" aria-label="Open the command palette" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 5h16v14H4z"/><path d="M8 10l3 2-3 2M13 15h3"/></svg></button>
                 <button class="settings-btn" id="statsBtn" data-lbl="Stats" data-need title="Library stats" aria-label="Show library stats">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>
                 </button>
@@ -2821,13 +2851,6 @@ button, input, select, textarea { font-family: inherit; }
                                 <details class="settings-section settings-collapsible" open>
                                     <summary class="settings-section-title">Media Player</summary>
                                     <div class="settings-row">
-                                        <span class="settings-label">Use native player</span>
-                                        <label class="switch">
-                                            <input type="checkbox" id="nativePlayerToggle" aria-label="Use native browser player controls instead of the custom player" />
-                                            <span class="switch-slider"></span>
-                                        </label>
-                                    </div>
-                                    <div class="settings-row">
                                         <span class="settings-label">Skip off-air streams</span>
                                         <label class="switch">
                                             <input type="checkbox" id="skipDeadToggle" checked aria-label="Skip streams that tested or played as off air when moving between playlist tracks" />
@@ -2893,9 +2916,21 @@ button, input, select, textarea { font-family: inherit; }
                                     </div>
                                 </details>
                                 <div class="settings-section">
+                                    <div class="settings-section-title">Backup &amp; History</div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Reset all settings<span id="resetAllNote"> (favorites, pinned folders and history are kept)</span></span>
-                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn">Reset&hellip;</button></span>
+                                        <span class="settings-label">Backup (.json)<span class="settings-note" id="backupMsg" role="status"></span></span>
+                                        <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save settings, favorites, pinned folders and history as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
+                                        <input type="file" id="restoreFile" accept=".json,application/json" hidden />
+                                    </div>
+                                    <div class="settings-row">
+                                        <span class="settings-label">Recent files</span>
+                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="clearRecentBtn" title="Forget the list of recently opened files">Clear history</button></span>
+                                    </div>
+                                </div>
+                                <div class="settings-section">
+                                    <div class="settings-row">
+                                        <span class="settings-label">Reset all settings</span>
+                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn" title="Favorites, pinned folders and history are kept">Reset&hellip;</button></span>
                                     </div>
                                 </div>
                             </div>
@@ -2990,14 +3025,16 @@ button, input, select, textarea { font-family: inherit; }
                     </div>
                 </div>
                 <div class="view-toggle" role="group" aria-label="View mode">
-                    <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
-                    <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again to reset the tree width)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3v18M6 7h3M6 13h3M6 19h3M12 7h9M12 13h9M12 19h9"/></svg></button>
+                    <button class="view-btn" data-view="recent" data-lbl="Recent" title="Recently opened files: today, this week, past month, past year (click again to go back)" aria-label="Recently opened"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+                    <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path fill="currentColor" stroke="none" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></button>
+                    <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again: reset the tree width, or at default width switch between tree and plain list)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3v18M6 7h3M6 13h3M6 19h3M12 7h9M12 13h9M12 19h9"/></svg></button>
                     <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to switch between side by side and stacked, with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM12 4v16"/></svg></button>
                 </div>
                 </div>
             </div>
         </div>
     </header>
+    <div class="op-toast" id="opToast" hidden role="status"><span id="opToastText"></span><button type="button" class="theme-reset-btn" id="opToastCancel" hidden>Cancel</button><div class="op-bar"><i id="opBarFill"></i></div></div>
     <div class="app-container">
         <aside class="tree-panel visible" id="treePanel">
             <div class="tree-pinned" id="treePinned"></div>
@@ -3040,9 +3077,6 @@ button, input, select, textarea { font-family: inherit; }
             </div>
             <div class="playlist-bar" id="playlistBar">
                 <div class="playlist-controls">
-                    <button class="playlist-btn prev-btn top-native-btn" id="topPrevBtn" title="Previous track" aria-label="Previous track" disabled><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M5 5v14M19 5L9 12l10 7z"/></svg></button>
-                    <button class="playlist-btn next-btn top-native-btn" id="topNextBtn" title="Next track" aria-label="Next track" disabled><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M19 5v14M5 5l10 7L5 19z"/></svg></button>
-                    <button class="playlist-btn shuffle-btn top-native-btn" id="topShuffleBtn" title="Shuffle" aria-label="Toggle shuffle" aria-pressed="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
                     <div class="goto-quick" title="Go to track">
                         <input type="number" class="goto-input" id="gotoInput" min="1" step="1" inputmode="numeric" aria-label="Go to track number" />
                         <div class="goto-stepper">
@@ -3067,6 +3101,17 @@ button, input, select, textarea { font-family: inherit; }
             <div class="rec-panel" id="recPanel" hidden></div>
         </div>
     </div>
+    <div class="modal-overlay" id="paletteModal">
+        <div class="modal palette-modal" id="paletteModalContent" role="dialog" aria-modal="true" aria-label="Command palette">
+            <div class="pal-top">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 10l3 2-3 2M13 15h3"/></svg>
+                <input class="pal-input" id="paletteInput" type="text" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" aria-label="Type a command or a setting" placeholder="Type a command or a setting&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <button class="modal-btn" id="paletteClose" data-lbl="Close" title="Close" aria-label="Close the command palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+            </div>
+            <div class="pal-list" id="paletteList" role="listbox" aria-label="Commands"></div>
+            <div class="pal-foot" aria-hidden="true">&uarr;&darr; choose &middot; Enter run &middot; Esc close</div>
+        </div>
+    </div>
     <div class="modal-overlay" id="shortcutsModal">
         <div class="modal shortcuts-modal" id="shortcutsModalContent" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
             <div class="modal-header">
@@ -3083,6 +3128,7 @@ button, input, select, textarea { font-family: inherit; }
                     <div class="shortcut-row"><dt><code>ext:m3u</code> <code>type:audio</code> <code>size:&gt;1mb</code></dt><dd>Search filters</dd></div>
                     <div class="shortcut-row"><dt><code>newer:7d</code> <code>in:folder</code> <code>-word</code></dt><dd>Recent, inside a folder, exclude</dd></div>
                     <div class="shortcut-row"><dt><code>sort:new</code> <code>sort:old</code> <code>sort:big</code> <code>sort:small</code></dt><dd>Order the results (<code>type:file sort:new</code> = recently changed)</dd></div>
+                    <div class="shortcut-row"><dt><kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Command palette (settings and actions)</dd></div>
                     <div class="shortcut-row"><dt><kbd>?</kbd></dt><dd>Show this help</dd></div>
                     <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close dialog</dd></div>
                     <div class="shortcut-row"><dt><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd></dt><dd>Navigate files &amp; folders</dd></div>
@@ -3163,7 +3209,6 @@ button, input, select, textarea { font-family: inherit; }
             </div>
         </div>
     </div>
-    <div class="op-toast" id="opToast" hidden role="status"><span id="opToastText"></span><button type="button" class="theme-reset-btn" id="opToastCancel" hidden>Cancel</button><div class="op-bar"><i id="opBarFill"></i></div></div>
     <input type="file" id="localDirInput" class="sr-only" webkitdirectory directory multiple tabindex="-1" aria-hidden="true" />
     <div class="modal-overlay" id="localModal">
         <div class="modal stats-modal" id="localModalContent" role="dialog" aria-modal="true" aria-labelledby="localTitle">
@@ -3290,7 +3335,6 @@ let currentFilePath = "",
     shuffleHistory = [],
     currentHls = null,
     streamTimeout = null,
-    useNativePlayer = false,
     fetchCache = new Map();
 
 let currentVolume = 0.25, // Default volume 25% (on the player's own scale, see volToEl)
@@ -3327,6 +3371,7 @@ const STREAM_TIMEOUT_MS = 15000;
 const iconCodeBrackets = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>`;
 const iconDocPage = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`;
 const icons = {
+    clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
     folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 3h9v11H3z"/></svg>`,
     image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/><path d="M8 8h.01"/></svg>`,
     video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3z"/></svg>`,
@@ -3347,7 +3392,7 @@ const icons = {
     prevCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M5 5v14M19 5L9 12l10 7z"/></svg>`,
     nextCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M19 5v14M5 5l10 7L5 19z"/></svg>`,
     shuffleCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`,
-    dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg>`,
+    dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path stroke-width="4.5" d="M8 8h.01M16 8h.01M8 16h.01M16 16h.01"/></svg>`,
     volDownCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14"/></svg>`,
     eq: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>`,
     volUpCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5v14M5 12h14"/></svg>`,
@@ -3906,7 +3951,7 @@ function loadSettings() {
     if (v === "grid" || v === "tree") {
         currentView = v;
         syncViewBtns();
-        document.getElementById("treePanel").classList.toggle("visible", v === "tree");
+        document.getElementById("treePanel").classList.toggle("visible", v === "tree" && !treeHidden);
     }
     const so = store.getItem("sortBy");
     if (so) sortBy = so;
@@ -3914,9 +3959,7 @@ function loadSettings() {
     if (sortSel) sortSel.value = sortBy;
     const savedVolume = parseFloat(store.getItem(VOL_KEY));
     if (!isNaN(savedVolume) && savedVolume >= 0 && savedVolume <= 1) currentVolume = savedVolume;
-    useNativePlayer = store.getItem("useNativePlayer") === "1";
-    const nativeToggle = document.getElementById("nativePlayerToggle");
-    if (nativeToggle) nativeToggle.checked = useNativePlayer;
+    try { store.removeItem("useNativePlayer"); } catch (err) { swallow(err); } // the browser-player option is gone: forget its old setting
     skipDeadStreams = store.getItem(SKIPDEAD_KEY) !== "0";
     const btnStyle = BTN_STYLES.includes(store.getItem(BTNSTYLE_KEY)) ? store.getItem(BTNSTYLE_KEY) : "icons";
     document.body.dataset.btnStyle = btnStyle;
@@ -3930,7 +3973,6 @@ function loadSettings() {
     playlistToPlayer = store.getItem(PL_TO_PLAYER_KEY) === "1";
     const plToPlayerToggle = document.getElementById("playlistToPlayerToggle");
     if (plToPlayerToggle) plToPlayerToggle.checked = playlistToPlayer;
-    document.body.classList.toggle("native-player-mode", useNativePlayer);
     const compactDensity = store.getItem("compactDensity") === "1";
     document.body.classList.toggle("compact-density", compactDensity);
     const compactToggle = document.getElementById("compactDensityToggle");
@@ -4547,7 +4589,7 @@ function renderThemeSwatches() {
 // Favorites, pins, listening history, recent sources, the preview-index URL and learned no-CORS hosts stay untouched.
 const RESET_SETTING_KEYS = [
     "theme", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
-    "useNativePlayer", "skipDeadStreams", "playerBtnStyle", "closeOnOutsideClick",
+    "skipDeadStreams", "treeHidden", "playerBtnStyle", "closeOnOutsideClick",
     "playlistToPlayer", "compactDensity", "thumbSize", "zebraStriping", "extColors",
     "uiDepth", "themeCustomColor", "themeMutedColors", "themeColorIntensity",
     "themeRandomColor", "themeRandomLast", "previewFontSize", "levelMode2", "eqState",
@@ -5690,16 +5732,6 @@ function formatTime(seconds) {
         sec = Math.floor(seconds % 60);
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
-// With "Use native player" on, give the element back to the browser's controls instead of wiring our bar.
-function mediaTagAttrs() {
-    return useNativePlayer ? "controls" : "";
-}
-function mediaControlsMarkup() {
-    return useNativePlayer ? "" : playerControlsHTML();
-}
-function maybeWireMediaControls(el) {
-    if (!useNativePlayer) wireMediaControls(el);
-}
 // Builds the custom play/pause, prev/next, shuffle and volume controls for single files and playlist tracks alike.
 function playerControlsHTML() {
     return `
@@ -6436,6 +6468,8 @@ function setupEventListeners() {
         if (e.target === e.currentTarget) closeStatsModal();
     });
     document.getElementById("statsModal").addEventListener("keydown", (e) => trapModalFocus(e, "statsModalContent"));
+    wirePalette();
+    wireBackup();
     window.addEventListener("hashchange", handleHashChange);
     document.getElementById("treePinned").addEventListener("click", handlePinnedFoldersClick);
         document.getElementById("treeFavorites").addEventListener("click", (e) => {
@@ -6447,7 +6481,13 @@ function setupEventListeners() {
         const statsOpen = document.getElementById("statsModal").classList.contains("active");
         const songsOpen = windowOwnsKeys("songsModal");
         const plistOpen = windowOwnsKeys("playlistModal");
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+            e.preventDefault();
+            if (document.getElementById("paletteModal").classList.contains("active")) palClose(); else palOpen();
+            return;
+        }
         if (e.key === "Escape") {
+            if (document.getElementById("paletteModal").classList.contains("active")) { palClose(); return; }
             if (document.activeElement && document.activeElement.id === "search" && !document.querySelector(".modal-overlay.active:not(.tw-embedded)")) {
                 const si = document.activeElement;
                 if (si.value) clearSearch(); else si.blur();
@@ -6553,11 +6593,6 @@ function setupEventListeners() {
     if (breadcrumbScroller) breadcrumbScroller.addEventListener("scroll", updateBreadcrumbFade, { passive: true });
     window.addEventListener("resize", updateBreadcrumbFade);
     document.getElementById("sortSelect").addEventListener("change", (e) => setSortBy(e.target.value));
-    document.getElementById("nativePlayerToggle").addEventListener("change", (e) => {
-        useNativePlayer = e.target.checked;
-        store.setItem("useNativePlayer", useNativePlayer ? "1" : "0");
-        document.body.classList.toggle("native-player-mode", useNativePlayer);
-    });
     document.getElementById("btnStyleSel").addEventListener("change", (e) => {
         document.body.dataset.btnStyle = e.target.value;
         try { store.setItem(BTNSTYLE_KEY, e.target.value); } catch (err) { swallow(err); }
@@ -6600,9 +6635,6 @@ function setupEventListeners() {
         applyDepth(parseInt(btn.dataset.depth, 10));
     });
     wireThemeColorPicker();
-    document.getElementById("topPrevBtn").addEventListener("click", goToPrevTrack);
-    document.getElementById("topNextBtn").addEventListener("click", goToNextTrack);
-    document.getElementById("topShuffleBtn").addEventListener("click", toggleShuffle);
     document.getElementById("copyLinkBtn").addEventListener("click", copyRawLink);
     if (canNativeShare()) { const lb = document.getElementById("copyLinkBtn"); lb.title = "Share link"; lb.setAttribute("aria-label", "Share file link"); }
     document.getElementById("favoriteBtn").addEventListener("click", () => toggleFavoriteFile(currentFilePath));
@@ -6817,6 +6849,7 @@ function selEntryOf(card) {
     return { key, type: "f", path, name: card.dataset.name || path.split("/").pop() };
 }
 function selAllEntries() {
+    if (currentView === "recent" && !searchQuery) return recentVisible().map((e) => ({ key: "f:" + e.p, type: "f", path: e.p, name: e.n }));
     const items = searchQuery ? searchFiles(searchQuery) : sortItems(getCurrentItems());
     return items.map((it) => {
         if (it.type === "directory") {
@@ -7305,10 +7338,11 @@ function getCurrentItems() {
 }
 
 function setView(e) {
+    if (e === "recent" && currentView !== "recent") viewBeforeRecent = currentView;
     currentView = e;
-    store.setItem("viewMode", e);
+    if (e !== "recent") store.setItem("viewMode", e); // Recent is a look at the history, not a place to start from next time
     syncViewBtns();
-    document.getElementById("treePanel").classList.toggle("visible", e === "tree");
+    document.getElementById("treePanel").classList.toggle("visible", e === "tree" && !treeHidden);
     if (e === "tree") {
         truncatePinnedLabels(document.getElementById("treePinned"));
         truncatePinnedLabels(document.getElementById("treeFavorites"));
@@ -7326,9 +7360,20 @@ function syncViewBtns() {
 }
 // Set by the folder-tree resizer below: puts the tree back to its default width.
 let treeResetWidth = () => {};
+let treeIsDefault = () => true;
+// "Plain list": the Tree view without its folder tree. Pressing the Tree button in the Tree view with the tree at its default width flips between the two.
+let treeHidden = store.getItem("treeHidden") === "1";
+const treeShown = () => currentView === "tree" && !treeHidden;
+function setTreeHidden(h) {
+    treeHidden = h;
+    try { if (h) store.setItem("treeHidden", "1"); else store.removeItem("treeHidden"); } catch (err) { swallow(err); }
+    document.getElementById("treePanel").classList.toggle("visible", treeShown());
+    announce(h ? "List without the folder tree" : "Folder tree shown");
+}
 // Choosing a view while twin panels are open leaves twin mode. Choosing the shown view repeats its action:
 // Thumbnails step small/medium/big; Tree resets the folder tree width.
 function viewBtnClick(v) {
+    if (v === "recent" && currentView === "recent" && !document.body.classList.contains("twin-on")) { setView(viewBeforeRecent); return; } // pressed again: back to where it came from
     if (document.body.classList.contains("twin-on")) {
         TWIN.toggle();
         if (document.body.classList.contains("twin-on")) return; // the player is still open, so the panels stay
@@ -7336,9 +7381,13 @@ function viewBtnClick(v) {
         if (v === "grid") {
             setThumbSize(THUMB_SIZES[(THUMB_SIZES.indexOf(thumbSize) + 1) % THUMB_SIZES.length]);
             announce(`${THUMB_NAMES[thumbSize]} thumbnails`);
+        } else if (currentView === "tree") { // not at its default width: reset it first; at the default: flip tree and plain list
+            if (!treeHidden && !treeIsDefault()) treeResetWidth();
+            else setTreeHidden(!treeHidden);
         } else treeResetWidth();
         return;
     }
+    if (v === "tree" && currentView !== "recent" && treeHidden) { treeHidden = false; try { store.removeItem("treeHidden"); } catch (err) { swallow(err); } }
     setView(v);
 }
 function setSortBy(e) {
@@ -7483,6 +7532,7 @@ function handleHashChange() {
     navigateTo(hashToPath());
 }
 function navigateTo(pathArr) {
+    leaveRecent();
     currentPath = pathArr;
     folderLimit = 500;
     searchQuery = "";
@@ -7849,6 +7899,7 @@ function render() {
     renderBreadcrumb();
     if (currentView === "tree") renderTree();
     const mainEl = document.getElementById("main");
+    if (currentView === "recent" && !searchQuery) { renderRecentMain(mainEl); return; }
 
     // Until the full index arrives only the top level is known, so an opened folder shows a placeholder; this reruns once it is in.
     if (fileIndex.partial && !searchQuery && currentPath.length > 0) {
@@ -11623,10 +11674,10 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
             n.innerHTML = `
                       <div class="preview-media-container">
                         <button class="player-info-btn" id="streamInfoBtn" title="Copy stream link &amp; header" aria-label="Copy stream link and header">${icons.info}</button>
-                        <video id="videoPlayer" class="preview-video" autoplay playsinline ${crossAttr} data-cors="${flag}" ${mediaTagAttrs()}>
+                        <video id="videoPlayer" class="preview-video" autoplay playsinline ${crossAttr} data-cors="${flag}">
                           Your browser does not support video playback.
                         </video>
-                        ${mediaControlsMarkup()}
+                        ${playerControlsHTML()}
                       </div>
                     `;
         } else {
@@ -11639,10 +11690,10 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
                           <div class="playlist-now-playing">${escapeHtml(title)}</div>
                           <div class="np-song" id="npSong" aria-live="polite"></div>
                         </div>
-                        <audio id="audioPlayer" class="preview-audio" autoplay ${crossAttr} data-cors="${flag}" ${mediaTagAttrs()}>
+                        <audio id="audioPlayer" class="preview-audio" autoplay ${crossAttr} data-cors="${flag}">
                           Your browser does not support audio playback.
                         </audio>
-                        ${mediaControlsMarkup()}
+                        ${playerControlsHTML()}
                       </div>
                     `;
         }
@@ -11655,7 +11706,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
         if (cors) setupAudioNormalization(el);
         attachEqButton(el);
         setupMediaSession(el, title);
-        maybeWireMediaControls(el);
+        wireMediaControls(el);
         document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
         if (kind === "audio") {
             centerAudioIconSvg(n.querySelector(".audio-icon"));
@@ -13039,7 +13090,291 @@ function metaInit() {
     });
 }
 
+// ---- Recently opened ----
+// Hosted files that were opened or played, newest first: { p: path, n: name, c: category, t: time in ms }. Kept for a year, 400 at most.
+const RECENT_KEY = "recentOpened", RECENT_MAX = 400, RECENT_KEEP_MS = 366 * 864e5;
+let recentCache = null, viewBeforeRecent = "tree";
+function recentList() {
+    if (recentCache) return recentCache;
+    let l = [];
+    try { l = JSON.parse(store.getItem(RECENT_KEY) || "[]"); } catch (e) { swallow(e); }
+    const now = Date.now();
+    recentCache = Array.isArray(l) ? l.filter((x) => x && typeof x.p === "string" && typeof x.n === "string" && typeof x.t === "number" && now - x.t < RECENT_KEEP_MS).slice(0, RECENT_MAX) : [];
+    return recentCache;
+}
+function recentSave() { try { store.setItem(RECENT_KEY, JSON.stringify(recentCache || [])); } catch (e) { swallow(e); } }
+// Files of the hosted repo only: a local folder or an extra source can't be reopened later.
+function recentNote(path, name, cat) {
+    if (!path || !name || LOCAL.active || PREVIEW.active || path.startsWith(EXTRA_PREFIX)) return;
+    const list = recentList(), i = list.findIndex((x) => x.p === path);
+    if (i >= 0) list.splice(i, 1);
+    list.unshift({ p: path, n: name, c: cat || "", t: Date.now() });
+    if (list.length > RECENT_MAX) list.length = RECENT_MAX;
+    recentSave();
+}
+function recentClear() {
+    recentCache = [];
+    try { store.removeItem(RECENT_KEY); } catch (e) { swallow(e); }
+}
+window.addEventListener("storage", (e) => { if (e.key === RECENT_KEY || e.key === null) recentCache = null; });
+// The list as shown: files that were removed from the repo since are left out (once the full index is known).
+function recentVisible(c) {
+    const l = recentList(), idx = c || { fileIndex, filesByPath };
+    if (!idx.fileIndex || idx.fileIndex.partial) return l.slice();
+    return l.filter((e) => idx.filesByPath.has(e.p));
+}
+// Each file sits in the smallest window it fits: Today, This week (last 7 days), Past month (30 days), Past year. Windows with nothing in them are left out.
+function recentGroups(entries) {
+    const now = Date.now(), d0 = new Date();
+    d0.setHours(0, 0, 0, 0);
+    const day = 864e5;
+    const groups = [["today", "Today", d0.getTime()], ["week", "This week", now - 7 * day], ["month", "Past month", now - 30 * day], ["year", "Past year", 0]].map(([k, title, from]) => ({ k, title, from, items: [] }));
+    for (const e of entries) {
+        const g = groups.find((x) => e.t >= x.from) || groups[3];
+        g.items.push(e);
+    }
+    return groups.filter((g) => g.items.length);
+}
+const recentTime = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function recentDate(t, key) {
+    if (key === "today") return "Today";
+    return new Date(t).toLocaleDateString([], key === "year" ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
+}
+const recentDir = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+// Clears at once, no questions asked (the list just empties on screen).
+function recentClearAsk() {
+    recentClear();
+    document.dispatchEvent(new CustomEvent("recentcleared"));
+    if (currentView === "recent") render();
+    announce("Recently opened history cleared");
+}
+// The Recent view: the whole file area shows the list under Today / This week / Past month / Past year.
+function renderRecentMain(mainEl) {
+    let html;
+    if (LOCAL.active) {
+        html = `<div class="empty-state">${emptyStateIllustrations.folder}<h2>Recently opened</h2><p>This list belongs to the hosted repo. Close the local folder to see it.</p></div>`;
+    } else {
+        const list = recentVisible(), groups = recentGroups(list);
+        if (!list.length) {
+            html = `<div class="empty-state">${emptyStateIllustrations.folder}<h2>Nothing opened yet</h2><p>Files you open or play show up here, newest first.</p></div>`;
+        } else {
+            html = `<div class="stats-bar">
+          <span class="stat">${icons.clock}${list.length} recently opened ${list.length === 1 ? "file" : "files"}</span>
+          <button type="button" class="stat stat-link" data-act="clear-recent" title="Forget the list of recently opened files">Clear history</button>
+        </div>
+        <div class="main-content"><div class="file-list list-columns rv-list" id="fileItems">`;
+            for (const g of groups) {
+                html += `<div class="rv-head" role="presentation">${g.title}<span class="rv-n">${g.items.length}</span></div>`;
+                for (const e of g.items) {
+                    const it = filesByPath.get(e.p), iconType = getFileIconType(e.n) || (it && it.category) || e.c || "other", dir = recentDir(e.p);
+                    html += `<div class="file-card" data-file="${escapeHtml(e.p)}" data-category="${escapeHtml(it ? it.category : e.c)}" data-name="${escapeHtml(e.n)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(e.n)}">
+              ${renderStarButton("file", e.p)}
+              <div class="file-icon ${iconType}">${icons[iconType] || icons.other}</div>
+              <div class="file-info"><span class="file-name">${escapeHtml(e.n)}</span><span class="file-meta">${dir ? `<span class="file-path">${escapeHtml(dir)}</span>` : ""}</span></div>
+              ${renderColumnCells(escapeHtml(getFileExtension(e.n)), it ? sizeText(it) : "", escapeHtml(recentDate(e.t, g.k)), escapeHtml(recentTime(e.t)))}
+            </div>`;
+                }
+            }
+            html += "</div></div>";
+        }
+    }
+    unobserveLazyIn(mainEl);
+    mainEl.innerHTML = html;
+    updateDocTitle();
+}
+// Leaves the Recent view for the view it came from (the caller renders).
+function leaveRecent() {
+    if (currentView !== "recent") return;
+    currentView = viewBeforeRecent === "grid" ? "grid" : "tree";
+    syncViewBtns();
+    document.getElementById("treePanel").classList.toggle("visible", treeShown());
+}
+
+// ---- Backup and restore ----
+// One .json file with this viewer's settings and its lists (favorites, pinned folders, songs heard, recent items).
+// localStorage is shared by every app on the same origin, so only the keys named here are ever read, removed or written.
+const BACKUP_DATA_KEYS = ["pinnedFolders", "favoriteFiles", "songsHeard", "noCorsHosts", "extraRecent", "previewJsonUrl", RECENT_KEY];
+const backupKeys = () => Array.from(new Set([...RESET_SETTING_KEYS, ...BACKUP_DATA_KEYS]));
+function backupBuild() {
+    const data = {};
+    for (const k of backupKeys()) {
+        let v = null;
+        try { v = store.getItem(k); } catch (e) { swallow(e); }
+        if (typeof v === "string") data[k] = v;
+    }
+    return { app: "file-viewer-backup", version: 1, created: new Date().toISOString(), data };
+}
+function backupMsg(t) { const el = document.getElementById("backupMsg"); if (el) el.textContent = t; }
+function backupExport() {
+    const o = backupBuild(), n = Object.keys(o.data).length, name = "file-viewer-backup-" + o.created.slice(0, 10) + ".json";
+    recSave(new Blob([JSON.stringify(o, null, 2)], { type: "application/json" }), name);
+    backupMsg("");
+    announce(`Backup saved: ${n} items`);
+}
+async function backupRestore(file) {
+    let o = null;
+    try { o = JSON.parse(await file.text()); } catch (e) { swallow(e); }
+    const data = o && o.app === "file-viewer-backup" && o.data && typeof o.data === "object" ? o.data : null;
+    if (!data) { backupMsg("Not a backup file"); return; }
+    const allowed = new Set(backupKeys()), keys = Object.keys(data).filter((k) => allowed.has(k) && typeof data[k] === "string");
+    if (!keys.length) { backupMsg("Backup is empty"); return; }
+    for (const k of allowed) { try { store.removeItem(k); } catch (e) { swallow(e); } }
+    for (const k of keys) { try { store.setItem(k, data[k]); } catch (e) { swallow(e); } }
+    location.reload();
+}
+function wireBackup() {
+    const $ = (id) => document.getElementById(id);
+    $("backupBtn").addEventListener("click", backupExport);
+    $("restoreBtn").addEventListener("click", () => $("restoreFile").click());
+    $("restoreFile").addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) backupRestore(f); });
+    $("clearRecentBtn").addEventListener("click", recentClearAsk);
+}
+
+// ---- Command palette ----
+// Ctrl/Cmd+K or the button at the top right. The important settings come first; typing narrows everything down.
+const PAL = { items: [], list: [], sel: 0, q: "" };
+function palItems() {
+    const $ = (id) => document.getElementById(id);
+    const out = [];
+    const add = (g, t, run, h, k) => out.push({ g, t, run, h: h || "", k: k || "" });
+    const state = (id) => ($(id) && $(id).checked ? "on" : "off");
+    const menu = (btn, m) => () => { if (!$(m).classList.contains("active")) $(btn).click(); };
+    const click = (id) => () => $(id).click();
+    const twin = document.body.classList.contains("twin-on");
+    add("Settings", "Open settings", menu("settingsBtn", "settingsMenu"), "", "preferences options menu");
+    add("Settings", "Theme & color", menu("themeColorBtn", "themeColorMenu"), "", "appearance colour palette dark light");
+    add("Settings", "Back up settings to a file", backupExport, ".json", "export save download");
+    add("Settings", "Restore settings from a file", click("restoreFile"), ".json", "import load");
+    add("Settings", "Compact rows", click("compactDensityToggle"), state("compactDensityToggle"), "density tight");
+    add("Settings", "Zebra striping", click("zebraStripingToggle"), state("zebraStripingToggle"), "rows shading");
+    add("Settings", "Icon color per file type", click("extColorsToggle"), state("extColorsToggle"), "colors extension");
+    add("Settings", "Change color on every visit", click("randomColorToggle"), state("randomColorToggle"), "random theme colour");
+    add("Settings", "Skip off-air streams", click("skipDeadToggle"), state("skipDeadToggle"), "playlist dead");
+    add("Settings", "Close player on outside click", click("closeOutsideToggle"), state("closeOutsideToggle"), "modal");
+    add("Settings", "Open playlists in the player", click("playlistToPlayerToggle"), state("playlistToPlayerToggle"), "m3u autoplay skip list");
+    add("Settings", "Interface text larger", click("fontIncrease"), currentFontSize + "px", "font size bigger");
+    add("Settings", "Interface text smaller", click("fontDecrease"), currentFontSize + "px", "font size");
+    add("Settings", "Preview text larger", click("previewFontIncrease"), "", "font size bigger");
+    add("Settings", "Preview text smaller", click("previewFontDecrease"), "", "font size");
+    add("Settings", "Clear recently opened history", recentClearAsk, "", "forget recent");
+    add("Settings", "Reset all settings", menu("settingsBtn", "settingsMenu"), "in settings", "default");
+    add("View", "Thumbnails view", () => viewBtnClick("grid"), !twin && currentView === "grid" ? "current" : "", "grid icons");
+    add("View", "Tree view", () => viewBtnClick("tree"), !twin && currentView === "tree" ? "current" : "", "list folders");
+    add("View", treeHidden && currentView === "tree" ? "Show the folder tree" : "List without the folder tree", () => { if (currentView === "tree" && !twin) setTreeHidden(!treeHidden); else { viewBtnClick("tree"); if (!twin) setTreeHidden(true); } }, "", "plain list tree sidebar");
+    add("View", "Twin panels", click("twinBtn"), twin ? "on" : "off", "two panels split T");
+    add("View", "Recently opened", () => { if (twin) TWIN.showRecent(); else if (currentView !== "recent") viewBtnClick("recent"); }, !twin && currentView === "recent" ? "current" : "", "history played");
+    add("View", "Recently changed files", showRecentlyChanged, "", "newest new");
+    add("Go", "Home folder", () => navigateTo([]), "", "root top");
+    add("Go", "Open a local folder", openLocalFolder, "", "offline directory");
+    add("Go", "Load an extra source", openSourceModal, "", "link url file m3u");
+    add("Go", "Library stats", openStatsModal, "", "statistics count");
+    add("Go", "Keyboard shortcuts", openShortcutsModal, "?", "keys help");
+    if (libraryHasPlayable()) add("Go", "Play random items from the library", randomPlayAll, "", "shuffle dice");
+    const sel = $("sortSelect");
+    if (sel) Array.from(sel.options).forEach((o) => add("Sort", "Sort by " + o.textContent, () => setSortBy(o.value), sortBy === o.value ? "current" : "", "order"));
+    const bs = $("btnStyleSel");
+    if (bs) Array.from(bs.options).forEach((o) => add("Button labels", "Button labels: " + o.textContent, () => { bs.value = o.value; bs.dispatchEvent(new Event("change")); }, bs.value === o.value ? "current" : "", "text icons"));
+    document.querySelectorAll("#themeToggle .theme-btn").forEach((b) => {
+        const l = b.querySelector(".theme-btn-label"), name = ((l && (l.dataset.base || l.textContent)) || b.title || "").replace(/\+$/, "");
+        add("Theme", "Theme: " + name, () => b.click(), b.classList.contains("active") ? "current" : "", "appearance " + (b.title || ""));
+    });
+    recentVisible().slice(0, 8).forEach((e) => add("Recent files", e.n, () => { const it = filesByPath.get(e.p); openFile(e.p, it ? it.category : e.c, e.n); }, recentDir(e.p), e.p));
+    if (!LOCAL.active) {
+        (favoriteFiles || []).slice(0, 60).forEach((p) => { const it = filesByPath.get(p); if (it) add("Favorites", it.name, () => openFile(p, it.category, it.name), recentDir(p), p); });
+        (pinnedFolders || []).slice(0, 40).filter((a) => Array.isArray(a) && a.length).forEach((a) => add("Pinned folders", a.join("/"), () => navigateTo(a), "", ""));
+    }
+    return out;
+}
+function palFilter(q) {
+    const toks = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length) return PAL.items.slice(0, 90);
+    const scored = [];
+    PAL.items.forEach((it, i) => {
+        const title = it.t.toLowerCase(), hay = title + " " + it.g.toLowerCase() + " " + it.k.toLowerCase();
+        let s = 0;
+        for (const tk of toks) {
+            const at = hay.indexOf(tk);
+            if (at < 0) return;
+            s += at === 0 ? 0 : hay.includes(" " + tk) ? 2 : 5;
+        }
+        if (title.startsWith(toks[0])) s -= 3;
+        scored.push([s, i, it]);
+    });
+    scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return scored.slice(0, 60).map((x) => x[2]);
+}
+function palRender() {
+    const q = PAL.q.trim(), box = document.getElementById("paletteList");
+    let list = palFilter(PAL.q);
+    if (q) list = list.concat([{ g: "Files", t: `Search files for \u201c${q}\u201d`, h: "", run: () => { if (TWIN.on) { TWIN.focusSearch(); return; } const b = document.getElementById("search"); b.value = q; b.dispatchEvent(new Event("input", { bubbles: true })); } }]);
+    PAL.list = list;
+    if (PAL.sel >= list.length) PAL.sel = Math.max(0, list.length - 1);
+    let html = "", last = "";
+    list.forEach((it, i) => {
+        if (!q && it.g !== last) { last = it.g; html += `<div class="pal-group" role="presentation">${escapeHtml(it.g)}</div>`; }
+        const hint = q ? [it.g, it.h].filter(Boolean).join(" \u00b7 ") : it.h;
+        html += `<button type="button" class="pal-item" role="option" id="pal-o${i}" data-i="${i}" aria-selected="${i === PAL.sel}" tabindex="-1"><span class="pal-title">${escapeHtml(it.t)}</span>${hint ? `<span class="pal-hint">${escapeHtml(hint)}</span>` : ""}</button>`;
+    });
+    box.innerHTML = html;
+    document.getElementById("paletteInput").setAttribute("aria-activedescendant", list.length ? "pal-o" + PAL.sel : "");
+}
+function palSelect(i, scroll) {
+    const box = document.getElementById("paletteList"), n = PAL.list.length;
+    if (!n) return;
+    PAL.sel = (i + n) % n;
+    box.querySelectorAll(".pal-item").forEach((b) => b.setAttribute("aria-selected", String(Number(b.dataset.i) === PAL.sel)));
+    document.getElementById("paletteInput").setAttribute("aria-activedescendant", "pal-o" + PAL.sel);
+    const el = document.getElementById("pal-o" + PAL.sel);
+    if (el && scroll !== false) el.scrollIntoView({ block: "nearest" });
+}
+function palOpen() {
+    const m = document.getElementById("paletteModal");
+    if (m.classList.contains("active")) return;
+    PAL.items = palItems();
+    PAL.q = "";
+    PAL.sel = 0;
+    document.getElementById("paletteInput").value = "";
+    palRender();
+    rememberModalFocus("paletteModal");
+    m.classList.add("active");
+    syncBackgroundInert();
+    focusWhenReady("paletteInput", "paletteModal");
+    document.getElementById("paletteList").scrollTop = 0;
+}
+function palClose() {
+    const m = document.getElementById("paletteModal");
+    if (!m.classList.contains("active")) return;
+    m.classList.remove("active");
+    syncBackgroundInert();
+    restoreModalFocus("paletteModal");
+}
+function palRun(i) {
+    const it = PAL.list[i];
+    if (!it) return;
+    palClose();
+    setTimeout(() => { try { it.run(); } catch (e) { console.error(e); } }, 0);
+}
+function wirePalette() {
+    const $ = (id) => document.getElementById(id), inp = $("paletteInput");
+    $("paletteBtn").addEventListener("click", palOpen);
+    $("paletteClose").addEventListener("click", palClose);
+    $("paletteModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) palClose(); });
+    $("paletteModal").addEventListener("keydown", (e) => trapModalFocus(e, "paletteModalContent"));
+    inp.addEventListener("input", () => { PAL.q = inp.value; PAL.sel = 0; palRender(); $("paletteList").scrollTop = 0; });
+    inp.addEventListener("keydown", (e) => {
+        if (e.isComposing) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); palSelect(PAL.sel + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); palSelect(PAL.sel - 1); }
+        else if (e.key === "PageDown") { e.preventDefault(); palSelect(Math.min(PAL.list.length - 1, PAL.sel + 8)); }
+        else if (e.key === "PageUp") { e.preventDefault(); palSelect(Math.max(0, PAL.sel - 8)); }
+        else if (e.key === "Enter") { e.preventDefault(); palRun(PAL.sel); }
+    });
+    $("paletteList").addEventListener("click", (e) => { const b = e.target.closest(".pal-item"); if (b) palRun(Number(b.dataset.i)); });
+    $("paletteList").addEventListener("mousemove", (e) => { const b = e.target.closest(".pal-item"); if (b && Number(b.dataset.i) !== PAL.sel) palSelect(Number(b.dataset.i), false); });
+}
+
 async function openFile(filePath, fileType, fileName, plain) {
+    recentNote(filePath, fileName, fileType);
     if (TWIN.routeOpen(filePath, fileType, fileName)) return;
     if (!recLeaveOk(() => openFile(filePath, fileType, fileName, plain))) return;
     endPlaySession();
@@ -13115,11 +13450,11 @@ async function openFile(filePath, fileType, fileName, plain) {
                 bodyEl.innerHTML = `
               <div class="preview-media-container">
                 <button class="player-info-btn" id="streamInfoBtn" title="Copy stream link" aria-label="Copy stream link">${icons.info}</button>
-                <video class="preview-video" autoplay playsinline crossOrigin="anonymous" ${mediaTagAttrs()}>
+                <video class="preview-video" autoplay playsinline crossOrigin="anonymous">
                   <source src="${o}">
                   Your browser does not support video playback.
                 </video>
-                ${mediaControlsMarkup()}
+                ${playerControlsHTML()}
               </div>
             `;
                 const singleVideo = bodyEl.querySelector('video');
@@ -13129,8 +13464,8 @@ async function openFile(filePath, fileType, fileName, plain) {
                     setupAudioNormalization(singleVideo);
                     attachEqButton(singleVideo);
                     setupMediaSession(singleVideo, fileName);
-                    maybeWireMediaControls(singleVideo);
-                    if (!useNativePlayer) wireGalleryStep();
+                    wireMediaControls(singleVideo);
+                    wireGalleryStep();
                 }
                 document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
                 break;
@@ -13141,11 +13476,11 @@ async function openFile(filePath, fileType, fileName, plain) {
                 <button class="player-info-btn" id="streamInfoBtn" title="Copy stream link" aria-label="Copy stream link">${icons.info}</button>
                 <div class="audio-icon">${pickPlayerNoteIcon()}</div>
                 <div class="playlist-now-playing">${escapeHtml(fileName)}</div>
-                <audio class="preview-audio" autoplay crossOrigin="anonymous" ${mediaTagAttrs()}>
+                <audio class="preview-audio" autoplay crossOrigin="anonymous">
                   <source src="${o}">
                   Your browser does not support audio playback.
                 </audio>
-                ${mediaControlsMarkup()}
+                ${playerControlsHTML()}
               </div>
             `;
                 const singleAudio = bodyEl.querySelector('audio');
@@ -13155,8 +13490,8 @@ async function openFile(filePath, fileType, fileName, plain) {
                     setupAudioNormalization(singleAudio);
                     attachEqButton(singleAudio);
                     setupMediaSession(singleAudio, fileName);
-                    maybeWireMediaControls(singleAudio);
-                    if (!useNativePlayer) wireGalleryStep();
+                    wireMediaControls(singleAudio);
+                    wireGalleryStep();
                 }
                 wirePlayerIconTap(bodyEl);
                 document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
@@ -15466,7 +15801,7 @@ function setupNewFeatureListeners() {
     const $ = (id) => document.getElementById(id);
     $("treeCollapseAll").addEventListener("click", collapseAllFolders);
     $("breadcrumb").addEventListener("click", (e) => { if (e.target.closest("#zipFolderBtn")) downloadFolderZip(); });
-    $("main").addEventListener("click", (e) => { if (e.target.closest('[data-act="open-local"]')) openLocalFolder(); else if (e.target.closest('[data-act="go-home"]')) navigateTo([]); else if (e.target.closest('[data-act="recent"]')) showRecentlyChanged(); else if (e.target.closest('[data-act="shuffle-folder"]')) shufflePlayFolder(); else if (e.target.closest('[data-act="random-all"]')) randomPlayAll(); });
+    $("main").addEventListener("click", (e) => { if (e.target.closest('[data-act="open-local"]')) openLocalFolder(); else if (e.target.closest('[data-act="go-home"]')) navigateTo([]); else if (e.target.closest('[data-act="recent"]')) showRecentlyChanged(); else if (e.target.closest('[data-act="clear-recent"]')) recentClearAsk(); else if (e.target.closest('[data-act="shuffle-folder"]')) shufflePlayFolder(); else if (e.target.closest('[data-act="random-all"]')) randomPlayAll(); });
     $("localBtn").addEventListener("click", openLocalFolder);
     $("localOpenBtn").addEventListener("click", () => { $("settingsMenu").classList.remove("active"); $("settingsBtn").setAttribute("aria-expanded", "false"); openLocalFolder(); });
     $("localCloseBtn").addEventListener("click", closeLocalFolder);
@@ -15742,7 +16077,7 @@ const TWIN = (() => {
         repo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
         caret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 9l6 6 6-6"/></svg>',
         list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h4M10 5h11M3 12h4M10 12h11M3 19h4M10 19h11"/></svg>',
-        grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
+        grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path fill="currentColor" stroke="none" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>',
         zip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>',
         swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>',
         same: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 9h14M5 15h14"/></svg>',
@@ -15857,6 +16192,7 @@ const TWIN = (() => {
             <nav class="tw-path" aria-label="Folder path of panel ${p.id + 1}">${crumbsHtml(p)}</nav>
             <span class="tw-tools">
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
+                <button type="button" class="settings-btn tw-rectab" data-tl="Recent" data-need aria-pressed="${p.tab === "recent"}" title="${p.tab === "recent" ? "Back to the files" : "Recently opened files"}" aria-label="${p.tab === "recent" ? "Back to the files of panel " : "Recently opened files of panel "}${p.id + 1}">${icons.clock}</button>
                 ${grid ? thumbSizeCtl() : ""}
                 ${grid ? `<select class="sort-select tw-sort" aria-label="Sort panel ${p.id + 1} by">${sorts.map(([v, l]) => `<option value="${v}"${v === p.sort ? " selected" : ""}>${l}</option>`).join("")}</select>` : ""}
                 ${canShuffle ? `<button type="button" class="settings-btn tw-shuf" data-tl="Shuffle" data-need title="Shuffle play: a random playlist, sound or video of this folder" aria-label="Shuffle play this folder in panel ${p.id + 1}">${icons.shuffleCtl}</button>` : ""}
@@ -16029,6 +16365,7 @@ const TWIN = (() => {
         const sc = pn.querySelector(".tw-scroll");
         const top = keepScroll ? sc.scrollTop : 0;
         if (p.tab === "fav") { renderFavs(p, top); return; }
+        if (p.tab === "recent") { renderRecents(p, top); return; }
         const { c, items, partial } = itemsOf(p);
         p.map = new Map();
         p.summary = "";
@@ -16231,6 +16568,35 @@ const TWIN = (() => {
         sc.scrollTop = top || 0;
         setStatus(p, null);
     }
+    // The Recent tab of a panel: the recently opened files of the repo under Today / This week / Past month / Past year. A click opens the file in this panel, like a favorite.
+    function renderRecents(p, top) {
+        const pn = paneEl(p.id);
+        if (!pn) return;
+        const sc = pn.querySelector(".tw-scroll"), c = ctxOf(p.source);
+        p.map = new Map();
+        p.order = [];
+        if (!c || p.source !== "hosted") { sc.innerHTML = emptyHtml("Recently opened files belong to the repo.", "<p>Switch this panel to Repo files to see them.</p>"); p.summary = ""; setStatus(p, null); return; }
+        const list = recentVisible(c);
+        p.summary = `${list.length} recently opened ${list.length === 1 ? "file" : "files"}`;
+        let html = "";
+        if (!list.length) html = emptyHtml("Nothing opened yet.", "<p>Files you open or play show up here, newest first.</p>");
+        else {
+            html = `<div class="tw-rec-bar"><span>${p.summary}</span><button type="button" class="settings-btn tw-clearbtn" data-act="clear-recent" title="Clear the recently opened history" aria-label="Clear the recently opened history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="tw-clr-lbl">Clear</span></button></div>`;
+            for (const g of recentGroups(list)) {
+                html += `<div class="tw-fav-head">${g.title}</div><div class="file-list tw-fav-list">`;
+                for (const e of g.items) {
+                    const it = c.filesByPath.get(e.p), name = escapeHtml(e.n), iconType = getFileIconType(e.n) || (it && it.category) || e.c || "other";
+                    const dir = recentDir(e.p), when = g.k === "today" ? recentTime(e.t) : recentDate(e.t, g.k) + " " + recentTime(e.t);
+                    html += `<div class="file-card" role="link" tabindex="-1" data-fav="f" data-fpath="${escapeHtml(e.p)}" aria-label="Open recent file ${name}" title="${escapeHtml(e.p)}">${starHtml(c, "file", e.p)}<div class="file-icon ${iconType}">${icons[iconType] || icons.other}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${escapeHtml(when)}${dir ? " \u00b7 " + escapeHtml(dir) : ""}</span></div></div>`;
+                }
+                html += "</div>";
+            }
+        }
+        sc.innerHTML = html;
+        sc.scrollTop = top || 0;
+        setStatus(p, null);
+    }
+    document.addEventListener("recentcleared", () => T.panes.forEach((q) => { if (T.on && q.tab === "recent") renderPane(q.id, true); }));
     function setTab(p, tab) {
         if (p.tab === tab) return;
         if (p.mode !== "list") { closePreview(p, true); if (p.mode !== "list") return; }
@@ -16238,7 +16604,7 @@ const TWIN = (() => {
         T.menu = null;
         renderPane(p.id);
         focusCursor(p);
-        announce(tab === "fav" ? `Panel ${p.id + 1}: favorites` : `Panel ${p.id + 1}: files`);
+        announce(tab === "fav" ? `Panel ${p.id + 1}: favorites` : tab === "recent" ? `Panel ${p.id + 1}: recently opened` : `Panel ${p.id + 1}: files`);
     }
     // A favorite was clicked: the panel returns to its files and opens the folder, or the file inside its folder.
     function openFav(p, card) {
@@ -16426,7 +16792,7 @@ const TWIN = (() => {
         const pn = paneEl(p.id);
         if (!pn) return;
         const cards = Array.from(pn.querySelectorAll(".file-card"));
-        const t = cards.find((el) => el.dataset.n === p.cur) || cards[p.tab !== "fav" && !p.filter.trim() && p.path.length ? 1 : 0] || cards[0];
+        const t = cards.find((el) => el.dataset.n === p.cur) || cards[p.tab === "files" && !p.filter.trim() && p.path.length ? 1 : 0] || cards[0];
         (t || pn.querySelector(".tw-scroll")).focus();
     }
     function switchPane() {
@@ -16463,7 +16829,13 @@ const TWIN = (() => {
         p.filter = v;
         if (p.mode === "view") closeInline(p, true);
         else if (p.mode === "media" && v.trim()) announce("Close the player to see the search results");
-        if (p.tab === "fav" && v.trim()) { p.tab = "files"; renderHead(p); }
+        if (p.tab !== "files" && v.trim()) {
+            // Typing in the box leaves Favorites/Recent for the search results; the head is rebuilt, so keep the caret in the box.
+            const ae = document.activeElement, a = ae && ae.selectionStart, b = ae && ae.selectionEnd;
+            p.tab = "files";
+            renderHead(p);
+            if (ae && ae.isConnected) { ae.focus({ preventScroll: true }); try { ae.setSelectionRange(a, b); } catch (err) { swallow(err); } }
+        }
         renderList(p);
     }
 
@@ -16628,6 +17000,7 @@ const TWIN = (() => {
         runCleanups(p);
         p.backHook = null;
         const mySeq = ++p.seq, full = item.xpath || fullOf(p, item.name);
+        if (p.source === "hosted") recentNote(full, item.name, item.category);
         p.viewItem = { name: item.name, path: full, item };
         setMode(p, "view");
         T.menu = null;
@@ -16883,12 +17256,14 @@ const TWIN = (() => {
         if (t.closest(".tw-src")) { T.menu = T.menu === p.id ? null : p.id; renderHead(p); return; }
         if (act && act.closest(".tw-menu")) { menuAct(p, act.dataset.act); return; }
         if (act && act.dataset.act === "open-local") { T.localTarget = p.id; openLocalFolder(); return; }
+        if (act && act.dataset.act === "clear-recent") { recentClearAsk(); return; }
         if (T.menu !== null) { T.menu = null; renderHead(T.panes[T.active]); renderAllHeads(); }
         const crumb = t.closest(".tw-crumb");
-        if (crumb) { const i = Number(crumb.dataset.i); if (p.tab === "fav" && i === p.path.length) { setTab(p, "files"); return; } if (i !== p.path.length) go(p, p.path.slice(0, i)); else if (p.mode !== "list") closePreview(p); return; }
+        if (crumb) { const i = Number(crumb.dataset.i); if (p.tab !== "files" && i === p.path.length) { setTab(p, "files"); return; } if (i !== p.path.length) go(p, p.path.slice(0, i)); else if (p.mode !== "list") closePreview(p); return; }
         const vb = t.closest(".tw-vbtn");
         if (vb) { setView(p, vb.dataset.v); return; }
         if (t.closest(".tw-favtab")) { setTab(p, p.tab === "fav" ? "files" : "fav"); return; }
+        if (t.closest(".tw-rectab")) { setTab(p, p.tab === "recent" ? "files" : "recent"); return; }
         if (t.closest(".tw-shuf")) { shufflePane(p, false); return; }
         if (t.closest(".tw-rand")) { shufflePane(p, true); return; }
         const sb = t.closest(".card-star-btn");
@@ -16988,8 +17363,8 @@ const TWIN = (() => {
         if ((card || scroller) && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "a" || e.key === "A")) { e.preventDefault(); twsAll(p); return; }
         if ((card || scroller) && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "i" || e.key === "I")) { e.preventDefault(); twsInvert(p); return; }
         if (e.key === "Escape" && card) { e.stopPropagation(); const s = pn.querySelector(".tw-src"); if (s) s.focus(); return; }
-        if (p.tab === "fav" && (card || scroller) && (e.key === "Backspace" || e.key === "ArrowLeft") && plain) { e.preventDefault(); setTab(p, "files"); return; }
-        if (p.filter.trim() && p.tab !== "fav" && (card || scroller) && plain && (e.key === "Backspace" || (e.key === "ArrowLeft" && p.view !== "grid"))) { e.preventDefault(); const bx = boxOf(p); if (bx) bx.focus(); return; }
+        if (p.tab !== "files" && (card || scroller) && (e.key === "Backspace" || e.key === "ArrowLeft") && plain) { e.preventDefault(); setTab(p, "files"); return; }
+        if (p.filter.trim() && p.tab === "files" && (card || scroller) && plain && (e.key === "Backspace" || (e.key === "ArrowLeft" && p.view !== "grid"))) { e.preventDefault(); const bx = boxOf(p); if (bx) bx.focus(); return; }
         if (e.key === "Backspace" && (card || scroller)) { e.preventDefault(); up(p, true); return; }
         if (scroller && ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter"].includes(e.key)) { e.preventDefault(); focusCursor(p); return; }
         if (!card) return;
@@ -17144,6 +17519,8 @@ const TWIN = (() => {
             return openPathIn(p, path);
         },
         refresh() { if (T.on) renderAll(true); },
+        // The command palette: the active panel shows its Recent tab.
+        showRecent() { if (T.on && T.panes[T.active]) setTab(T.panes[T.active], "recent"); },
         // The index of the hosted repo changed (the full index arrived).
         onHash() {
             if (!T.on) return;
@@ -17316,6 +17693,7 @@ const TWIN = (() => {
     });
     grip.addEventListener("dblclick", () => set(null, true));
     treeResetWidth = () => { set(null, true); announce("Folder tree width reset"); };
+    treeIsDefault = () => !panel.style.getPropertyValue("--tree-w");
     grip.addEventListener("keydown", (e) => {
         const w = panel.getBoundingClientRect().width;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const n = w + (e.key === "ArrowRight" ? 16 : -16); const d = defW(); set(Math.abs(n - d) < 16 ? d : n, true); }
