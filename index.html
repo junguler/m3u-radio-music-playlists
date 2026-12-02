@@ -2690,6 +2690,18 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
     .logo, .view-btn { position: relative; }
     .logo::after, .view-btn::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
 }
+
+/* Visual-audit fixes (Dec 2026) */
+button, input, select, textarea { font-family: inherit; }
+.pv-input { color: var(--on-control, var(--text-primary)); }
+.pv-input::placeholder { color: color-mix(in srgb, var(--on-control, var(--text-primary)) 72%, transparent); opacity: 1; }
+.songs-search::placeholder, #playlistSearch::placeholder { color: var(--text-secondary); opacity: 1; }
+.stat-link { min-height: 24px; display: inline-flex; align-items: center; }
+.csv-sort { font-size: 0.6875rem; display: inline-flex; vertical-align: middle; }
+.csv-sort svg { width: 0.95rem; height: 0.95rem; }
+.file-list-header .sort-arrow { display: inline-flex; align-items: center; justify-content: center; width: 1rem; }
+.file-list-header .sort-arrow svg { width: 0.95rem; height: 0.95rem; }
+@media (max-width: 600px) { .player-controls-row.tight2 { --ctl: 1.5rem; } }
 </style>
 </head>
 <body>
@@ -2709,37 +2721,37 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
             <nav class="breadcrumb" id="breadcrumb" aria-label="Breadcrumb"></nav>
             <div class="header-actions">
                 <div class="search-container" id="searchBox0">
-                    <svg class="search-icon" viewBox="0 0 24 24" fill="currentcolor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61.0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
                     <input class="search-input" id="search" placeholder="Search..." autocomplete="off" aria-label="Search files" title="Filters: ext:m3u  type:audio  size:>1mb  newer:7d  in:folder  -word" />
                     <button class="search-clear" id="searchClearBtn" type="button" title="Clear search" aria-label="Clear search">
-                        <svg viewBox="0 0 24 24" fill="currentcolor" width="12" height="12"><use href="#icon-x"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
                 <div class="search-container search-second" id="searchBox1">
-                    <svg class="search-icon" viewBox="0 0 24 24" fill="currentcolor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61.0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
                     <input class="search-input" id="search2" placeholder="Search right panel..." autocomplete="off" aria-label="Search files in the right panel" />
                     <button class="search-clear" id="searchClearBtn2" type="button" title="Clear search" aria-label="Clear search">
-                        <svg viewBox="0 0 24 24" fill="currentcolor" width="12" height="12"><use href="#icon-x"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
                 <div class="header-tools">
-                <button class="settings-btn" id="localBtn" data-lbl="Folder" data-need title="Open a local folder (works offline)" aria-label="Open a local folder"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg></button>
-                <button class="settings-btn" id="extraBtn" data-lbl="Load" data-need title="Load an extra source: a link or a file" aria-label="Load an extra source"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" /></svg></button>
+                <button class="settings-btn" id="localBtn" data-lbl="Folder" data-need title="Open a local folder (works offline)" aria-label="Open a local folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 3h9v11H3z"/></svg></button>
+                <button class="settings-btn" id="extraBtn" data-lbl="Load" data-need title="Load an extra source: a link or a file" aria-label="Load an extra source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 7H4v10h5M15 7h5v10h-5M8 12h8"/></svg></button>
                 <button class="settings-btn" id="shortcutsBtn" data-lbl="Keys" title="Keyboard shortcuts" aria-label="Show keyboard shortcuts">
-                    <svg viewBox="0 0 24 24" fill="currentcolor"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41.0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21.0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>
                 </button>
                 <button class="settings-btn" id="statsBtn" data-lbl="Stats" data-need title="Library stats" aria-label="Show library stats">
-                    <svg viewBox="0 0 24 24" fill="currentcolor"><path d="M5 9.2h3.2V19H5V9.2zm5.4-4.4h3.2V19h-3.2V4.8zm5.4 8h3.2V19h-3.2v-6.2z"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>
                 </button>
                 <div class="settings-dropdown" id="settingsDropdown">
                     <button class="settings-btn" id="settingsBtn" data-lbl="Settings" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19.14 12.94c.04-.31.06-.63.06-.94.0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24.0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47.0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24.0.44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47.0.59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98.0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>
                     </button>
                     <div class="settings-menu" id="settingsMenu">
                         <div class="settings-menu-card">
                             <div class="settings-menu-header">
                                 <span class="settings-menu-title">Settings</span>
-                                <button class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button>
+                                <button class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                             </div>
                             <div class="settings-menu-body">
                                 <div class="settings-section">
@@ -2892,35 +2904,35 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 </div>
                 <div class="settings-dropdown" id="themeColorDropdown">
                     <button class="settings-btn" id="themeColorBtn" data-lbl="Theme" title="Theme &amp; color" aria-label="Theme and color settings" aria-haspopup="true" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h1.5A4.5 4.5 0 0 0 21 10c0-4-4-7-9-7z"/><circle cx="7.5" cy="10.5" r="1.4" fill="currentcolor" stroke="none"/><circle cx="10.5" cy="7" r="1.4" fill="currentcolor" stroke="none"/><circle cx="14.5" cy="7" r="1.4" fill="currentcolor" stroke="none"/><circle cx="17" cy="10.5" r="1.4" fill="currentcolor" stroke="none"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg>
                     </button>
                     <div class="settings-menu" id="themeColorMenu">
                         <div class="settings-menu-card">
                             <div class="settings-menu-header">
                                 <span class="settings-menu-title">Theme &amp; Color</span>
-                                <button class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close theme settings"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button>
+                                <button class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close theme settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                             </div>
                             <div class="settings-menu-body">
                                 <div class="settings-section">
                                     <div class="settings-section-title">Theme</div>
                                     <div class="settings-row">
                                         <div class="theme-toggle" id="variantToggle" role="group" aria-label="Dark or light themes">
-                                            <button type="button" class="variant-btn" data-variant="dark" title="Show the dark themes"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3c-4.97.0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98.0-5.4-2.42-5.4-5.4.0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg><span class="theme-btn-label">Dark</span></button>
-                                            <button type="button" class="variant-btn" data-variant="light" title="Show the light themes"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M12 7c-2.76.0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55.0 1-.45 1-1s-.45-1-1-1H2c-.55.0-1 .45-1 1s.45 1 1 1zm18 0h2c.55.0 1-.45 1-1s-.45-1-1-1h-2c-.55.0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41.0-.39.39-.39 1.03.0 1.41l1.06 1.06c.39.39 1.03.39 1.41.0s.39-1.03.0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41.0-.39.39-.39 1.03.0 1.41l1.06 1.06c.39.39 1.03.39 1.41.0.39-.39.39-1.03.0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03.0-1.41-.39-.39-1.03-.39-1.41.0l-1.06 1.06c-.39.39-.39 1.03.0 1.41s1.03.39 1.41.0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03.0-1.41-.39-.39-1.03-.39-1.41.0l-1.06 1.06c-.39.39-.39 1.03.0 1.41s1.03.39 1.41.0l1.06-1.06z"/></svg><span class="theme-btn-label">Light</span></button>
+                                            <button type="button" class="variant-btn" data-variant="dark" title="Show the dark themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 14.5A8.5 8.5 0 119.5 4 7 7 0 0020 14.5z"/></svg><span class="theme-btn-label">Dark</span></button>
+                                            <button type="button" class="variant-btn" data-variant="light" title="Show the light themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="theme-btn-label">Light</span></button>
                                         </div>
                                     </div>
                                     <div class="settings-row">
                                         <div class="theme-toggle" id="themeToggle" data-tmode="dark" role="group" aria-label="Choose a theme">
-                                            <button type="button" class="theme-btn" data-theme="auto" title="Follow your system color-scheme preference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg><span class="theme-btn-label">Auto</span></button>
-                                            <button class="theme-btn" data-dark="dark" data-light="light" data-theme="dark" title="Dark / Light theme"><svg class="ic-d" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3c-4.97.0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98.0-5.4-2.42-5.4-5.4.0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 7c-2.76.0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55.0 1-.45 1-1s-.45-1-1-1H2c-.55.0-1 .45-1 1s.45 1 1 1zm18 0h2c.55.0 1-.45 1-1s-.45-1-1-1h-2c-.55.0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41.0-.39.39-.39 1.03.0 1.41l1.06 1.06c.39.39 1.03.39 1.41.0s.39-1.03.0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41.0-.39.39-.39 1.03.0 1.41l1.06 1.06c.39.39 1.03.39 1.41.0.39-.39.39-1.03.0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03.0-1.41-.39-.39-1.03-.39-1.41.0l-1.06 1.06c-.39.39-.39 1.03.0 1.41s1.03.39 1.41.0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03.0-1.41-.39-.39-1.03-.39-1.41.0l-1.06 1.06c-.39.39-.39 1.03.0 1.41s1.03.39 1.41.0l1.06-1.06z"/></svg><span class="theme-btn-label lb-d">Dark</span><span class="theme-btn-label lb-l">Light</span></button>
-                                            <button class="theme-btn" data-dark="hc-dark" data-light="hc-light" data-theme="hc-dark" title="High contrast theme"><svg class="ic-d" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 2a10 10 0 000 20 10 10 0 000-20zm0 2v16a8 8 0 010-16z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 2a10 10 0 000 20 10 10 0 000-20zm0 18V4a8 8 0 010 16z"/></svg><span class="theme-btn-label lb-d">HC Dark</span><span class="theme-btn-label lb-l">HC Light</span></button>
-                                            <button class="theme-btn" data-dark="concrete" data-light="concrete-light" data-theme="concrete" title="Concrete Signal theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 3h18v18H3V3zm4 4v10h10V7H7z"/></svg><span class="theme-btn-label">Concrete</span></button>
-                                            <button class="theme-btn" data-dark="phosphor" data-light="phosphor-light" data-theme="phosphor" title="Phosphor theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 4h18a1 1 0 011 1v14a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1zm1 2v12h16V6H4zm2.5 2.5L10 12l-3.5 3.5-1.4-1.4L7.2 12 5.1 9.9l1.4-1.4zM11 15h6v2h-6v-2z"/></svg><span class="theme-btn-label">Phosphor</span></button>
-                                            <button class="theme-btn" data-dark="dialup" data-light="dialup-light" data-theme="dialup" title="Dial-Up theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 4h18v16H3V4zm2 4v10h14V8H5z"/></svg><span class="theme-btn-label">Dial-Up</span></button>
-                                            <button class="theme-btn" data-dark="dither" data-light="dither-light" data-theme="dither" title="Dither theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM9 9h6v6H9V9zM3 15h6v6H3v-6zm12 0h6v6h-6v-6z"/></svg><span class="theme-btn-label">Dither</span></button>
-                                            <button class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 3h18v18H3V3zm2 2v4h4V5H5zm6 0v4h8V5h-8zM5 11v3h4v-3H5zm6 0v3h8v-3h-8zM5 16v3h4v-3H5zm6 0v3h8v-3h-8z"/></svg><span class="theme-btn-label">Pivot</span></button>
-                                            <button class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><span class="theme-btn-label">Chalk</span></button>
-                                            <button class="theme-btn theme-btn-custom" data-theme="custom" title="Vivid theme — the flat, saturated single-color look built from your picked color (color panel + intensity bar). Other themes get a + version of your color."><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.1 0 2-.9 2-2 0-.52-.2-.99-.53-1.34-.32-.34-.52-.8-.52-1.32.0-1.1.9-2 2-2H17c2.76.0 5-2.24 5-5C22 6.13 17.5 2 12 2zm-5.5 9c-.83.0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4C8.67 7 8 6.33 8 5.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83.0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83.0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5S18.33 11 17.5 11z"/></svg><span class="theme-btn-label">Vivid</span></button>
+                                            <button type="button" class="theme-btn" data-theme="auto" title="Follow your system color-scheme preference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span class="theme-btn-label">Auto</span></button>
+                                            <button class="theme-btn" data-dark="dark" data-light="light" data-theme="dark" title="Dark / Light theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 14.5A8.5 8.5 0 119.5 4 7 7 0 0020 14.5z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="theme-btn-label lb-d">Dark</span><span class="theme-btn-label lb-l">Light</span></button>
+                                            <button class="theme-btn" data-dark="hc-dark" data-light="hc-light" data-theme="hc-dark" title="High contrast theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><span class="theme-btn-label lb-d">HC Dark</span><span class="theme-btn-label lb-l">HC Light</span></button>
+                                            <button class="theme-btn" data-dark="concrete" data-light="concrete-light" data-theme="concrete" title="Concrete Signal theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="theme-btn-label">Concrete</span></button>
+                                            <button class="theme-btn" data-dark="phosphor" data-light="phosphor-light" data-theme="phosphor" title="Phosphor theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12 16h5"/></svg><span class="theme-btn-label">Phosphor</span></button>
+                                            <button class="theme-btn" data-dark="dialup" data-light="dialup-light" data-theme="dialup" title="Dial-Up theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 9h18"/></svg><span class="theme-btn-label">Dial-Up</span></button>
+                                            <button class="theme-btn" data-dark="dither" data-light="dither-light" data-theme="dither" title="Dither theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path d="M3 3h9v9H3zM12 12h9v9h-9z" fill="currentColor"/></svg><span class="theme-btn-label">Dither</span></button>
+                                            <button class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 9v12"/></svg><span class="theme-btn-label">Pivot</span></button>
+                                            <button class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><span class="theme-btn-label">Chalk</span></button>
+                                            <button class="theme-btn theme-btn-custom" data-theme="custom" title="Vivid theme — the flat, saturated single-color look built from your picked color (color panel + intensity bar). Other themes get a + version of your color."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
                                         </div>
                                     </div>
                                 </div>
@@ -2978,9 +2990,9 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                     </div>
                 </div>
                 <div class="view-toggle" role="group" aria-label="View mode">
-                    <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></button>
-                    <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again to reset the tree width)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg></button>
-                    <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to put the panels side by side with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 4h18v16H3zM5 6v12h14V6zM10 6h4v12h-4z"/></svg></button>
+                    <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+                    <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again to reset the tree width)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3v18M6 7h3M6 13h3M6 19h3M12 7h9M12 13h9M12 19h9"/></svg></button>
+                    <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to switch between side by side and stacked, with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM12 4v16"/></svg></button>
                 </div>
                 </div>
             </div>
@@ -2990,7 +3002,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
         <aside class="tree-panel visible" id="treePanel">
             <div class="tree-pinned" id="treePinned"></div>
             <div class="tree-pinned" id="treeFavorites"></div>
-            <div class="tree-header"><h2 class="tree-title">Folders</h2><span class="tree-header-actions"><button type="button" class="tree-hdr-btn" id="treeCollapseAll" data-lbl="Collapse" data-need title="Collapse all folders" aria-label="Collapse all folders"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 13H5v-2h14v2z"/></svg></button></span></div>
+            <div class="tree-header"><h2 class="tree-title">Folders</h2><span class="tree-header-actions"><button type="button" class="tree-hdr-btn" id="treeCollapseAll" data-lbl="Collapse" data-need title="Collapse all folders" aria-label="Collapse all folders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14"/></svg></button></span></div>
             <div class="tree-content" id="treeContent" role="tree" aria-label="Folders"></div>
             <div class="tree-resize" id="treeResize" role="separator" aria-orientation="vertical" aria-label="Resize the folder tree" tabindex="0" title="Drag to resize, double-click to reset"></div>
         </aside>
@@ -3011,41 +3023,41 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
             <div class="modal-header">
                 <span class="modal-title" id="modalTitle" role="heading" aria-level="2">File Preview</span>
                 <div class="modal-actions">
-                    <button class="modal-btn play-playlist-btn hidden" id="playPlaylistBtn" title="Play as playlist" aria-label="Play as playlist"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66.0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg><span class="btn-label">Play</span></button>
-                    <button class="modal-btn" id="listViewBtn" data-lbl="List" data-need title="Back to the list view (stops the player)" aria-label="Back to the list view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v1.6H8V13zm0 3.4h8V18H8v-1.6z"/></svg></button>
-                    <button class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16"/><path d="M9 4v16"/></svg></button>
-                    <button class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M17 4h3c1.1 0 2 .9 2 2v2h-2V6h-3V4zM4 8V6h3V4H4c-1.1 0-2 .9-2 2v2h2zm16 8v2h-3v2h3c1.1 0 2-.9 2-2v-2h-2zM7 18H4v-2H2v2c0 1.1.9 2 2 2h3v-2zM18 8H6v8h12V8z"/></svg></button>
-                    <button class="modal-btn" id="imgFitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit image to view" aria-label="Fit image to view"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M17 4h3c1.1 0 2 .9 2 2v2h-2V6h-3V4zM4 8V6h3V4H4c-1.1 0-2 .9-2 2v2h2zm16 8v2h-3v2h3c1.1 0 2-.9 2-2v-2h-2zM7 18H4v-2H2v2c0 1.1.9 2 2 2h3v-2zM18 8H6v8h12V8z"/></svg></button>
-                    <button class="modal-btn" id="imgActualBtn" data-lbl="1:1" data-need aria-pressed="false" title="Show actual size (100%)" aria-label="Show actual size"><svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15"/><path d="M6.5 10.5 8.5 9v6.5M14.5 10.5 16.5 9v6.5"/><circle cx="11.5" cy="11" r="0.7" fill="currentcolor"/><circle cx="11.5" cy="14" r="0.7" fill="currentcolor"/></svg></button>
-                    <button class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
-                    <button class="modal-btn favorite-btn" id="favoriteBtn" data-lbl="Star" title="Add to favorites" aria-label="Add file to favorites" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linejoin="round"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></button>
-                    <button class="modal-btn" id="infoBtn" data-lbl="Info" data-need aria-pressed="false" title="Show file details" aria-label="File details"><svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16"/><path d="M3 14h18M7 17.2h4M14 17.2h3"/></svg></button>
-                    <button class="modal-btn" id="copyLinkBtn" data-lbl="Link" title="Copy link" aria-label="Copy raw file link"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76.0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71.0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71.0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76.0 5-2.24 5-5s-2.24-5-5-5z"/></svg></button>
-                    <a class="modal-btn" id="downloadBtn" data-lbl="Save" title="Download" aria-label="Download file" download><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" /></svg></a>
-                    <a class="modal-btn" id="rawBtn" data-lbl="Raw" data-need title="Open raw" aria-label="Open raw file in new tab" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 19H5V5h7V3H5c-1.11.0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1.0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a>
-                    <button class="modal-btn" id="closeBtn" data-lbl="Close" title="Close" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button>
+                    <button class="modal-btn play-playlist-btn hidden" id="playPlaylistBtn" title="Play as playlist" aria-label="Play as playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h10M3 12h6M3 18h6"/><circle cx="16" cy="18" r="2.5"/><path d="M18.5 18V6h3"/></svg><span class="btn-label">Play</span></button>
+                    <button class="modal-btn" id="listViewBtn" data-lbl="List" data-need title="Back to the list view (stops the player)" aria-label="Back to the list view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                    <button class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+                    <button class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
+                    <button class="modal-btn" id="imgFitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit image to view" aria-label="Fit image to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
+                    <button class="modal-btn" id="imgActualBtn" data-lbl="1:1" data-need aria-pressed="false" title="Show actual size (100%)" aria-label="Show actual size"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 9l3-2v10"/></svg></button>
+                    <button class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+                    <button class="modal-btn favorite-btn" id="favoriteBtn" data-lbl="Star" title="Add to favorites" aria-label="Add file to favorites" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg></button>
+                    <button class="modal-btn" id="infoBtn" data-lbl="Info" data-need aria-pressed="false" title="Show file details" aria-label="File details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
+                    <button class="modal-btn" id="copyLinkBtn" data-lbl="Link" title="Copy link" aria-label="Copy raw file link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 7H4v10h5M15 7h5v10h-5M8 12h8"/></svg></button>
+                    <a class="modal-btn" id="downloadBtn" data-lbl="Save" title="Download" aria-label="Download file" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg></a>
+                    <a class="modal-btn" id="rawBtn" data-lbl="Raw" data-need title="Open raw" aria-label="Open raw file in new tab" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 4H4v16h16v-6M14 4h6v6M20 4l-9 9"/></svg></a>
+                    <button class="modal-btn" id="closeBtn" data-lbl="Close" title="Close" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                 </div>
             </div>
             <div class="playlist-bar" id="playlistBar">
                 <div class="playlist-controls">
-                    <button class="playlist-btn prev-btn top-native-btn" id="topPrevBtn" title="Previous track" aria-label="Previous track" disabled><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg></button>
-                    <button class="playlist-btn next-btn top-native-btn" id="topNextBtn" title="Next track" aria-label="Next track" disabled><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg></button>
-                    <button class="playlist-btn shuffle-btn top-native-btn" id="topShuffleBtn" title="Shuffle" aria-label="Toggle shuffle" aria-pressed="false" disabled><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" /></svg></button>
+                    <button class="playlist-btn prev-btn top-native-btn" id="topPrevBtn" title="Previous track" aria-label="Previous track" disabled><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M5 5v14M19 5L9 12l10 7z"/></svg></button>
+                    <button class="playlist-btn next-btn top-native-btn" id="topNextBtn" title="Next track" aria-label="Next track" disabled><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M19 5v14M5 5l10 7L5 19z"/></svg></button>
+                    <button class="playlist-btn shuffle-btn top-native-btn" id="topShuffleBtn" title="Shuffle" aria-label="Toggle shuffle" aria-pressed="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
                     <div class="goto-quick" title="Go to track">
                         <input type="number" class="goto-input" id="gotoInput" min="1" step="1" inputmode="numeric" aria-label="Go to track number" />
                         <div class="goto-stepper">
-                            <button type="button" class="goto-step-btn" id="gotoDownBtn" aria-label="Previous track number" title="Hold to skip faster"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 10l5 5 5-5z" /></svg></button>
-                            <button type="button" class="goto-step-btn" id="gotoUpBtn" aria-label="Next track number" title="Hold to skip faster"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 14l5-5 5 5z" /></svg></button>
+                            <button type="button" class="goto-step-btn" id="gotoDownBtn" aria-label="Previous track number" title="Hold to skip faster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 9l6 6 6-6"/></svg></button>
+                            <button type="button" class="goto-step-btn" id="gotoUpBtn" aria-label="Next track number" title="Hold to skip faster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 15l6-6 6 6"/></svg></button>
                         </div>
                     </div>
                 </div>
                 <div class="playlist-info"><span class="playlist-track" id="playlistTrack">Track 1 of 10</span><span class="playlist-health" id="playlistHealth"></span></div>
                 <div class="bar-break" aria-hidden="true"></div>
-                <button class="playlist-btn" id="playlistTest" title="Test the streams in this playlist" aria-label="Test the streams in this playlist"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="btn-txt">Test</span></button>
-                <button class="playlist-btn" id="playlistList" title="Show the playlist" aria-label="Show the playlist"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 5h2v2H3zm4 0h14v2H7zM3 11h2v2H3zm4 0h14v2H7zM3 17h2v2H3zm4 0h14v2H7z"/></svg><span class="btn-txt">Playlist</span></button>
-                <button class="playlist-btn" id="playlistSongs" hidden title="Songs you heard" aria-label="Songs you heard"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><span class="btn-txt">Songs</span></button>
-                <button class="playlist-btn" id="playlistQuality" hidden aria-haspopup="menu" aria-expanded="false" title="Quality" aria-label="Choose the stream quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6.5 9.5v5M6.5 12h4M10.5 9.5v5M13.5 9.5h1.8a2.5 2.5 0 0 1 0 5h-1.8z"/></svg><span class="btn-txt">Quality</span></button>
-                <button class="playlist-btn" id="playlistRec" hidden title="Record this station and save it as audio files" aria-label="Record this station"><svg class="ico-c" viewBox="0 0 24 24" fill="currentcolor"><circle cx="12" cy="12" r="9" fill="none" stroke="currentcolor" stroke-width="2"/><circle class="rec-core" cx="12" cy="12" r="5"/></svg><span class="btn-txt">Record</span></button>
+                <button class="playlist-btn" id="playlistTest" title="Test the streams in this playlist" aria-label="Test the streams in this playlist"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="btn-txt">Test</span></button>
+                <button class="playlist-btn" id="playlistList" title="Show the playlist" aria-label="Show the playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="btn-txt">Playlist</span></button>
+                <button class="playlist-btn" id="playlistSongs" hidden title="Songs you heard" aria-label="Songs you heard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="btn-txt">Songs</span></button>
+                <button class="playlist-btn" id="playlistQuality" hidden aria-haspopup="menu" aria-expanded="false" title="Quality" aria-label="Choose the stream quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h18v14H3zM8 9v6M16 9v6M8 12h8"/></svg><span class="btn-txt">Quality</span></button>
+                <button class="playlist-btn" id="playlistRec" hidden title="Record this station and save it as audio files" aria-label="Record this station"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span class="btn-txt">Record</span></button>
             </div>
             <div class="modal-main">
                 <aside class="gallery-rail" id="galleryRail" aria-label="Files in this folder" hidden></aside>
@@ -3061,7 +3073,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <span class="modal-title" id="shortcutsTitle" role="heading" aria-level="2">Keyboard Shortcuts</span>
                 <div class="modal-actions">
                     <button class="modal-btn" id="shortcutsCloseBtn" data-lbl="Close" title="Close" aria-label="Close keyboard shortcuts">
-                        <svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
             </div>
@@ -3097,7 +3109,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <span class="modal-title" id="statsTitle" role="heading" aria-level="2">Library Stats</span>
                 <div class="modal-actions">
                     <button class="modal-btn" id="statsCloseBtn" data-lbl="Close" title="Close" aria-label="Close library stats">
-                        <svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
             </div>
@@ -3111,7 +3123,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <div class="modal-actions">
                     <button class="modal-btn text-btn" id="recZipBtn" title="Save everything to your device (one zip file)" aria-label="Save all recordings as a zip">Save all</button>
                     <button class="modal-btn text-btn" id="recClearBtn" title="Discard all recordings" aria-label="Clear recordings">Clear</button>
-                    <button class="modal-btn" id="recCloseBtn" data-lbl="Close" title="Close" aria-label="Close recordings"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button>
+                    <button class="modal-btn" id="recCloseBtn" data-lbl="Close" title="Close" aria-label="Close recordings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                 </div>
             </div>
             <div class="modal-body songs-body"><div id="recList"></div></div>
@@ -3123,7 +3135,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <span class="modal-title" id="playlistModalTitle" role="heading" aria-level="2">Playlist</span>
                 <div class="modal-actions">
                     <button class="modal-btn" id="playlistModalClose" data-lbl="Close" title="Close" aria-label="Close playlist">
-                        <svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
             </div>
@@ -3141,7 +3153,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                     <button class="modal-btn text-btn" id="songsSaveBtn" title="Save this list as a text file" aria-label="Save the songs list as a text file">Save list</button>
                     <button class="modal-btn text-btn" id="songsClearBtn" title="Clear the list" aria-label="Clear the songs list">Clear</button>
                     <button class="modal-btn" id="songsCloseBtn" data-lbl="Close" title="Close" aria-label="Close songs heard">
-                        <svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
             </div>
@@ -3157,7 +3169,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
         <div class="modal stats-modal" id="localModalContent" role="dialog" aria-modal="true" aria-labelledby="localTitle">
             <div class="modal-header">
                 <span class="modal-title" id="localTitle" role="heading" aria-level="2">Open a local folder</span>
-                <div class="modal-actions"><button class="modal-btn" id="localModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button></div>
+                <div class="modal-actions"><button class="modal-btn" id="localModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
                 <p class="local-msg" id="localMsg"></p>
@@ -3171,7 +3183,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
         <div class="modal stats-modal" id="previewModalContent" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
             <div class="modal-header">
                 <span class="modal-title" id="previewTitle" role="heading" aria-level="2">Preview an index</span>
-                <div class="modal-actions"><button class="modal-btn" id="previewModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button></div>
+                <div class="modal-actions"><button class="modal-btn" id="previewModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
                 <div class="pv-actions" id="pvPresets" hidden></div>
@@ -3191,7 +3203,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
         <div class="modal stats-modal" id="sourceModalContent" role="dialog" aria-modal="true" aria-labelledby="sourceTitle">
             <div class="modal-header">
                 <span class="modal-title" id="sourceTitle" role="heading" aria-level="2">Load extra source</span>
-                <div class="modal-actions"><button class="modal-btn" id="sourceModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentcolor"><use href="#icon-x"/></svg></button></div>
+                <div class="modal-actions"><button class="modal-btn" id="sourceModalClose" data-lbl="Close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
                 <ul class="src-help">
@@ -3202,7 +3214,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                 <label class="pv-label" for="sourceInput">Link</label>
                 <div class="src-row">
                     <input class="pv-input" id="sourceInput" type="text" inputmode="url" placeholder="https://example.com/radio.m3u8" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                    <button type="button" class="theme-reset-btn local-pick src-drop" id="sourceDrop" aria-haspopup="listbox" aria-expanded="false" aria-controls="sourceRecent" title="Recent links" aria-label="Recent links"><svg viewBox="0 0 24 24" fill="currentcolor" width="16" height="16"><path d="M7 10l5 5 5-5z" /></svg></button>
+                    <button type="button" class="theme-reset-btn local-pick src-drop" id="sourceDrop" aria-haspopup="listbox" aria-expanded="false" aria-controls="sourceRecent" title="Recent links" aria-label="Recent links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 9l6 6 6-6"/></svg></button>
                 </div>
                 <div class="src-recent" id="sourceRecent" role="listbox" aria-label="Recent links" hidden></div>
                 <p class="pv-status" id="sourceStatus" role="status"></p>
@@ -3312,39 +3324,39 @@ let intersectionObserver = null;
 const STREAM_TIMEOUT_MS = 15000;
 
 // Shared SVG markup for identical icon pairs (e.g. code / markup).
-const iconCodeBrackets = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>`;
-const iconDocPage = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>`;
+const iconCodeBrackets = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>`;
+const iconDocPage = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`;
 const icons = {
-    folder: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>`,
-    image: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>`,
-    video: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>`,
-    audio: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="5" width="20" height="14"/><circle cx="8" cy="12" r="2.4" fill="var(--bg-tertiary)"/><circle cx="16" cy="12" r="2.4" fill="var(--bg-tertiary)"/><circle cx="8" cy="12" r="0.8"/><circle cx="16" cy="12" r="0.8"/><rect x="10" y="15.6" width="4" height="1.6" fill="var(--bg-tertiary)"/></svg>`,
+    folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 3h9v11H3z"/></svg>`,
+    image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/><path d="M8 8h.01"/></svg>`,
+    video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3z"/></svg>`,
+    audio: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg>`,
     code: iconCodeBrackets,
     document: iconDocPage,
     text: iconDocPage,
-    data: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>`,
-    archive: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg>`,
-    font: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.93 13.5h4.14L12 7.98zM20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-4.05 16.5l-1.14-3H9.17l-1.12 3H5.96l5.11-13h1.86l5.11 13h-2.09z"/></svg>`,
+    data: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 3v18h17M9 17v-5M14 17V8M19 17v-8"/></svg>`,
+    archive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v5H3zM5 9v11h14V9"/></svg>`,
+    font: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L12 4l8 16M7.5 14h9"/></svg>`,
     markup: iconCodeBrackets,
-    style: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.53 19.65l1.34.56v-9.03l-2.43 5.86c-.41 1.02.08 2.19 1.09 2.61zm19.5-3.7L17.07 3.98c-.31-.75-1.04-1.21-1.81-1.23-.26 0-.53.04-.79.15L7.1 5.95c-.75.31-1.21 1.03-1.23 1.8-.01.27.04.54.15.8l4.96 11.97c.31.76 1.05 1.22 1.83 1.23.26 0 .52-.05.77-.15l7.36-3.05c1.02-.42 1.51-1.59 1.09-2.6zm-9.2 3.8L7.87 7.79l7.35-3.04h.01l4.95 11.95-7.35 3.05z"/></svg>`,
-    playlist: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="var(--bg-tertiary)"/><circle cx="12" cy="6.4" r="1.3" fill="var(--bg-tertiary)"/><circle cx="7" cy="15.2" r="1.3" fill="var(--bg-tertiary)"/><circle cx="17" cy="15.2" r="1.3" fill="var(--bg-tertiary)"/></svg>`,
-    starOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`,
-    starFilled: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`,
-    playCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`,
-    pauseCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`,
-    prevCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>`,
-    nextCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>`,
-    shuffleCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>`,
-    dice: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 4h16v16H4zM6 6v12h12V6zM9 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zM12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zM15 13.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/></svg>`,
-    volDownCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>`,
-    eq: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>`,
-    volUpCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`,
-    stopCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>`,
-    abCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>`,
-    speedCtl: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>`,
-    other: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg>`,
-    chevron: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>`,
-    info: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2V7zm0 4h2v6h-2v-6zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>`,
+    style: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 4H6v6l-2 2 2 2v6h2M16 4h2v6l2 2-2 2v6h-2"/></svg>`,
+    playlist: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>`,
+    starOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg>`,
+    starFilled: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg>`,
+    playCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M7 4l13 8-13 8z"/></svg>`,
+    pauseCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2z"/></svg>`,
+    prevCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M5 5v14M19 5L9 12l10 7z"/></svg>`,
+    nextCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M19 5v14M5 5l10 7L5 19z"/></svg>`,
+    shuffleCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`,
+    dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg>`,
+    volDownCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14"/></svg>`,
+    eq: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>`,
+    volUpCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5v14M5 12h14"/></svg>`,
+    stopCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h11v11h-11z"/></svg>`,
+    abCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11V8h15M15 4l4 4-4 4M21 13v3H6M9 12l-4 4 4 4"/></svg>`,
+    speedCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18a9 9 0 1116 0M12 18l5-7"/></svg>`,
+    other: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`,
+    chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg>`,
+    info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>`,
 };
 
 const IB_S = 'stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"';
@@ -5465,7 +5477,7 @@ function openEqPanel(mediaEl, host) {
                 <div class="eq-view" id="eqMain">
                 <div class="eq-head">
                     <span class="eq-titlebox"><span class="eq-title">Sound</span><span class="eq-lim" title="${limTitle}">Limit</span></span>
-                    <button type="button" class="eq-chip" id="eqFxBtn" title="Effects: balance, mono, crossfeed, widen, de-ess"><svg class="eq-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.7" fill="currentColor"/><circle cx="10.5" cy="11" r="1.7" fill="currentColor"/></svg>Effects</button>
+                    <button type="button" class="eq-chip" id="eqFxBtn" title="Effects: balance, mono, crossfeed, widen, de-ess"><svg class="eq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>Effects</button>
                     <button type="button" class="eq-chip eq-bypass" id="eqBypassBtn" aria-pressed="false" title="${bypassTitle}">Bypass</button>
                     <button type="button" class="eq-chip" id="eqResetBtn" title="Set every band back to 0">Reset</button>
                     <button type="button" class="eq-close" id="eqCloseBtn" aria-label="Close equalizer">&times;</button>
@@ -5488,11 +5500,11 @@ function openEqPanel(mediaEl, host) {
                 </div>
                 <div class="eq-view" id="eqFx" hidden>
                 <div class="eq-head">
-                    <button type="button" class="eq-chip" id="eqBackBtn" title="Back to leveling and equalizer"><svg class="eq-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Back</button>
+                    <button type="button" class="eq-chip" id="eqBackBtn" title="Back to leveling and equalizer"><svg class="eq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
                     <span class="eq-titlebox"><span class="eq-title">Effects</span><span class="eq-lim" title="${limTitle}">Limit</span></span>
                     <button type="button" class="eq-close eq-close2" id="eqCloseBtn2" aria-label="Close equalizer">&times;</button>
                 </div>
-                ${fxRow(`<div class="eq-bal"><span aria-hidden="true">L</span><input type="range" id="eqBal" min="-100" max="100" step="5" value="0" aria-label="Balance, left to right" title="Double-click to center"><span aria-hidden="true">R</span><button type="button" class="eq-chip eq-mini" id="eqBalReset" aria-label="Center balance" title="Center balance"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/></svg></button></div>`, "<b>Balance.</b> " + FX_TEXT.bal)}
+                ${fxRow(`<div class="eq-bal"><span aria-hidden="true">L</span><input type="range" id="eqBal" min="-100" max="100" step="5" value="0" aria-label="Balance, left to right" title="Double-click to center"><span aria-hidden="true">R</span><button type="button" class="eq-chip eq-mini" id="eqBalReset" aria-label="Center balance" title="Center balance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4v6h6M4 10a9 9 0 11-1 5"/></svg></button></div>`, "<b>Balance.</b> " + FX_TEXT.bal)}
                 ${fxRow(toggle("eqMonoBtn", "Mono"), "<b>Mono.</b> " + FX_TEXT.mono)}
                 ${fxRow(toggle("eqCrossBtn", "Crossfeed"), "<b>Crossfeed.</b> " + FX_TEXT.cross)}
                 ${fxRow(toggle("eqWideBtn", "Widen"), "<b>Widen.</b> " + FX_TEXT.wide)}
@@ -6389,8 +6401,8 @@ function setupEventListeners() {
         fsBtn.dataset.lbl = on ? "Exit" : "Full";
         fsBtn.setAttribute("aria-label", label);
         fsBtn.innerHTML = on
-            ? '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>'
-            : '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>';
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>';
     };
     document.addEventListener("fullscreenchange", syncFsBtn);
     document.addEventListener("webkitfullscreenchange", syncFsBtn);
@@ -7411,9 +7423,14 @@ function sortItems(items, mode = sortBy) {
 }
 // Keeps the column headers and the settings dropdown on the same sort column/direction. Each sortable column has an arrow:
 // the active one points the way it sorts, the others show a faint up-down mark.
+const SORT_SVG = {
+    asc: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M12 6l7 11H5z"/></svg>',
+    desc: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M12 18L5 7h14z"/></svg>',
+    both: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3l6 7H6zM12 21l6-7H6z"/></svg>'
+};
 function sortArrow(key, sortStr) {
     const [k, d] = sortStr.includes("-") ? sortStr.split("-") : [sortStr, "asc"];
-    return k === key ? (d === "desc" ? "\u25bc" : "\u25b2") : "\u2195";
+    return k === key ? (d === "desc" ? SORT_SVG.desc : SORT_SVG.asc) : SORT_SVG.both;
 }
 function syncSortUI() {
     const sel = document.getElementById("sortSelect");
@@ -7423,7 +7440,7 @@ function syncSortUI() {
         const isActive = col.dataset.sort === activeKey;
         col.classList.toggle("active", isActive);
         const arrow = col.querySelector(".sort-arrow");
-        if (arrow) arrow.textContent = sortArrow(col.dataset.sort, sortBy);
+        if (arrow) arrow.innerHTML = sortArrow(col.dataset.sort, sortBy);
     });
 }
 function handleSortHeaderClick(e) {
@@ -7897,14 +7914,14 @@ function render() {
     let html = `
         <div class="stats-bar">
           <span class="stat">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
             ${fileCount} ${fileCount === 1 ? "file" : "files"} ${all.length > visibleItems.length ? `(showing ${visibleItems.length} of ${all.length})` : ""}
           </span>
           <span class="stat">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 3h9v11H3z"/></svg>
             ${folderCount} ${folderCount === 1 ? "folder" : "folders"}
           </span>
-          ${searchQuery && parseSearch(searchQuery).sort === "new" ? "" : `<button type="button" class="stat stat-link" data-act="recent" title="The newest files of the whole library (the same as searching: type:file sort:new)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Recently changed</button>`}
+          ${searchQuery && parseSearch(searchQuery).sort === "new" ? "" : `<button type="button" class="stat stat-link" data-act="recent" title="The newest files of the whole library (the same as searching: type:file sort:new)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4v6h6M4 10a9 9 0 11-1 5M12 9v4h3"/></svg>Recently changed</button>`}
           ${!searchQuery && all.some(isPlayableItem) ? `<button type="button" class="stat stat-link" data-act="shuffle-folder" title="Play a random playlist, sound or video of this folder in the player, shuffled">${icons.shuffleCtl}Shuffle play</button>` : ""}
           ${libraryHasPlayable() ? `<button type="button" class="stat stat-link" data-act="random-all" title="Play random items from the whole ${LOCAL.active ? "local folder" : "library"} in the player">${icons.dice}Random play</button>` : ""}
           ${currentView === "grid" ? thumbSizeCtl() : ""}
@@ -8268,9 +8285,7 @@ async function startPlaylistMode() {
           playPlaylistTrack(first))
         : (document.getElementById("modalBody").innerHTML = `
       <div class="preview-unavailable">
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
         <h3>Empty or invalid playlist</h3>
         <p>No playable items found in this playlist.</p>
       </div>
@@ -10940,7 +10955,7 @@ function recCapBtn() {
     const whole = '<button class="playlist-btn" data-rec="capture" aria-label="Record tab audio" title="Records what this tab plays (re-encoded to WebM/Opus). Choose this tab and tick Share tab audio."><svg class="bico-x" viewBox="0 0 24 24" fill="currentcolor"><circle cx="12" cy="12" r="6"/></svg><span class="lbl-long">Record tab audio</span><span class="lbl-short">Tab audio</span></button>';
     const ses = playSession;
     const songs = ses && (ses.songLive || ses.song || npHasProviderMetadata(ses.cands[ses.candIdx]))
-        ? '<button class="playlist-btn" data-rec="capture-songs" aria-label="Record each song separately" title="Starts a separate browser recording whenever the station reports a new song. Files are approximate to the metadata update."><svg class="bico-x" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button>'
+        ? '<button class="playlist-btn" data-rec="capture-songs" aria-label="Record each song separately" title="Starts a separate browser recording whenever the station reports a new song. Files are approximate to the metadata update."><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button>'
         : "";
     return whole + songs;
 }
@@ -11070,16 +11085,16 @@ function recRender() {
     b.title = r ? "Recording. Show or hide the recording panel" : "Record this station and save it as audio files";
     b.setAttribute("aria-label", r ? "Recording in progress. Show or hide the recording panel" : "Record this station");
     const n = REC.items.length;
-    const dl = '<svg class="bico" viewBox="0 0 24 24" fill="currentcolor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
+    const dl = '<svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>';
     const saveBtn = n ? '<button class="playlist-btn" id="recSaveAllBtn" aria-label="Save recording" title="' + (n === 1 ? "Save the recording to your device" : "Save all recordings to your device as one zip file") + '">' + dl + (n === 1 ? '<span class="lbl-long">Save recording</span><span class="lbl-short">Save</span>' : '<span class="blabel">Save all ' + n + "</span>") + "</button>" : "";
-    const listBtn = n > 1 ? '<button class="playlist-btn" id="recOpenBtn" aria-label="View list" title="See each recording and save them one at a time"><svg class="bico-x" viewBox="0 0 24 24" fill="currentcolor"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h16v2H4z"/></svg><span class="blabel">View list</span></button>' : "";
+    const listBtn = n > 1 ? '<button class="playlist-btn" id="recOpenBtn" aria-label="View list" title="See each recording and save them one at a time"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="blabel">View list</span></button>' : "";
     if (r) {
         const st = recStat(r);
-        const stopBtn = '<button class="playlist-btn rec-stop" id="recStopBtn" title="Stop recording and keep what was recorded" aria-label="Stop recording"><svg class="bico" viewBox="0 0 24 24" fill="currentcolor"><circle cx="12" cy="12" r="9" fill="none" stroke="currentcolor" stroke-width="2"/><rect x="8.5" y="8.5" width="7" height="7"/></svg><span class="blabel">Stop recording</span></button>';
+        const stopBtn = '<button class="playlist-btn rec-stop" id="recStopBtn" title="Stop recording and keep what was recorded" aria-label="Stop recording"><svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="blabel">Stop recording</span></button>';
         recSetPanel(p, '<span class="rec-live"><i class="rec-dot"></i>' + '<span class="lbl-long">Recording </span><span class="rec-time">' + st.time + '</span></span><span class="rec-meta" title="' + escapeHtml(st.meta) + '">' + recMetaHtml(st) + '</span><div class="rec-actions">' + saveBtn + stopBtn + "</div>");
     } else {
         const hint = REC.msg || (n ? "Recordings are kept in this browser until you press Clear. Save them to your device." : "");
-        const acts = REC.cap ? recCapBtn() : (REC.choose ? '<button class="playlist-btn" data-rec="songs" aria-label="Each song separately" title="Every song becomes its own file with its name and artist"><svg class="bico-x" viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button><button class="playlist-btn" data-rec="whole" aria-label="One long recording" title="Records everything until you press Stop recording"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span class="lbl-long">One long recording</span><span class="lbl-short">One long file</span></button>' : "") + (REC.choose ? "" : listBtn + saveBtn);
+        const acts = REC.cap ? recCapBtn() : (REC.choose ? '<button class="playlist-btn" data-rec="songs" aria-label="Each song separately" title="Every song becomes its own file with its name and artist"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button><button class="playlist-btn" data-rec="whole" aria-label="One long recording" title="Records everything until you press Stop recording"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl-long">One long recording</span><span class="lbl-short">One long file</span></button>' : "") + (REC.choose ? "" : listBtn + saveBtn);
         recSetPanel(p, '<span class="rec-msg" title="' + escapeHtml(hint) + '">' + recHintHtml(hint) + "</span>" + (acts ? '<div class="rec-actions' + (REC.choose ? " rec-choose" : "") + '">' + acts + "</div>" : ""));
     }
 }
@@ -13205,15 +13220,11 @@ function showUnavailable(containerEl, fileName, fileUrl, err) {
     else if (err) reason = "This file couldn't be loaded — it may be blocked by CORS or a network issue.";
     containerEl.innerHTML = `
         <div class="preview-unavailable">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/>
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
           <h3>Preview not available</h3>
           <p>${reason}</p>
           <a class="download-btn" href="${escapeHtml(fileUrl)}" download="${escapeHtml(fileName)}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
             Download
           </a>
         </div>
@@ -14139,7 +14150,7 @@ function mountTable(bodyEl, text, truncated, fileName) {
         let h = '<table class="csv-table"><thead><tr><th class="csv-n" scope="col">#</th>';
         for (let c = 0; c < cols; c++) {
             const label = head ? head[c] || "" : "Column " + (c + 1), on = st.col === c;
-            h += `<th scope="col" class="csv-h${num[c] ? " num" : ""}" data-col="${c}" tabindex="0" title="Sort by this column"${on ? ` aria-sort="${st.dir > 0 ? "ascending" : "descending"}"` : ""}>${escapeHtml(label)}<span class="csv-sort" aria-hidden="true">${on ? (st.dir > 0 ? "\u25b2" : "\u25bc") : "\u2195"}</span></th>`;
+            h += `<th scope="col" class="csv-h${num[c] ? " num" : ""}" data-col="${c}" tabindex="0" title="Sort by this column"${on ? ` aria-sort="${st.dir > 0 ? "ascending" : "descending"}"` : ""}>${escapeHtml(label)}<span class="csv-sort" aria-hidden="true">${on ? (st.dir > 0 ? SORT_SVG.asc : SORT_SVG.desc) : SORT_SVG.both}</span></th>`;
         }
         h += "</tr></thead><tbody>";
         const shown = Math.min(order.length, st.limit);
@@ -14602,7 +14613,7 @@ const MB = 1024 * 1024;
 const ZIP_MAX_FILES = 60000; // the writer is plain zip (no zip64): 65,535 entries and 4 GB at most
 let zipBusy = false;
 function folderZipButtonHtml() {
-    return `<button type="button" class="breadcrumb-pin-btn" id="zipFolderBtn" data-lbl="Zip" data-need title="Download this folder as a zip" aria-label="Download this folder as a zip"><svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button>`;
+    return `<button type="button" class="breadcrumb-pin-btn" id="zipFolderBtn" data-lbl="Zip" data-need title="Download this folder as a zip" aria-label="Download this folder as a zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg></button>`;
 }
 function collectFolderFiles(children, pathPrefix, relPrefix, out) {
     for (const n of children) {
@@ -15162,7 +15173,7 @@ function currentPictureSize() {
     if (lv && lv.height) return { w: lv.width || 0, h: lv.height };
     return null;
 }
-const QUALITY_ICON_DEFAULT = '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" /></svg>';
+const QUALITY_ICON_DEFAULT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>';
 function qualityIconSvg(tag) {
     // Bare text, no frame: the letters fill the whole icon box.
     const fs = tag.length >= 3 ? 11.5 : 15;
@@ -15728,20 +15739,20 @@ const TWIN = (() => {
     const T = { on: false, active: 0, r: 50, lastCurtain: -1, max: -1, flip: false, vert: false, panes: [], menu: null, localTarget: null, ready: false, media: null, opening: false, quiet: false, swallow: -1 };
     const $ = (id) => document.getElementById(id);
     const ICON = {
-        repo: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M12 3C7.58 3 4 4.79 4 7s3.58 4 8 4 8-1.79 8-4-3.58-4-8-4zM4 9v3c0 2.21 3.58 4 8 4s8-1.79 8-4V9c-1.7 1.73-4.77 2.8-8 2.8S5.7 10.73 4 9zm0 5v3c0 2.21 3.58 4 8 4s8-1.79 8-4v-3c-1.7 1.73-4.77 2.8-8 2.8S5.7 15.73 4 14z"/></svg>',
-        caret: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 10l5 5 5-5z"/></svg>',
-        list: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z"/></svg>',
-        grid: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>',
-        zip: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>',
-        swap: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>',
-        same: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M5 9h14v2H5zm0 4h14v2H5z"/></svg>',
-        max: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>',
-        cols: '<svg viewBox="0 0 24 24" fill="currentcolor"><path fill-rule="evenodd" d="M3 4h18v16H3zM5 6v12h14V6zM10 6h4v12h-4z"/></svg>',
-        rows: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M4 3h16v8H4V3zm0 10h16v8H4v-8z"/></svg>',
-        prev: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
-        next: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
-        ext: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>',
-        close: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+        repo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+        caret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 9l6 6 6-6"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h4M10 5h11M3 12h4M10 12h11M3 19h4M10 19h11"/></svg>',
+        grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
+        zip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>',
+        swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>',
+        same: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 9h14M5 15h14"/></svg>',
+        max: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>',
+        cols: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM12 4v16"/></svg>',
+        rows: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 12h18"/></svg>',
+        prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M15 5l-7 7 7 7"/></svg>',
+        next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg>',
+        ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 4H4v16h16v-6M14 4h6v6M20 4l-9 9"/></svg>',
+        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>',
     };
     const isStacked = () => T.vert || !!(TWIN_STACK_MQ && TWIN_STACK_MQ.matches);
     const mkPane = (i, source) => ({ id: i, source, path: [], memo: { hosted: [], local: [] }, view: "list", sort: sortBy, filter: "", map: new Map(), results: [], rall: [], rkey: "", rlimit: 100, cur: "", reveal: null, focusIt: false, summary: "", mode: "list", tab: "files", viewItem: null, mediaPath: "", cleanups: [], backHook: null, seq: 0, order: [], mediaName: "" });
@@ -16443,8 +16454,8 @@ const TWIN = (() => {
         syncInputs();
         save();
     }
-    // Clicking Twin while on: the divider returns to the middle and a maximized panel is restored (the layout button keeps its own side-by-side/stacked say).
-    function resetLayout() { T.r = 50; T.max = -1; T.vert = false; applyLayout(); save(); announce("Panels side by side, split in the middle"); }
+    // Clicking Twin while on: the divider returns to the middle, a maximized panel is restored, and the layout flips between side by side and stacked.
+    function resetLayout() { T.r = 50; T.max = -1; T.vert = !T.vert; applyLayout(); save(); announce(T.vert ? "Panels stacked top and bottom, split in the middle" : "Panels side by side, split in the middle"); }
     function toggleMax() { T.max = T.max === -1 ? T.active : -1; applyLayout(); }
     function setFilter(v, k) {
         const p = T.panes[boxPane(k || 0)];
@@ -17199,7 +17210,7 @@ const TWIN = (() => {
                 <div class="tw-view" tabindex="-1" aria-label="Preview in panel ${i + 1}">
                     <div class="modal-header tw-vhead"><div class="modal-title tw-vtitle"></div><div class="modal-actions">
                         <button type="button" class="modal-btn play-playlist-btn vb-play" data-vact="play" title="Play as playlist" aria-label="Play as playlist" hidden>${$("playPlaylistBtn").innerHTML}</button>
-                        <button type="button" class="modal-btn vb-playother" data-vact="playother" data-lbl="Other" data-need title="Play in the other panel" aria-label="Play in the other panel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentcolor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="8" height="16"/><rect x="13" y="4" width="8" height="16"/><path d="M15.5 9v6l4-3z" fill="currentcolor" stroke="none"/></svg></button>
+                        <button type="button" class="modal-btn vb-playother" data-vact="playother" data-lbl="Other" data-need title="Play in the other panel" aria-label="Play in the other panel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM12 4v16M15 9l3 3-3 3"/></svg></button>
                         <button type="button" class="modal-btn vb-imgfit" data-vact="imgfit" data-lbl="Fit" data-need aria-pressed="false" title="Fit image to view" aria-label="Fit image to view" hidden>${$("imgFitBtn").innerHTML}</button>
                         <button type="button" class="modal-btn vb-imgactual" data-vact="imgactual" data-lbl="1:1" data-need aria-pressed="false" title="Show actual size (100%)" aria-label="Show actual size" hidden>${$("imgActualBtn").innerHTML}</button>
                         <button type="button" class="modal-btn" data-vact="prev" data-lbl="Prev" title="Previous file (\u2190)" aria-label="Previous file">${ICON.prev}</button>
