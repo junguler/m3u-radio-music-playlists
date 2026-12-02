@@ -28,6 +28,7 @@
 * [Friend(s) of the repo](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#friends-of-the-repo)
 * [Acknowledgement](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#acknowledgement-thanks)
 * [Behind the scenes](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#behind-the-scenes)
+* [Legends](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#legends)
 
 <br>
 
@@ -954,3 +955,23 @@ my future plans for this repo are to keep scraping online radio websites, if and
 if you are interested in how i actually scrape websites, i've made a markdown file that goes thru the nitty-gritty of it all. you can find it [here](https://github.com/junguler/how_to_m3u)
 
 this repo was made possible by github actions. you can see my temp repo [here](https://github.com/junguler/m3u-temp) for more details and access to the raw, unedited files
+
+<br>
+
+### legends
+
+because this repo has some quirky names and weird wording, here's a little guide to what they mean and why they're the way they are
+
+| name | why |
+|---|---|
+| `---everything*` | big playlists that try to gather as many streams as possible into one file. the `*` stands for the different variants. these are listed in the file viewer, but opened directly from github instead of being hosted on pages because of their size |
+| `lite` | everything files without playlist metadata, so they only contain stream links |
+| `sorted` | stream links sorted using the dumb 0-9, a-z method |
+| `randomized` | stream links placed in randomized order |
+| `checked` | checked versions of the everything files, both as folders and as repo-wide playlists. these streams passed the link checker when they were checked, but that doesn't guarantee they'll still be alive later |
+| `+merged+` | playlist names lowercased and combined into larger collections. these are some of the heaviest playlists after the everything ones |
+| `+checked+` | checked versions of the merged playlists. these are especially useful if you want a big collection for a particular genre, country, language, etc. as with all checked playlists, availability can change over time |
+| `stuff/` | a place for scripts, gifs, and my git stats |
+| `extras/` | playlists that weren't substantial enough to have their own folders |
+| root playlists | 95 playlists kept around for backward compatibility with people who hardcoded their scripts or projects to this repo. they're updated from time to time, but they only barely scratch the surface of what's in here |
+| `index.html` / `generate_index.js` / `deploy.yml` | the three main pieces behind the file viewer. `index.html` is the viewer itself, `generate_index.js` builds the file indexes it uses, and `deploy.yml` prepares and deploys the site through github actions. the viewer shows the checked versions of folders instead of their unchecked copies. the big everything files are still listed, but link to github rather than being hosted on pages |
