@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="File Viewer" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect fill='%23121212' width='24' height='24'/%3E%3Crect fill='%239b5de5' x='2' y='5' width='20' height='14'/%3E%3Ccircle fill='%23121212' cx='8' cy='12' r='2.4'/%3E%3Ccircle fill='%23121212' cx='16' cy='12' r='2.4'/%3E%3Ccircle fill='%239b5de5' cx='8' cy='12' r='0.8'/%3E%3Ccircle fill='%239b5de5' cx='16' cy='12' r='0.8'/%3E%3Crect fill='%23121212' x='10' y='15.6' width='4' height='1.6'/%3E%3C/svg%3E" />
-    
+
     <style>
 :root {
     --bg-primary: #121212;
@@ -444,7 +444,7 @@ html[data-theme="hc-dark"] .view-toggle, html[data-theme="hc-light"] .view-toggl
 .stat-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; contain: layout style; }
 .file-list { display: flex; flex-direction: column; gap: 1px; contain: layout style; }
-/* content-visibility lets the browser skip layout/paint/style for off-screen cards (like virtualization). contain-intrinsic-size is only a first-layout placeholder ("auto" remembers the real size) that keeps scroll position stable; a big win on mobile. */
+/* content-visibility lets the browser skip layout/paint/style for off-screen cards (like virtualization); contain-intrinsic-size is a first-layout placeholder ("auto" remembers the real size) that keeps scroll position stable. */
 .file-card { position: relative; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); padding: 0.625rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.375rem; content-visibility: auto; contain-intrinsic-size: auto 160px; }
 .file-list .file-card { content-visibility: auto; contain-intrinsic-size: auto 46px; }
 body.compact-density .file-list .file-card { contain-intrinsic-size: auto 34px; }
@@ -466,8 +466,7 @@ body.compact-density .file-list .file-card { contain-intrinsic-size: auto 34px; 
 }
 .file-card.directory { background: var(--bg-secondary); }
 .file-card.parent-dir .file-name { color: var(--text-secondary); }
-/* Zebra striping: alternating cards/rows are nudged lighter or darker than --bg-secondary via color-mix(), adapting to every theme.
-   --card-bg keeps the base so hover and other states blend from the right tone. In grid view it reads as a diagonal zig-zag. */
+/* Zebra striping: alternating cards/rows are nudged lighter or darker than --bg-secondary via color-mix(), adapting to every theme. --card-bg keeps the base so hover and other states blend from the right tone. */
 .file-card:nth-child(odd) { --card-bg: color-mix(in srgb, var(--bg-secondary) 100%, white var(--zebra-up)); background: var(--card-bg); }
 .file-card:nth-child(even) { --card-bg: color-mix(in srgb, var(--bg-secondary) 100%, black var(--zebra-down)); background: var(--card-bg); }
 /* Zebra striping is optional (default on): disabling it flattens cards to the panel color. --card-bg is still set so hover blends from the flat tone. */
@@ -648,8 +647,7 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 }
 .lbl-short { display: none; }
 .bico-x { display: none; }
-/* Button style option (Settings > Appearance): icons (default) | mixed = icon + label | labels = text instead of icons | full = icon + label everywhere.
-   Only the playlist bar's Test / Playlist / Songs / Quality / Record buttons and the recording panel follow it here; playback controls never carry labels. */
+/* Button style option (Settings > Appearance): icons (default) | mixed = icon + label | labels = text instead of icons | full = icon + label everywhere. Only the playlist bar's Test / Playlist / Songs / Quality / Record buttons and the recording panel follow it here; playback controls never carry labels. */
 body[data-btn-style="labels"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="labels"] .rec-panel .playlist-btn svg { display: none !important; }
 body[data-btn-style="full"] .rec-panel .playlist-btn svg { display: block !important; }
 body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt, body[data-btn-style="icons"] .rec-panel .playlist-btn .blabel,
@@ -689,9 +687,7 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-bar { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 100%; max-width: 480px; margin: 0.1rem auto 0; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); padding: 0.4rem 0.75rem; }
 .player-seek-row { display: flex; align-items: center; gap: 0.5rem; width: 100%; position: relative; }
 .ab-mark { position: absolute; top: 50%; width: 2px; height: 16px; margin-top: -8px; background: var(--accent); border-radius: 1px; pointer-events: none; z-index: 1; }
-.ab-mark[hidden], .player-file-tools[hidden] { display: none; }
-/* A-B repeat and speed sit in the controls row (files only); the group adds no box of its own, so its buttons wrap with the rest. */
-.player-file-tools:not([hidden]) { display: contents; }
+.ab-mark[hidden] { display: none; }
 .player-ab-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
 .player-ab-btn, .player-speed-btn { font-variant-numeric: tabular-nums; }
 .player-controls-row .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; }
@@ -705,9 +701,7 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture; the lit one holds the same picture, clipped
-   to the played part with a CSS clip-path, so playing moves a clip edge instead of redrawing anything. It is exactly as tall as the plain bar (--seek-h),
-   so switching between them moves nothing. */
+/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture; the lit one holds the same picture clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. Exactly as tall as the plain bar (--seek-h), so switching moves nothing. */
 :root { --seek-h: 22px; }
 .player-seek-row .player-wave { position: absolute; display: none; pointer-events: none; z-index: 0; color: var(--seek-fill, var(--stat-fill, var(--accent))); }
 .player-seek-row.wave-on .player-wave { display: block; }
@@ -935,11 +929,9 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 }
 /* Recording panel: same bar language as the playlist bar above it. Left = what is happening, right = what you can press. */
 .rec-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.75rem; padding: 0.45rem 0.75rem; min-height: var(--rec-h, 2.55rem); box-sizing: border-box; background: var(--bg-tertiary); border-top: var(--bw) solid var(--border-color); flex-shrink: 0; }
-/* Player window (station list): the details bar and recording row take space only while open. The window stays centred in the page (and in a twin panel), so opening/closing a bar grows or shrinks it evenly around the middle.
-   On phones the recording row overlays the empty space under the controls instead (see the max-width: 640px rules). */
+/* Player window (station list): the details bar and recording row take space only while open. The window stays centred in the page (and in a twin panel), so a bar opening or closing grows or shrinks it evenly. On phones the recording row overlays the empty space under the controls (see the max-width: 640px rules). */
 .rec-panel.rec-on { box-shadow: inset 3px 0 0 var(--danger); }
-/* File details bar: two lines at a fixed height on every screen, so opening it or stepping to the next file never moves the window.
-   Facts fill it two to a column and the rest scrolls sideways (wheel, swipe, arrow keys; dragging still selects text); a soft edge shadow shows there is more. */
+/* File details bar: two lines at a fixed height on every screen, so opening it or stepping to the next file never moves the window. Facts fill it two to a column and the rest scrolls sideways; a soft edge shadow shows there is more. */
 .meta-bar { display: flex; flex-flow: row nowrap; align-items: center; gap: 0.1rem 1.1rem; height: calc(var(--ml, 2) * 1.45 * var(--data-size) + 0.8rem + var(--bw)); box-sizing: border-box; padding: 0.4rem 0.75rem; overflow: hidden; scrollbar-width: none; flex-shrink: 0; border-top: var(--bw) solid var(--border-color); font-size: var(--data-size); line-height: 1.45;
     background:
         linear-gradient(to right, var(--bg-tertiary), var(--bg-tertiary)) left center / 1.2rem 100% no-repeat local,
@@ -974,9 +966,9 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
     .rec-panel .playlist-btn { padding: 0 0.5rem; }
 }
 .rec-dot { display: inline-block; width: 0.6rem; height: 0.6rem; background: var(--danger); border-radius: var(--radius-full); flex-shrink: 0; }
-.rec-on .rec-dot, .playlist-bar #playlistRec.rec-on .rec-core { animation: recPulse 1.2s ease-in-out infinite; }
+.rec-on .rec-dot { animation: recPulse 1.2s ease-in-out infinite; }
 @keyframes recPulse { 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .rec-on .rec-dot, .playlist-bar #playlistRec.rec-on .rec-core { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rec-on .rec-dot { animation: none; } }
 /* Stop recording: unmistakably red and labeled, never confused with the playlist Stop or the window's close button */
 .rec-panel .rec-stop { background: var(--danger-solid, var(--danger)); border-color: var(--danger-solid, var(--danger)); color: var(--on-danger, #fff); font-weight: 600; }
 @media (hover: hover) {
@@ -1056,8 +1048,7 @@ mark.search-highlight { background: color-mix(in srgb, var(--accent) 30%, transp
 .file-grid .file-card > .file-thumbnail { grid-area: 1 / 1; width: 100%; height: 0; min-height: 100%; aspect-ratio: auto; }
 .file-grid .file-card:has(> .file-thumbnail.loaded) > .file-icon { display: none; }
 .file-grid .file-card > .file-info { grid-area: 3 / 1; align-self: start; justify-self: stretch; min-width: 0; margin-top: 0.3rem; }
-/* The size / item count is a caption directly under the icon or preview (never on top, so badges and artwork stay visible), in the same place on every card whatever the name's length.
-   Grid cards stay one flat shade: stripes mean nothing without rows. (Search results keep the size in the text, since they also show the folder path there.) */
+/* The size / item count is a caption directly under the icon or preview (never on top, so badges and artwork stay visible), in the same place on every card. Grid cards stay one flat shade: stripes mean nothing without rows. (Search results keep the size in the text, since they also show the folder path.) */
 .file-grid { --zebra-up: 0%; --zebra-down: 0%; }
 .file-grid .file-card > .file-info:not(:has(.file-path)) { display: contents; }
 .file-grid .file-card > .file-info:not(:has(.file-path)) > .file-name { grid-area: 3 / 1; align-self: start; justify-self: stretch; min-width: 0; margin-top: 0.15rem; }
@@ -1312,9 +1303,7 @@ html[data-theme="concrete"] .tw-selbar { background: var(--yellow); color: var(-
 @media (min-width: 641px) { #modalContent > .modal-header { padding-top: 0.25rem; padding-bottom: 0.25rem; } }
 @media (pointer: coarse) { #modalContent .modal-actions .modal-btn#closeBtn::after, .modal-btn.play-playlist-btn::after, .playlist-btn.player-play-btn::after { content: ""; position: absolute; inset: -6px; } #modalContent .modal-actions .modal-btn#closeBtn, .modal-btn.play-playlist-btn, .playlist-btn.player-play-btn { position: relative; } }
 
-/* --- Button style (Settings > Appearance). Labels of the preview header and page toolbars are CSS (data-lbl), so swapping a glyph never loses its label. ---
-   icons = glyphs only (default); mixed = glyph + label only on buttons marked data-need (icon alone unclear); labels = text instead of glyphs; full = glyph + label on every page button.
-   The player's own controls (transport row, Sound panel, bar controls) are always glyphs only. */
+/* --- Button style (Settings > Appearance). Labels of the preview header and page toolbars are CSS (data-lbl), so swapping a glyph never loses its label. --- icons = glyphs only (default); mixed = glyph + label only on buttons marked data-need; labels = text instead of glyphs; full = glyph + label on every page button. The player's own controls are always glyphs only. */
 #modalContent > .modal-header .modal-actions .modal-btn[data-lbl]::before { content: attr(data-lbl); display: none; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
 #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl]::before { display: inline; }
 #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl] { width: auto; padding: 0 0.55rem; gap: 0.35rem; }
@@ -1585,9 +1574,7 @@ body:not([data-source]) .mode-chip { display: none; }
 .op-bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
 .op-toast button { flex: none; padding: 0.2rem 0.6rem; font-size: 0.75rem; }
 
-/* === CONCRETE SIGNAL: extra theme (Settings > Theme). With a custom color it becomes "Concrete+" (tinted page / panel / line / accent). ===
-   Neo-brutalist: signal-yellow banner on dark concrete, 4px borders, hard zero-blur shadows, black text on role-colored buttons, mono type.
-   Everything is scoped to html[data-theme="concrete"]; other themes are untouched. */
+/* === CONCRETE SIGNAL: extra theme (Settings > Theme). With a custom color it becomes "Concrete+" (tinted page / panel / line / accent). === Neo-brutalist: signal-yellow banner on dark concrete, 4px borders, hard zero-blur shadows, black text on role-colored buttons, mono type. Scoped to html[data-theme="concrete"]; other themes are untouched. */
 html[data-theme="concrete"] {
     --cc-page: #2b2b2b; --cc-panel: #1a1a1a; --cc-line: #e6e6e6; --cc-accent: #ffd100; --cc-text: #ffffff; --cc-muted: #bdbdbd;
     --concrete: var(--cc-page); --panel: var(--cc-panel); --line: var(--cc-line); --ink: #000000;
@@ -1598,8 +1585,7 @@ html[data-theme="concrete"] {
     --yellow: var(--cc-accent); --red: #ff3b30; --blue: #3d8bff; --cyan: #1fd1ee; --lime: #b6f23a;
     --bw: 2px;
 }
-/* These tokens are !important on purpose: the color engine writes the same variables inline on <html>, and an inline value beats any stylesheet rule that isn't !important.
-   Without it a picked color would repaint Concrete instead of tinting it as designed. */
+/* These tokens are !important on purpose: the color engine writes the same variables inline on <html>, and an inline value beats any stylesheet rule that isn't !important. Without it a picked color would repaint Concrete instead of tinting it. */
 html[data-theme="concrete"] {
     --bg-primary: var(--cc-page) !important;
     --bg-secondary: var(--cc-panel) !important;
@@ -1638,8 +1624,7 @@ html[data-theme="concrete"] {
 html[data-theme="concrete"] *,
 html[data-theme="concrete"] *::before,
 html[data-theme="concrete"] *::after { text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-/* Windows high contrast ("forced colors" in Brave/Edge/Chrome) replaces every color with the Windows palette, turning this theme's colored keys into black boxes with invisible icons.
-   Concrete ships its own high-contrast palette (white 2px edges, black on solid color, white on black), so it keeps its colors there. */
+/* Windows high contrast ("forced colors" in Brave/Edge/Chrome) replaces every color with the Windows palette, turning this theme's colored keys into black boxes with invisible icons. Concrete ships its own high-contrast palette (white 2px edges, black on solid color, white on black). */
 html[data-theme="concrete"],
 html[data-theme="concrete"] *,
 html[data-theme="concrete"] *::before,
@@ -2000,9 +1985,7 @@ html[data-theme="concrete"] #playlistRec .ico-c { color: var(--red); }
 html[data-theme="concrete"] #playlistRec:hover:not(:disabled) { background: var(--panel) !important; filter: none; }
 }
 
-/* ---- Scrolling titles (Marquee in the script) ----
-   A title wider than its line scrolls (left for LTR, right for Arabic/Farsi/Hebrew), rests at the start of every lap, loops with a gap and stops under the pointer or a held finger.
-   The loop's second copy is generated content, so the element's text stays exactly the title. */
+/* ---- Scrolling titles (Marquee in the script) ---- A title wider than its line scrolls (left for LTR, right for Arabic/Farsi/Hebrew), rests at the start of every lap, loops with a gap and stops under the pointer or a held finger. The loop's second copy is generated content, so the element's text stays exactly the title. */
 .mq-on { text-overflow: clip; text-align: left; --mq-fade: 0.9em;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--mq-fade), #000 calc(100% - var(--mq-fade)), transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 var(--mq-fade), #000 calc(100% - var(--mq-fade)), transparent 100%); }
@@ -2099,8 +2082,7 @@ body.twin-on .header-actions { margin-left: auto; }
     body.twin-on .header-content { row-gap: 0.25rem; }
 }
 
-/* Vivid under Windows high contrast ("forced colors" in Brave/Edge/Chrome): like Concrete, Vivid keeps its own picked-color palette instead of the Windows one (which turned the flat color black and hid the controls).
-   Its colors are already contrast-checked (text, icon controls, accent text); in forced-colors mode edges get a stronger 2px width and the focus ring uses the text color, since the flat accent equals the background. */
+/* Vivid under Windows high contrast ("forced colors"): like Concrete, Vivid keeps its own picked-color palette instead of the Windows one (which turned the flat color black and hid the controls). Its colors are already contrast-checked; in forced-colors mode edges get a stronger 2px width and the focus ring uses the text color, since the flat accent equals the background. */
 html[data-vivid],
 html[data-vivid] *,
 html[data-vivid] *::before,
@@ -2152,8 +2134,7 @@ body.tw-img-1x .tw-vbody .preview-image, body.tw-img-1x .tw-gal-main .preview-im
 .modal-overlay.tw-embedded:not(#modal) .modal { max-width: min(560px, 100%); max-height: 100%; transform: none; transition: none; }
 .modal-overlay.tw-embedded.tw-narrow:not(#modal) { padding: 0; }
 .modal-overlay.tw-embedded.tw-narrow:not(#modal) .modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
-/* The player keeps its normal-window look inside a panel (backdrop, centered card, same size limits, playlist window anchored near the top as on the page), with the panel standing in for the browser window.
-   A panel up to 640px wide gets the phone layout (class tw-narrow, set by the page from the panel width). */
+/* The player keeps its normal-window look inside a panel (backdrop, centered card, same size limits, playlist window anchored near the top), with the panel standing in for the browser window. A panel up to 640px wide gets the phone layout (class tw-narrow, set by the page from the panel width). */
 #modal.tw-embedded { position: absolute; inset: 0; z-index: 5; transition: none; touch-action: auto; }
 #modal.tw-embedded .modal { max-width: 100%; max-height: 100%; transform: none; transition: none; }
 #modal.tw-embedded .modal.compact-modal { max-width: min(560px, 100%); }
@@ -2249,9 +2230,7 @@ body.tw-boxes-in-heads .header-actions { flex: 0 0 auto; margin-left: auto; }
 .tw-head .tw-path { min-width: 6rem; }
 .tw-head .search-input { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 
-/* --- Buttons that move when hovered or pressed keep a hit area that does not move ---
-   Concrete lifts a button 1px on hover and sinks it 2px on press. At a button's edge that slid it out from under the pointer: hover ended, the button moved back, hover began again (the shadow flashed),
-   and a press near the top or left edge could lose its click. An invisible 3px margin that moves with the button keeps the pointer inside. Touch screens already have a larger hit area (see "Touch: bigger hit areas"). */
+/* --- Buttons that move when hovered or pressed keep a hit area that does not move --- Concrete lifts a button 1px on hover and sinks it 2px on press; at a button's edge that slid it out from under the pointer, so hover flickered (the shadow flashed) and a press near the top or left edge could lose its click. An invisible 3px margin that moves with the button keeps the pointer inside. */
 @media (hover: hover) and (pointer: fine) {
     html[data-theme="concrete"] :is(.modal-btn, .playlist-btn, .settings-menu-close, .settings-control button, .theme-reset-btn, .md-toggle, .load-more-btn, .download-btn, .tree-hdr-btn, .op-toast button) { position: relative; }
     html[data-theme="concrete"] :is(.settings-btn, .view-btn, .goto-step-btn, .card-star-btn, .modal-btn, .playlist-btn, .settings-menu-close, .settings-control button, .theme-reset-btn, .md-toggle, .load-more-btn, .download-btn, .tree-hdr-btn, .op-toast button)::after { content: ""; position: absolute; inset: -3px; }
@@ -2300,9 +2279,7 @@ html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]
     #searchBox0:focus-within { flex: 1 1 100%; }
 }
 
-/* === STRUCTURAL THEMES: Phosphor, Dial-Up, Dither, Pivot, Neon Chalk (Settings > Theme). All dark and square-cornered. ===
-   Each is a stock palette (the same tokens as dark / light, so the color engine tints them with the picked hue and every lightness kept) plus a few scoped rules for what a palette can't change.
-   Palettes are declared once per theme; nothing here touches other themes. getActivePaletteKey() lists them as dark for Vivid. */
+/* === STRUCTURAL THEMES: Phosphor, Dial-Up, Dither, Pivot, Neon Chalk (Settings > Theme). All dark and square-cornered. === Each is a stock palette (the same tokens as dark / light, so the color engine tints them with the picked hue, lightness kept) plus a few scoped rules for what a palette can't change. Nothing here touches other themes. getActivePaletteKey() lists them as dark for Vivid. */
 
 /* PHOSPHOR: green phosphor on black, mono type, "> " prompt marks on list rows, [bracketed] text buttons, blinking cursor after the logo */
 html[data-theme="phosphor"] {
@@ -2579,8 +2556,7 @@ html[data-theme="pivot"] .search-input { border-color:var(--border-strong); }
 /* Dither is strictly black and white: the Vivid button's icon follows the text color until a color is picked */
 html[data-theme="dither"] .theme-toggle:not(.custom-color-active) .theme-btn-custom svg { color:currentColor; }
 
-/* The five structural themes under Windows high contrast ("forced colors"): like Concrete and Vivid, they keep their own contrast-checked palette instead of the Windows one (which flattened bevels, stripes, swashes and the grid into plain boxes).
-   All five are dark, so they stay readable in a dark high-contrast setup; light themes get no opt-out and stay on the Windows palette. */
+/* The five structural themes under Windows high contrast ("forced colors"): like Concrete and Vivid, they keep their own contrast-checked palette instead of the Windows one (which flattened bevels, stripes, swashes and the grid into plain boxes). All five are dark; light themes stay on the Windows palette. */
 html[data-theme="phosphor"],
 html[data-theme="dialup"],
 html[data-theme="dither"],
@@ -2614,10 +2590,7 @@ html[data-theme="neonchalk"] *::after { forced-color-adjust: none !important; }
     html[data-theme="neonchalk"] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
 }
 
-/* === LIGHT VARIANTS of the dark-only themes: Concrete, Phosphor, Dial-Up, Dither, Pivot, Neon Chalk ===
-   Picked in the theme menu ("Concrete Lt" etc., stored as "concrete-light") and applied as html[data-theme="concrete"][data-variant="light"]: the same structure with an inverted palette, available whatever the system setting.
-   Every pair keeps the dark look's contrast: text 4.5:1 on every surface, accent text 4.5:1, white-on-accent buttons 4.5:1.
-   Under Windows high contrast the light twins follow the Windows palette (only the dark themes keep their own). */
+/* === LIGHT VARIANTS of the dark-only themes: Concrete, Phosphor, Dial-Up, Dither, Pivot, Neon Chalk === Picked in the theme menu ("Concrete Lt" etc., stored as "concrete-light") and applied as html[data-theme="concrete"][data-variant="light"]: the same structure with an inverted palette, whatever the system setting. Every pair keeps the dark look's contrast (text and accent text 4.5:1, white-on-accent buttons 4.5:1). Under Windows high contrast the light twins follow the Windows palette. */
     /* PHOSPHOR, light: dark green ink on pale green-bar paper */
     html[data-theme="phosphor"][data-variant="light"] {
         --bg-primary:#f4faf0; --bg-secondary:#e9f3e3; --bg-tertiary:#dcebd4; --bg-hover:#cfe3c4; --border-color:#9cc08e; --border-strong:#3e7a35;
@@ -2749,6 +2722,8 @@ body[data-btn-style="labels"] .tw-clearbtn svg { display: none; }
 html[data-theme="concrete"] #paletteBtn { --c: var(--violet); }
 html[data-theme="concrete"] .view-btn[data-view="recent"]:not(.active) { --c: var(--yellow); }
 html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
+.src-drop svg { width: 14px; height: 14px; flex: none; }
+.stats-bar { gap: 0.25rem 1rem; }
 </style>
 </head>
 <body>
@@ -2776,7 +2751,7 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                 </div>
                 <div class="search-container search-second" id="searchBox1">
                     <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
-                    <input class="search-input" id="search2" placeholder="Search right panel..." autocomplete="off" aria-label="Search files in the right panel" />
+                    <input class="search-input" id="search2" placeholder="Search..." autocomplete="off" aria-label="Search files in the right panel" />
                     <button class="search-clear" id="searchClearBtn2" type="button" title="Clear search" aria-label="Clear search">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
@@ -3811,8 +3786,8 @@ function applyPlayerIconDuo(svg) {
     });
 }
 
-// Keeps the two glyph tones distinct. Theme --glyph-1/--glyph-2 are used as-is when contrast allows (GLYPH_MIN_PAIR between tones,
-// GLYPH_MIN_SURF for tone 2 on the tile); otherwise a mid tone of the same hue is found, after pushing tone 1 to black/white if needed.
+// Keeps the two glyph tones distinct: theme --glyph-1/--glyph-2 are used as-is when contrast allows (GLYPH_MIN_PAIR between tones, GLYPH_MIN_SURF for tone 2 on the tile),
+// otherwise a mid tone of the same hue is found, after pushing tone 1 to black/white if needed.
 const GLYPH_MIN_PAIR = 2.3, GLYPH_MIN_SURF = 3;
 let glyphPxCtx = null;
 function glyphPx(c) {
@@ -4097,10 +4072,9 @@ const MUTED_COLORS_KEY = "themeMutedColors";
 const COLOR_INTENSITY_KEY = "themeColorIntensity";
 const DEFAULT_COLOR_INTENSITY = 60;
 const DEPTH_KEY = "uiDepth";
-// Color per visit (Theme & Color menu, off by default), one step per page load, in fixed order:
-// - no color picked: default look, then yellow, green, cyan, blue, magenta, red, repeat;
-// - color picked: default look, then the pick rotated 45, 90 ... 315 degrees, then the pick itself, then the default look.
-// The picked color is never overwritten.
+// Color per visit (Theme & Color menu, off by default): one step per page load, in order.
+// No pick: default look, then yellow, green, cyan, blue, magenta, red, repeat.
+// Pick made: default look, the pick rotated 45, 90 ... 315 degrees, the pick itself, repeat. The pick is never overwritten.
 const RANDOM_COLOR_KEY = "themeRandomColor", RANDOM_LAST_KEY = "themeRandomLast";
 const RANDOM_COLORS = [null, "#ffd500", "#22c55e", "#06d6e0", "#2f6bff", "#e61fd0", "#ff2d2d"]; // null = default (no tint)
 const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP; // steps 1..8 turn the picked color by 45..360 degrees; step 0 is the default look
@@ -4787,7 +4761,7 @@ function setThumbSize(v) {
 }
 function wireThumbSize() {
     document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".ts-ctl [data-ts]"); if (b) setThumbSize(b.dataset.ts); });
-    // Ctrl + wheel over a grid, as in a file manager (trackpad pinch arrives the same way). The page-zoom-cancelling handler
+    // Ctrl + wheel over a grid, as in a file manager (a trackpad pinch arrives the same way). The page-zoom-cancelling handler
     // is attached only while Ctrl is held or a pinch is under way, so normal scrolling is never delayed.
     let last = 0, armed = false, ctrlDown = false, idle = 0;
     const onWheel = (e) => {
@@ -4931,9 +4905,8 @@ function fuzzySubsequenceScore(query, str, boundarySet) {
     return score;
 }
 
-// Scores an item against the query (null = no match). Tiers keep precise matches above loose ones:
-// 4 (~2000+) whole query is a path substring; 3 (~1400-1900) every token is a substring;
-// 2 (~1000-1300) single-token substring, punctuation ignored; 1 (~300-800) fuzzy subsequence only.
+// Scores an item against the query (null = no match). Tiers rank precise matches above loose ones:
+// 4 whole query is a path substring; 3 every token is a substring; 2 single-token substring, punctuation ignored; 1 fuzzy subsequence only.
 function scoreSearchItem(query, tokens, compactQuery, item) {
     const rawKey = item.searchKey;
     const normKey = item.normalizedKey;
@@ -4985,7 +4958,7 @@ function scoreSearchItem(query, tokens, compactQuery, item) {
 // key:value words narrow results and combine with ordinary (fuzzy) words:
 //   ext:m3u,m3u8  type:folder|file|<category>  size:>1mb size:<500kb size:10kb..2mb
 //   newer:7d older:3m (d, w, m, y)  after:2026-01-01 before:2026-06-30  in:folder (path contains)
-//   sort:new|old|big|small|name orders matches instead of by relevance (type:file sort:new = recently changed)
+//   sort:new|old|big|small|name orders matches instead of by relevance
 // A leading minus inverts a filter (-ext:json) or excludes a word (-backup).
 const SEARCH_UNITS = { b: 1, kb: 1024, mb: 1048576, gb: 1073741824, tb: 1099511627776 };
 function parseSize(v) {
@@ -5073,8 +5046,7 @@ function showRecentlyChanged() {
 
 // Ranks `items` for `q`: filters first, then fuzzy score, with a bonus for the viewed folder. A filters-only query lists every match, folders first, by name.
 const SEARCH_COLLATOR = new Intl.Collator(undefined, { numeric: true });
-// Typing more of the same query can only narrow the matches (a longer plain-text query matching implies the shorter one did),
-// so a refinement rescans the previous matches instead of every item. Kept in item order, so ranking ties come out as in a full scan.
+// A longer plain-text query can only narrow the matches, so a refinement rescans the previous matches instead of every item (item order kept, ties rank as in a full scan).
 // Not used with newer:/older: (relative to "now") or when the text has anything but letters, digits and spaces.
 let rankCache = null;
 function rankSearch(items, q, here) {
@@ -5111,9 +5083,8 @@ function searchFiles(query) {
 
 // ---- Loudness leveler (on by default) ----
 // Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers.
-// The level gain follows loudness measured per EBU R128 / BS.1770 (K-weighting, mean square, 3 s window, silence ignored)
-// and moves slowly toward the target. Only the limiter catches peaks, so dynamics stay unless Smooth or Night is chosen.
-// The element's own volume is applied before Web Audio, so the meter divides it back out.
+// The level gain tracks loudness measured per EBU R128 / BS.1770 (K-weighting, 3 s window, silence ignored) and moves slowly toward the target.
+// Only the limiter catches peaks, so dynamics stay unless Smooth or Night is chosen. The element's own volume is applied before Web Audio, so the meter divides it back out.
 const LEVEL_TARGET_LUFS = 16;   // stream loudness at the level gain's output, as -LUFS (-16 LUFS)
 const LEVEL_POST_DB = 14;       // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
@@ -5365,7 +5336,7 @@ function setupAudioNormalization(mediaElement) {
 }
 
 // ---- Equalizer ----
-// 10 bands (low shelf, 8 peaking, high shelf), presets and a mono switch on the leveler's chain, so it applies only to streams/files routed through it (CORS-enabled).
+// 10 bands (low shelf, 8 peaking, high shelf), presets and a mono switch on the leveler's chain; applies only to streams/files routed through it (CORS-enabled).
 // The preamp drops by the largest boost so boosting never clips.
 const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const EQ_LABELS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
@@ -5398,9 +5369,8 @@ const EQ_GROUPS = [
     ["Speakers and speech", ["Small speakers", "Speech"]],
     ["Genre", ["Rock", "Pop", "Jazz", "Classical", "Electronic", "Hip-hop", "Acoustic", "Metal", "Country", "R&B"]],
 ];
-// De-esser: split at DEESS_HZ with a Linkwitz-Riley crossover (two cascaded 2nd-order Butterworth filters per side, summing flat).
-// Only the top band is compressed, taming harsh "s"/"sh" and hissy cymbals. The threshold follows the volume slider and leveling mode
-// (volume is applied before Web Audio); the compressor's make-up gain is trimmed back out.
+// De-esser: Linkwitz-Riley split at DEESS_HZ (two cascaded 2nd-order Butterworth filters per side, summing flat); only the top band is compressed.
+// The threshold follows the volume slider and leveling mode (volume is applied before Web Audio); the compressor's make-up gain is trimmed back out.
 const DEESS_HZ = 5500, DEESS_RATIO = 4, DEESS_KNEE = 0;
 const DEESS_THRESH_REL = -28;
 const DEESS_PROG_LEVELED = -2;  // program level at this stage with leveling on (-16 LUFS leveled, +14 dB make-up), at full volume
@@ -5778,17 +5748,15 @@ function formatTime(seconds) {
 }
 
 // ---- Waveform on the seek bar ----
-// What a bar shows: how loud that stretch of audio is (stretched between the quiet and loud ends of this track or station, then expanded so peaks stand tall
-// and valleys sit low) and how busy it is (rapid loudness jumps: drums, plucks, speech). Busy stretches draw taller. Bars are smoothed in time so the picture calms down.
-// Where the numbers come from:
+// A bar shows how loud that stretch is (stretched between this track's quiet and loud ends, then expanded so peaks stand tall) and how busy it is
+// (rapid loudness jumps). Busy stretches draw taller; bars are smoothed in time.
+// Data sources:
 //  - music files: the whole file is decoded once (8 kHz, then dropped; limits 40 MB and 20 min);
-//  - live radio through the page's own buffer: every chunk of audio the page downloads is decoded as it arrives, so cached audio AHEAD of the playhead
-//    (while paused, or after rewinding) is drawn too and stays when you un-pause;
-//  - anything else (hls.js, plain element with Web Audio): the loudness the leveler measures while the audio plays.
-//    A station whose server refuses CORS cannot be measured by any browser: its bar shows flat ticks for the cached stretch, never a made-up picture.
-// Live axis: the minute either side of the playhead is drawn 1:1; older and newer cached audio is condensed (fewer, wider bars, a log scale), so the graph reads as
-// "the last minute in detail, the rest as a summary". Seeking re-centres it. The data is ~2 bytes per half second, so nothing is thrown away: clicking far back
-// shows that part in full detail again. The bar style is the user's choice only: it never switches by itself (video keeps the plain bar).
+//  - live radio through the page's own buffer: each downloaded chunk is decoded as it arrives, so cached audio ahead of the playhead is drawn too and survives un-pausing;
+//  - anything else (hls.js, plain element with Web Audio): the loudness the leveler measures during playback.
+//    A station whose server refuses CORS cannot be measured: its bar shows flat ticks for the cached stretch, never an invented picture.
+// Live axis: the minute either side of the playhead is drawn 1:1; older and newer cached audio is condensed (fewer, wider bars, log scale). Seeking re-centres it;
+// data is ~2 bytes per half second, so clicking far back shows that part in full detail. The bar style is the user's choice only; it never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
 const WAVE_SPS = 2;       // live: slots per second
@@ -5821,8 +5789,8 @@ function wavePct(hist, total, p) {
 }
 const waveFar = (d) => WAVE_FAR_C * Math.log(1 + d / WAVE_FAR_C);
 const waveFarInv = (v) => WAVE_FAR_C * (Math.exp(v / WAVE_FAR_C) - 1);
-// The bar's time axis over the cached window [rs, re] around the playhead t0. Returns toPos (time -> 0..1 along the bar) and toTime (the reverse), plus where
-// the 1:1 part starts and ends (x1, x2, as fractions of the bar). With under a minute of cache on each side of the playhead the axis is plain linear.
+// The bar's time axis over the cached window [rs, re] around the playhead t0: toPos (time -> 0..1 along the bar), toTime (the reverse), and where the 1:1 part
+// starts and ends (x1, x2, as bar fractions). With under a minute of cache on each side of the playhead the axis is plain linear.
 function waveAxis(rs, re, t0) {
     t0 = Math.min(re, Math.max(rs, t0));
     const b1 = Math.max(rs, t0 - WAVE_NEAR), b2 = Math.min(re, t0 + WAVE_NEAR);
@@ -6030,7 +5998,7 @@ function wireWaveform(mediaEl, seek, getRange) {
                 vR[i] = v < 0 ? 0 : v > 1 ? 1 : v;
                 vT[i] = t < 0 ? 0 : t > 1 ? 1 : t;
             }
-            // 1-2-1 smoothing across neighbours, then local contrast (each bar pushed away from the average of its surroundings) so louder and quieter passages stand apart
+            // 1-2-1 smoothing across neighbours, then local contrast (each bar pushed away from its surroundings' average) so louder and quieter passages stand apart
             for (let i = 0; i < n; i++) {
                 if (vR[i] < 0) { vS[i] = -1; continue; }
                 const a = i > 0 && vR[i - 1] >= 0 ? vR[i - 1] : vR[i], b = i < n - 1 && vR[i + 1] >= 0 ? vR[i + 1] : vR[i];
@@ -6295,9 +6263,9 @@ function wireWaveform(mediaEl, seek, getRange) {
 }
 
 // ---- Crossfade between tracks and stations ----
-// With a length set, moving to another track or station keeps the playing stream alive ("ghost": its element is parked outside the player, its stream untouched),
-// connects the new one, and when the new one is really playing fades the old out and the new in together (equal-power curves, on a gain node per stream).
-// A file also advances by itself that many seconds before its end, so the tail overlaps the next track. A stream that was not playing (or has no Web Audio) switches as before.
+// With a length set, switching keeps the playing stream alive ("ghost": element parked outside the player), connects the new one, and once it really plays
+// fades old out and new in together (equal-power curves, one gain node per stream). A file also advances that many seconds before its end so the tail overlaps.
+// A stream that was not playing (or has no Web Audio) switches as before.
 const XFADE_CHOICES = [0, 2, 4, 6, 8, 12];
 let xfadeSecs = null;
 function getXfade() {
@@ -6467,9 +6435,8 @@ function wireMediaControls(mediaEl) {
     shuffleBtn.addEventListener("click", toggleShuffle);
 
     let seeking = false;
-    // For live/unknown-length streams, seekable is the rewindable window. Some HLS live streams report seekable.end() far past the live edge,
-    // so currentTime is taken as the live edge and only seekable.start() is trusted (furthest rewind point).
-    // The cached window is the buffered range around the playhead: for streams the part you can move in (oldest left, newest right); for files the lighter part of the bar.
+    // Live/unknown-length streams: seekable is the rewindable window. Some HLS live streams report seekable.end() far past the live edge, so currentTime is the live edge
+    // and only seekable.start() is trusted (furthest rewind point). The cached window is the buffered range around the playhead: movable range for streams, lighter part of the bar for files.
     function getCacheRange() {
         try {
             const b = mediaEl.buffered, t = mediaEl.currentTime;
@@ -6635,10 +6602,10 @@ function stopTransport(mediaEl) {
     announce("Stopped");
 }
 // ---- Playback speed and A-B repeat ----
-// Two buttons next to the waveform switch (the playlist bar when one is showing, else the end of the controls row). They appear for files with a known length,
-// for files read through the page's own buffer, and for any live stream that has a cached window to move in (more than 3 s): speed and A-B work inside what is cached.
-// Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered. Near the live edge a fast speed would starve the stream, so it eases to 1x there and comes back once
-// you are a few seconds behind. A-B repeat: press for A, press again for B to loop that part; a third press clears it (also when the cache moves past A).
+// Two buttons next to the waveform switch (playlist bar when showing, else end of the controls row). Shown for files with a known length, files read through the page's own buffer,
+// and live streams with a cached window to move in (over 3 s): speed and A-B work inside what is cached.
+// Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered; near the live edge it eases to 1x and returns once a few seconds behind.
+// A-B repeat: press for A, again for B to loop; a third press clears it (also when the cache moves past A).
 const SPEED_STEPS = [1, 1.25, 1.5, 2, 0.5, 0.75], SPEED_KEY = "playSpeed";
 let fileToolsResizeObserver = null;
 function wireFileTools(mediaEl) {
@@ -6964,7 +6931,7 @@ async function init() {
         renderNoLibrary();
     }
 }
-// The router rewrites the URL hash on load, which makes Chrome move the Tab start past the header; briefly focusing <body> resets it so the first Tab stop is the skip link.
+// The router rewrites the URL hash on load, which makes Chrome move the Tab start past the header; focusing <body> briefly makes the first Tab stop the skip link.
 function resetTabStart() {
     if (document.activeElement && document.activeElement !== document.body) return;
     document.body.tabIndex = -1;
@@ -7538,8 +7505,8 @@ function safeJsonParse(str, fallback) {
     }
 }
 // ---- Multi-select (main list and grid; twin panels keep their own copy inside TWIN) ----
-// Ctrl/Cmd+click toggles one item, Shift+click selects a range, long press does the same on touch, X toggles the focused item,
-// Shift+Up/Down extends, Ctrl/Cmd+A selects all, Ctrl/Cmd+I inverts, Esc clears. While anything is selected a plain click toggles instead of opening.
+// Ctrl/Cmd+click toggles, Shift+click selects a range, long press does the same on touch, X toggles the focused item, Shift+Up/Down extends,
+// Ctrl/Cmd+A selects all, Ctrl/Cmd+I inverts, Esc clears. While anything is selected a plain click toggles instead of opening.
 // Actions (star, copy, share, download, play) take a plain list of entries, so the main view and every panel share them.
 const SEL = { map: new Map(), anchor: null, folder: "", suppress: false, bar: null };
 function selKeyOf(card) {
@@ -7746,7 +7713,7 @@ async function selPlayList(list) {
     }
 }
 // ---- Export as .m3u ----
-// One playlist from the selection: playlists are read and their stations merged (duplicates kept once, logos and tags stay); sounds and videos become one entry each.
+// One playlist from the selection: playlists are read and their stations merged (duplicates once, logos and tags kept); sounds and videos become one entry each.
 // Entries that exist only inside a local folder (blob: links) cannot be saved.
 let m3uExportBusy = false;
 async function exportM3u(paths, name) {
@@ -7790,9 +7757,9 @@ async function exportM3u(paths, name) {
     }
 }
 // ---- Shuffle play and Random play ----
-// Two buttons in every view's bar (the stats line, and each twin panel's head): "Shuffle play" = this folder, "Random play" = the whole library
-// (or the opened local folder). A random playlist/sound/video is picked and the player opens straight away with shuffle on and a random first item.
-// A playlist plays its own stations; a random sound or video becomes a queue of up to RANDOM_QUEUE_MAX random ones. The "everything" files (external) are left out.
+// Buttons in every view's bar (stats line, each twin panel's head): "Shuffle play" = this folder, "Random play" = the whole library (or opened local folder).
+// The player opens at once with shuffle on. A playlist plays its own stations; a random sound or video becomes a queue of up to RANDOM_QUEUE_MAX.
+// The "everything" (external) files are left out.
 let randomStart = false; // read once by startPlaylistMode: begin at a random item instead of the first
 let shuffleBusy = false;
 const PLAY_CATS = new Set(["audio", "video", "playlist"]);
@@ -8823,7 +8790,7 @@ async function parsePlaylist(e, t) {
         const s = await fetchTextCached(t),
             o = e.substring(0, e.lastIndexOf("/") + 1),
             lines = s.split(/\r?\n/);
-        
+
         const playlistItems = [];
         let currentTitle = null;
         let currentHeaderLines = [];
@@ -8831,7 +8798,7 @@ async function parsePlaylist(e, t) {
         for (let line of lines) {
             line = line.trim();
             if (!line) continue;
-            
+
             if (line.startsWith("#EXTINF:")) {
                 currentHeaderLines = [line];
                 const commaIndex = line.indexOf(',');
@@ -11161,7 +11128,7 @@ function recMp3Len(v, i) {
     return layer === 1 ? (Math.floor((12 * br) / rate) + pad) * 4 : Math.floor(((layer === 3 && !v1 ? 72 : 144) * br) / rate) + pad;
 }
 // First byte offset that starts an MP3 / ADTS-AAC / Ogg frame, or -1. For MP3/AAC a candidate counts only when the frames after it follow
-// where its length says (two frames, three when present), so a stray 0xFF is never a cut point. If the data is too short, returns -1 and the cut waits.
+// where its length says (two frames, three when present), so a stray 0xFF is never a cut point. Too little data returns -1 and the cut waits.
 function recFrame(v, ext) {
     if (ext === "ogg") {
         // the first page of a (new) Ogg stream: "OggS", version 0, "beginning of stream" flag
@@ -11262,7 +11229,7 @@ function recSave(blob, name) {
 
 // ---- Recording safety net: everything recorded is also written to IndexedDB as it arrives ----
 // Finished files stay until "Clear"; a recording cut short (tab closed, crash, power loss) is reassembled on the next page open.
-// All writes go through one queue, so a delete can never overtake a write.
+// All writes go through one queue, so a delete never overtakes a write.
 const RECDB = { db: null, ok: false, dead: false, fails: 0, q: Promise.resolve(), tab: Math.random().toString(36).slice(2) };
 RECDB.lockName = "m3u-rec-owner-" + RECDB.tab;
 // True when the recording may not be safe in browser storage (could not be opened, or recent writes failed).
@@ -11926,15 +11893,14 @@ function recAfterStop(r, lead) {
     announce(REC.msg);
 }
 // One recorder connection: { res, mi, ct } or null (reasons go into `why`). With `tag` it asks for in-band ICY titles;
-// if the browser can't read icy-metaint it asks again without ICY framing, since a cross-origin response can hide the interval yet still insert metadata bytes that corrupt the file.
+// if the browser can't read icy-metaint, ask again without ICY framing: a cross-origin response can hide the interval yet still carry metadata bytes that corrupt the file.
 async function recConnect(u, tag, signal, why) {
     const op = await recOpen(u, tag, signal);
     let res = op.res;
     if (!res) { (op.why || []).forEach((w) => why.push(w)); return null; }
     let mi = tag ? parseInt(res.headers.get("icy-metaint"), 10) || 0 : 0;
     if (tag && !mi) {
-        // The page can't see an interval; if the station inserts titles anyway they'd land in the saved file, so request again without them.
-        // The first connection is closed first (some stations allow one listener per address); if the plain stream can't be had there is no recording rather than a damaged one.
+        // The first connection is closed first (some stations allow one listener per address); if the plain stream can't be had, there is no recording rather than a damaged one.
         try { const c = res.body && res.body.cancel(); if (c && c.catch) c.catch(() => {}); } catch (e) { swallow(e); }
         const plain = await recOpen(u, false, signal);
         if (!plain.res) { (plain.why || []).forEach((w) => why.push(w)); return null; }
@@ -12249,8 +12215,8 @@ function streamNotice(text) {
     opStart(text);
     opDone(text, 5000);
 }
-// While recording, the player never leaves its station on its own: a dead connection is retried on the same stream
-// (the recorder has its own connection, so player hiccups never touch it). Asked in place, since a native confirm() would freeze the live stream and recording.
+// While recording, the player never leaves its station on its own: a dead connection is retried on the same stream (the recorder has its own connection).
+// Asked in place, since a native confirm() would freeze the live stream and recording.
 // Returns true when it is fine to go on at once; otherwise false and, if the person agrees to stop the recording, runs `again` (the interrupted action).
 let recLeaveGrant = false;
 function recLeaveOk(again) {
@@ -12456,7 +12422,7 @@ function startAttempt(session, reconnect) {
     attachStream(session, el, url);
     renderNpStatus();
 }
-// The live point is past what the player holds (the newest cache still waits in the page's queue): restart the connection quietly, as a drop is recovered, without counting a drop.
+// The live point is past what the player holds (the newest cache still waits in the page's queue): restart the connection quietly, without counting a drop.
 function jumpToLive(session) {
     if (playSession !== session || session.reloadTimer) return;
     session.reloading = true;
@@ -12613,11 +12579,11 @@ function bindSessionEvents(session, el) {
     };
 }
 // ---- Own buffer: the page downloads the stream itself and feeds the player through MediaSource ----
-// Browsers stop reading a paused stream, so the cache never grew while paused. Here the download never waits for playback:
-// pausing stops only the playhead and the cache keeps growing (up to OWN_BUFFER_AHEAD_S ahead; the last OWN_BUFFER_BEHIND_S played stay rewindable).
+// Browsers stop reading a paused stream, so the cache never grew while paused. Here the download never waits for playback: pausing stops only the playhead,
+// and the cache keeps growing (up to OWN_BUFFER_AHEAD_S ahead; the last OWN_BUFFER_BEHIND_S played stay rewindable).
 const OWN_BUFFER_AHEAD_S = 1800;
 const OWN_BUFFER_BEHIND_S = 600;
-// A MediaSource holds about 12 MB of audio (less on some phones) and near that Chromium evicts things the page wouldn't choose.
+// A MediaSource holds about 12 MB of audio (less on some phones), and near that Chromium evicts things the page wouldn't choose.
 // So the page hands it at most OWN_SB_BYTES and queues the rest (up to OWN_QUEUE_MAX_BYTES), feeding it as room opens behind the playhead.
 const OWN_SB_BYTES = (navigator.deviceMemory && navigator.deviceMemory <= 2 ? 6 : 10) * 1048576;
 const OWN_QUEUE_MAX_BYTES = (navigator.deviceMemory && navigator.deviceMemory <= 2 ? 24 : 48) * 1048576;
@@ -12701,8 +12667,8 @@ async function startOwnBuffer(session, el, url, onBlocked, fallback) {
         session.usesMse = false;
         if (playSession === session) fallback();
     };
-    // One connection to the station. Asks for ICY titles on the same connection when the server and CORS policy let the page read icy-metaint;
-    // a response with a hidden interval is dropped and requested again without ICY framing, or metadata bytes would end up in the audio. Throws on network/CORS error.
+    // One connection to the station, asking for ICY titles on the same connection when CORS lets the page read icy-metaint;
+    // a response with a hidden interval is dropped and requested again without ICY framing, or metadata bytes would land in the audio. Throws on network/CORS error.
     const connect = async () => {
         m.ctl = new AbortController();
         const signal = m.ctl.signal;
@@ -13141,7 +13107,7 @@ async function playPlaylistTrack(e) {
 
 // ---- Gallery rail ----
 // While an image, audio file or video is open, the other files of the same kind in its folder are listed beside it
-// (images as thumbnails, audio/video as names). Kinds are never mixed; everything else opens without a rail.
+// (images as thumbnails, audio/video as names). Kinds are never mixed; other files open without a rail.
 const GALLERY_LABELS = { image: "Images", audio: "Audio", video: "Video" };
 let gallery = null,
     openSeq = 0;
@@ -13172,8 +13138,8 @@ function hideGallery() {
     delete modal.dataset.gallery;
 }
 // Shows or updates the rail for the file being opened; true when a rail shows. Rebuilt only when the folder or kind changes, so scroll position survives stepping.
-// Image "fit to view": the picture fills the preview. A lone picture normally keeps its size (fit on = img-fit); with a rail it normally fills
-// (fit off = img-actual, normal size). The saved choice is "1" (fit), "0" (normal size) or unset (each case's default). Twin panels share it.
+// Image "fit to view": a lone picture keeps its size by default (fit on = img-fit); with a rail it fills by default (fit off = img-actual).
+// The saved choice is "1" (fit), "0" (normal size) or unset (each case's default). Twin panels share it.
 const IMG_FIT_KEY = "imageFitView", IMG_ACTUAL_KEY = "imageActualSize";
 function imgFitOn() {
     const m = document.getElementById("modalContent");
@@ -13281,8 +13247,8 @@ function wireGalleryStep() {
 
 // ---- File details bar ----
 // Size, dates, picture/video/audio facts and tags in a bar at the bottom of the preview (pictures, videos, music, playlist stations), hosted and local alike.
-// Only the first 256 KB is read, and only once the bar is opened; its fixed height keeps the window still while stepping through files.
-// While a station plays, the button shows that station instead: playlist tags, server self-description, live format and bitrate, song and connection (no extra requests).
+// Only the first 256 KB is read, and only once the bar is opened; its fixed height keeps the window still while stepping.
+// While a station plays, the button shows that station: playlist tags, server self-description, live format and bitrate, song and connection (no extra requests).
 const META_KEY = "metaBar", META_HEAD = 262144;
 const META_ORDER = {
     image: ["dims", "color", "camera", "taken", "exposure", "size", "modified", "type", "source"],
@@ -13539,7 +13505,7 @@ function metaDerive() {
     if (a && a.kbps && !a.vbr) v.bitrate = (a.approx ? "~" : "") + a.kbps + " kbps";
     else if (META.dur && META.size) v.bitrate = (a && a.vbr ? "VBR · ~" : "~") + Math.round((META.size * 8) / META.dur / 1000) + " kbps";
 }
-// Shared meta-bar markup for the modal player (metaPaint) and the twin panes (paintMeta): one row per [label, value, tip] entry, the doubled marquee track, and the resize wiring.
+// Shared meta-bar markup for the modal player (metaPaint) and the twin panes (paintMeta): one row per [label, value, tip], the doubled marquee track, and the resize wiring.
 function metaBarBuild(bar, entries) {
     const items = entries.map(([l, v, t]) => '<span class="mi" title="' + escapeHtml(t != null ? t : v) + '"><span class="ml">' + escapeHtml(l) + '</span> <span class="mv">' + escapeHtml(v) + "</span></span>").join("");
     bar.innerHTML = '<div class="mb-run"><div class="mb-t">' + items + '</div><div class="mb-t" aria-hidden="true" hidden></div></div>';
@@ -13906,7 +13872,7 @@ function leaveRecent() {
 }
 
 // ---- Backup and restore ----
-// One .json file with this viewer's settings and its lists (favorites, pinned folders, songs heard, recent items).
+// One .json file with this viewer's settings and lists (favorites, pinned folders, songs heard, recent items).
 // localStorage is shared by every app on the same origin, so only the keys named here are ever read, removed or written.
 const BACKUP_DATA_KEYS = ["pinnedFolders", "favoriteFiles", "songsHeard", "noCorsHosts", "extraRecent", "previewJsonUrl", RECENT_KEY];
 const backupKeys = () => Array.from(new Set([...RESET_SETTING_KEYS, ...BACKUP_DATA_KEYS]));
@@ -14485,9 +14451,8 @@ function closeStatsModal() {
 function encodePathForUrl(path) {
     return String(path).split("/").map(encodeURIComponent).join("/");
 }
-// Where a hosted file loads from: next to this page, except files the build left out of the site (flagged "external", the large "---" files),
-// which load from the GitHub repo. Falls back to the relative URL when the repo is unknown.
-// One place for the hosted-URL rules, used by hostedUrl (main library) and hostedUrlIn (twin contexts).
+// Where a hosted file loads from: next to this page, except files the build left out of the site (flagged "external", the large "---" files), which load from the GitHub repo.
+// Falls back to the relative URL when the repo is unknown. One place for the hosted-URL rules, shared by hostedUrl (main library) and hostedUrlIn (twin contexts).
 function hostedUrlCtx(files, index, path) {
     const f = files.get(path);
     if (PREVIEW.active) return previewUrl(path, f);
@@ -16014,7 +15979,7 @@ function checkPreviewFull(data) {
     if (data.root.some((r) => Array.isArray(r))) throw new Error("That is the lean index. Use the full file_index.json link.");
     return data;
 }
-// The lean index (top level) is requested first so the repo shows at once; the full one downloads alongside and replaces it (see previewFinishFull).
+// The lean index (top level) is requested first so the repo shows at once; the full one replaces it when it arrives (see previewFinishFull).
 // "user/repo" suffices: file_index.json is read from the repo's GitHub Pages site (https://user.github.io/repo/file_index.json), else its main or master branch.
 // "user/repo@branch" reads that branch directly. Anything longer (raw link, github.com page) is used as written.
 function previewShortSpec(input) {
@@ -16365,7 +16330,7 @@ function extraSniffExt(b, ctype) {
     if (head && !/[\x00-\x08\x0e-\x1f]/.test(head.slice(0, 300))) return "txt";
     return "";
 }
-// A link without a known extension: ask the server what it is (first 4 KB). Returns the extension, or "stream" when nothing could be read (live stream, or a server blocking other sites).
+// A link without a known extension: ask the server what it is (first 4 KB). Returns the extension, or "stream" when nothing could be read (live stream, or a blocking server).
 async function extraSniffUrl(url) {
     const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 8000);
     try {
@@ -16661,7 +16626,7 @@ const Marquee = (() => {
         s.relAt = performance.now(); s.relText = text;
         if (text && el.firstElementChild) el.textContent = text;
     }
-    // A title that is a flex item sized by its text (station title and the status beside it) would, with its two-copy track, ask for twice the room and change the width it is measured against.
+    // A title that is a flex item sized by its text (station title and the status beside it) would, with its two-copy track, ask for twice the room and change its own measured width.
     // While it scrolls its basis is pinned to the plain text width, so the row divides its room as before.
     function canPin(el) {
         const par = el.parentElement;
@@ -16772,9 +16737,8 @@ const Marquee = (() => {
     return { refresh: queueAll, fitBar };
 })();
 // ---- Twin panels ----
-// Two independent file panels side by side (stacked on phones), like orthodox file managers (Altap Salamander, Total Commander).
-// Each has its own source (hosted repo or local folder), folder, view type (list/grid) and sort. One panel is active at a time (Tab switches; clicking activates).
-// Files open in the normal preview window, which holds a single player, so two players never play together.
+// Two independent file panels side by side (stacked on phones), like orthodox file managers. Each has its own source (hosted repo or local folder), folder, view type and sort.
+// One panel is active at a time (Tab switches; clicking activates). Files open in the normal preview window, which holds a single player, so two players never play together.
 // Panel state is remembered; a local folder is not (nothing about it survives a reload).
 const TWIN_KEY = "twinState";
 // Keep 640px equal to the narrow-screen breakpoint in the style sheet.
@@ -16928,8 +16892,8 @@ const TWIN = (() => {
     }
     function emptyHtml(msg, extra) { return `<div class="tw-empty">${msg}${extra || ""}</div>`; }
     // ---- Multi-select in a panel: each panel keeps its own selection and bar ----
-    // Same gestures as the main view: Ctrl/Cmd+click, Shift+click, long press, X, Shift+Up/Down, Ctrl/Cmd+A (all), Ctrl/Cmd+I (invert), Esc.
-    // It lives only in a panel's folder view: a new folder, the favorites tab or a search drops it. Names start with tws to avoid clashing with page-wide sel*.
+    // Same gestures as the main view. It lives only in a panel's folder view: a new folder, the favorites tab or a search drops it.
+    // Names start with tws to avoid clashing with page-wide sel*.
     const twsOf = (p) => p.sel || (p.sel = { map: new Map(), anchor: null, folder: "", suppress: false });
     const twsSize = (p) => (p.sel ? p.sel.map.size : 0);
     const twsFolder = (p) => p.source + ":" + p.path.join("/");
@@ -17193,9 +17157,8 @@ const TWIN = (() => {
         const it = p.map.get(item.name);
         if (it) openFileItem(p, it); else openPathIn(p, item.fullPath);
     }
-    // Side by side on a wide screen, the first box ends where the left panel ends and the second begins where the right one does, so each sits over its panel and follows the divider;
-    // outer edges are held by the logo and tool buttons. Whenever two boxes show (side by side or stacked), each lives in its own panel's head (between path and tools);
-    // on a narrow screen the one box stays in the top bar.
+    // Side by side on a wide screen, the first box ends where the left panel ends and the second begins where the right one does, so each follows the divider; outer edges are held by the logo and tool buttons.
+    // Whenever two boxes show (side by side or stacked), each lives in its own panel's head (between path and tools); on a narrow screen the one box stays in the top bar.
     function placeBoxes() {
         const boxes = T.boxes, actions = document.querySelector(".header-actions"), tools = document.querySelector(".header-tools");
         if (!boxes || !actions || !T.panes.length) return;
@@ -17234,7 +17197,7 @@ const TWIN = (() => {
             const p = T.panes[boxPane(k)];
             if (!p) return;
             const where = !two ? "" : T.vert ? (k ? "bottom" : "top") : (k ? "right" : "left");
-            input.placeholder = two ? `Search ${where} panel...` : "Search files...";
+            input.placeholder = two ? "Search..." : "Search files...";
             input.setAttribute("aria-label", two ? `Search files in the ${where} panel` : "Search files");
             if (document.activeElement !== input || input.value === p.filter) input.value = p.filter;
         });
@@ -17284,7 +17247,7 @@ const TWIN = (() => {
         sc.scrollTop = top || 0;
         setStatus(p, null);
     }
-    // The Recent tab of a panel: the recently opened files of the repo under Today / This week / Past month / Past year. A click opens the file in this panel, like a favorite.
+    // The Recent tab of a panel: the repo's recently opened files under Today / This week / Past month / Past year. A click opens the file in this panel, like a favorite.
     function renderRecents(p, top) {
         const pn = paneEl(p.id);
         if (!pn) return;
@@ -18141,7 +18104,7 @@ const TWIN = (() => {
             const move = (ev) => {
                 const size = isStacked() ? rect.height : rect.width;
                 const px = isStacked() ? ev.clientY - rect.top : ev.clientX - rect.left;
-                // Magnets: the middle locks to exactly 50/50 (within ~18px), and each edge tucks its panel behind the curtain (within half the smallest visible size). Otherwise a panel never goes below 15%.
+                // Magnets: the middle locks to exactly 50/50 (within ~18px); each edge tucks its panel behind the curtain (within half the smallest visible size). Otherwise a panel never goes below 15%.
                 const zone = Math.max(40, size * 0.15 * 0.5);
                 let v;
                 if (px <= zone) v = 0;
