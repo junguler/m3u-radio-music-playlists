@@ -213,7 +213,7 @@ body {
 .logo { display: flex; align-items: center; gap: 0.5rem; background: none; border: 0; padding: 0; margin: 0; font-family: inherit; line-height: inherit; text-align: left; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); cursor: pointer; flex-shrink: 0; }
 .logo svg { width: 20px; height: 20px; }
 .breadcrumb { display: flex; align-items: center; gap: 0.125rem; flex-wrap: wrap; font-size: 0.85rem; flex: 1 1 12rem; min-width: 0; }
-.breadcrumb-item { color: var(--accent-text, var(--accent)); padding: 0.125rem 0.375rem; border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.breadcrumb-item { color: var(--accent-text, var(--accent)); padding: 0.125rem 0.375rem; border-radius: var(--radius) !important; cursor: pointer; white-space: nowrap; }
 @media (hover: hover) {
 .breadcrumb-item:hover { background: var(--bg-hover); }
 }
@@ -222,7 +222,7 @@ body {
 .breadcrumb-item.current:hover { background: 0 0; }
 }
 .breadcrumb-separator { color: var(--text-muted); font-size: 0.75rem; }
-.breadcrumb-pin-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 0.25rem; padding: 0; background: none; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-sm); flex-shrink: 0; }
+.breadcrumb-pin-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 0.25rem; padding: 0; background: none; border: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-sm) !important; flex-shrink: 0; }
 .breadcrumb-pin-btn svg { width: 14px; height: 14px; }
 @media (hover: hover) {
 .breadcrumb-pin-btn:hover { color: var(--accent-text, var(--accent)); background: var(--bg-hover); }
@@ -232,41 +232,44 @@ body {
 .header-actions { display: flex; gap: 0.375rem; align-items: center; flex: 3 1 22rem; min-width: 0; }
 .search-container { position: relative; flex: 1 1 8rem; min-width: 0; }
 .search-second { display: none; }
-.search-input { width: 100%; padding: 0.375rem 1.75rem 0.375rem 1.75rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--text-primary); font-size: 0.85rem; }
+.search-input { width: 100%; padding: 0.375rem 1.75rem 0.375rem 1.75rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; color: var(--text-primary); font-size: 0.85rem; }
 .search-input:focus { border-color: var(--accent); }
 .search-input::placeholder { color: var(--text-muted); }
 .search-icon { position: absolute; left: 0.5rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 14px; height: 14px; }
-.search-clear { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; display: none; align-items: center; justify-content: center; padding: 0.25rem; border-radius: var(--radius); }
+.search-clear { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; display: none; align-items: center; justify-content: center; padding: 0.25rem; border-radius: var(--radius) !important; }
 .search-clear.visible { display: flex; }
 @media (hover: hover) {
 .search-clear:hover { color: var(--text-primary); background: var(--bg-hover); }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .settings-dropdown { position: relative; }
-.settings-btn { padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.settings-btn { padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 @media (hover: hover) {
 .settings-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
 .settings-btn svg { width: 16px; height: 16px; }
 .settings-menu { position: absolute; top: 100%; right: 0; margin-top: 0.75rem; min-width: 280px; z-index: 100; display: none; }
 .settings-menu.active { display: block; }
-.settings-menu-card { background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; }
+.settings-menu-card { background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg) !important; overflow: hidden; }
 .settings-menu-header { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.7rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); gap: 0.5rem; }
 .settings-menu-title { font-size: 0.8rem; font-weight: 700; letter-spacing: -0.005em; }
-.settings-menu-close { padding: 0.3rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.settings-menu-close { padding: 0.3rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 @media (hover: hover) {
 .settings-menu-close:hover { background: var(--bg-hover); border-color: var(--accent); }
 }
 .settings-menu-close svg { width: 14px; height: 14px; }
-.settings-menu-body { max-height: 70vh; overflow-y: auto; }
+.settings-menu-body { max-height: 70vh; overflow-y: auto; overflow-x: hidden; }
+.settings-row { min-width: 0; }
+.settings-control { min-width: 0; flex-shrink: 1; }
+#resetAllBtn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .settings-section { padding: 0.65rem 0.7rem; }
 .settings-menu-body > .settings-section:not(:first-child) { border-top: var(--bw) solid var(--border-color); }
 .settings-section-title { font-size: var(--label-size); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track); margin-bottom: 0.375rem; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0; }
 .switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
 .switch input { opacity: 0; width: 0; height: 0; }
-.switch-slider { position: absolute; inset: 0; cursor: pointer; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-full); transition: 0.2s; }
-.switch-slider::before { content: ""; position: absolute; height: 14px; width: 14px; left: 3px; top: 3px; background: var(--text-secondary); border-radius: var(--radius-full); transition: 0.2s; }
+.switch-slider { position: absolute; inset: 0; cursor: pointer; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-full) !important; transition: 0.2s; }
+.switch-slider::before { content: ""; position: absolute; height: 14px; width: 14px; left: 3px; top: 3px; background: var(--text-secondary); border-radius: var(--radius-full) !important; transition: 0.2s; }
 .switch input:checked + .switch-slider { background: var(--stat-fill, var(--accent)); border-color: var(--stat-fill, var(--accent)); }
 .switch input:checked + .switch-slider::before { transform: translateX(16px); background: #fff; }
 .switch input:focus-visible + .switch-slider { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -276,7 +279,7 @@ body {
 .settings-row .sort-select { width: 8.5rem; flex-shrink: 0; }
 .settings-row #sortSelect { width: 100%; }
 .settings-control { display: flex; gap: 0.25rem; }
-.settings-control button { padding: 0.25rem 0.5rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); cursor: pointer; font-size: 0.75rem; }
+.settings-control button { padding: 0.25rem 0.5rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm) !important; color: var(--text-secondary); cursor: pointer; font-size: 0.75rem; }
 @media (hover: hover) {
 .settings-control button:hover { color: var(--text-primary); border-color: var(--accent); }
 }
@@ -285,7 +288,7 @@ body {
 .intensity-bar-wrap > .intensity-bar-label:first-child { min-width: 3.5rem; }
 .intensity-bar-wrap > .intensity-bar-label:last-child { min-width: 3.5rem; text-align: right; }
 .intensity-bar.idle { opacity: 0.55; }
-.intensity-bar { display: flex; flex: 1; height: 1.6rem; border-radius: var(--radius-full); overflow: hidden; border: var(--bw) solid var(--border-color); }
+.intensity-bar { display: flex; flex: 1; height: 1.6rem; border-radius: var(--radius-full) !important; overflow: hidden; border: var(--bw) solid var(--border-color); }
 /* The five color-intensity stops are fixed square cells, separate from the corner-rounding control, which still stretches. */
 .intensity-bar-wrap.color-intensity-wrap { gap: 0.4rem; justify-content: center; }
 .color-intensity-wrap > .intensity-bar-label:first-child,
@@ -308,13 +311,13 @@ body {
 /* The depth control reuses the intensity bar's segmented shell, but each segment previews a live radius + shadow. */
 .depth-seg { background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; }
 .depth-seg-preview { display: block; width: 16px; height: 16px; background: var(--on-control); opacity: 0.55; }
-.depth-seg[data-depth="1"] .depth-seg-preview { border-radius: 0; }
-.depth-seg[data-depth="2"] .depth-seg-preview { border-radius: 2px; }
-.depth-seg[data-depth="3"] .depth-seg-preview { border-radius: 4px; }
-.depth-seg[data-depth="4"] .depth-seg-preview { border-radius: 6px; }
-.depth-seg[data-depth="5"] .depth-seg-preview { border-radius: 8px; }
-.theme-toggle { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); background: var(--bg-tertiary); border-radius: var(--radius); padding: 2px; gap: 2px; }
-.theme-btn { padding: 0.25rem 0.5rem; background: 0 0; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm); font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
+.depth-seg[data-depth="1"] .depth-seg-preview { border-radius: 0 !important; }
+.depth-seg[data-depth="2"] .depth-seg-preview { border-radius: 2px !important; }
+.depth-seg[data-depth="3"] .depth-seg-preview { border-radius: 4px !important; }
+.depth-seg[data-depth="4"] .depth-seg-preview { border-radius: 6px !important; }
+.depth-seg[data-depth="5"] .depth-seg-preview { border-radius: 8px !important; }
+.theme-toggle { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); background: var(--bg-tertiary); border-radius: var(--radius) !important; padding: 2px; gap: 2px; }
+.theme-btn { padding: 0.25rem 0.5rem; background: 0 0; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm) !important; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
 @media (hover: hover) {
 .theme-btn:hover { background: var(--bg-hover); }
 }
@@ -326,7 +329,7 @@ body {
 .theme-btn .theme-btn-label { color: var(--text-secondary) !important; }
 /* Icons stay neutral; the active theme's icon takes the accent. Only Custom shows its own swatch color. */
 .theme-btn.active svg { color: var(--accent-on-control, var(--accent-text, var(--accent))); }
-.variant-btn { padding: 0.25rem 0.5rem; background: 0 0; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm); font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.25rem; white-space: nowrap; }
+.variant-btn { padding: 0.25rem 0.5rem; background: 0 0; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm) !important; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.25rem; white-space: nowrap; }
 .variant-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .variant-btn.active { background: var(--bg-primary); }
 .variant-btn svg { width: 12px; height: 12px; }
@@ -363,7 +366,7 @@ body {
 .theme-swatch {
     width: 28px;
     height: 28px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-sm) !important;
     border: var(--bw) solid var(--border-strong);
     cursor: pointer;
     padding: 0;
@@ -374,13 +377,13 @@ body {
 }
 .theme-swatch.active { border: 2px solid var(--text-primary); }
 .theme-custom-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
-.theme-custom-row input[type="color"] { width: 32px; height: 28px; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); background: 0 0; padding: 0; cursor: pointer; }
-.theme-reset-btn { flex: 1; border: var(--bw) solid var(--border-strong); background: var(--bg-tertiary); color: var(--text-secondary); border-radius: var(--radius); padding: 0.3rem 0.5rem; cursor: pointer; font-size: 0.75rem; }
+.theme-custom-row input[type="color"] { width: 32px; height: 28px; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm) !important; background: 0 0; padding: 0; cursor: pointer; }
+.theme-reset-btn { flex: 1; border: var(--bw) solid var(--border-strong); background: var(--bg-tertiary); color: var(--text-secondary); border-radius: var(--radius) !important; padding: 0.3rem 0.5rem; cursor: pointer; font-size: 0.75rem; }
 @media (hover: hover) {
 .theme-reset-btn:hover { color: var(--text-primary); border-color: var(--accent); }
 }
-.view-toggle { display: flex; background: var(--bg-tertiary); border-radius: var(--radius); padding: 2px; }
-.view-btn { padding: 0.25rem 0.375rem; background: 0 0; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; }
+.view-toggle { display: flex; background: var(--bg-tertiary); border-radius: var(--radius) !important; padding: 2px; }
+.view-btn { padding: 0.25rem 0.375rem; background: 0 0; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm) !important; display: flex; align-items: center; justify-content: center; }
 @media (hover: hover) {
 .view-btn:hover { color: var(--text-primary); }
 }
@@ -445,10 +448,10 @@ html[data-theme="hc-dark"] .view-toggle, html[data-theme="hc-light"] .view-toggl
 .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; contain: layout style; }
 .file-list { display: flex; flex-direction: column; gap: 1px; contain: layout style; }
 /* content-visibility lets the browser skip layout/paint/style for off-screen cards (like virtualization); contain-intrinsic-size is a first-layout placeholder ("auto" remembers the real size) that keeps scroll position stable. */
-.file-card { position: relative; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); padding: 0.625rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.375rem; content-visibility: auto; contain-intrinsic-size: auto 160px; }
+.file-card { position: relative; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; padding: 0.625rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.375rem; content-visibility: auto; contain-intrinsic-size: auto 160px; }
 .file-list .file-card { content-visibility: auto; contain-intrinsic-size: auto 46px; }
 body.compact-density .file-list .file-card { contain-intrinsic-size: auto 34px; }
-.card-star-btn { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; opacity: 0.6; transition: opacity var(--transition), color var(--transition), border-color var(--transition); z-index: 2; flex-shrink: 0; }
+.card-star-btn { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; color: var(--text-muted); cursor: pointer; opacity: 0.6; transition: opacity var(--transition), color var(--transition), border-color var(--transition); z-index: 2; flex-shrink: 0; }
 /* Calmer resting state: unstarred cards only hint at the star until hovered/focused (low opacity, not 0, so it stays discoverable on touch). Starred cards stay fully visible. */
 .file-card:focus-within .card-star-btn { opacity: 0.85; }
 @media (hover: hover) {
@@ -472,7 +475,7 @@ body.compact-density .file-list .file-card { contain-intrinsic-size: auto 34px; 
 /* Zebra striping is optional (default on): disabling it flattens cards to the panel color. --card-bg is still set so hover blends from the flat tone. */
 html.no-zebra .file-card:nth-child(odd),
 html.no-zebra .file-card:nth-child(even) { --card-bg: var(--bg-secondary); background: var(--bg-secondary); }
-.file-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--bg-tertiary); }
+.file-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm) !important; background: var(--bg-tertiary); }
 .file-icon svg { width: 20px; height: 20px; }
 .file-icon.folder { color: var(--text-primary); background: rgba(154, 154, 154, 0.14); }
 .file-icon.image { color: color-mix(in srgb, #c58ce0 var(--icon-keep, 100%), #000); background: rgba(197, 140, 224, 0.16); }
@@ -502,10 +505,10 @@ html:not(.no-xc) .file-icon.xc { color: color-mix(in srgb, var(--xcv, var(--xc))
 .file-name { font-weight: 500; word-break: break-word; font-size: 0.8rem; max-width: 100%; line-height: 1.2; }
 .file-meta { font-size: var(--data-size); color: var(--text-muted); }
 .file-path { display: block; font-size: 0.75rem; color: var(--text-muted); word-break: break-all; margin-top: 2px; }
-.file-thumbnail { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--radius-sm); background: var(--bg-tertiary); }
+.file-thumbnail { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--radius-sm) !important; background: var(--bg-tertiary); }
 .file-thumbnail.lazy { opacity: 0; transition: opacity 0.2s; }
 .file-thumbnail.loaded { opacity: 1; }
-.file-list .file-card { flex-direction: row; text-align: left; padding: 0.5rem 0.75rem; gap: 0.5rem; border-radius: var(--radius); }
+.file-list .file-card { flex-direction: row; text-align: left; padding: 0.5rem 0.75rem; gap: 0.5rem; border-radius: var(--radius) !important; }
 @media (hover: hover) {
 .file-list .file-card:hover { box-shadow: var(--shadow-sm); border-color: var(--accent); }
 }
@@ -574,7 +577,7 @@ html:not([data-theme="concrete"]):not([data-theme="hc-dark"]):not([data-theme="h
 .empty-state p { font-size: 0.85rem; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; padding: 0.5rem; overscroll-behavior: contain; touch-action: pan-y; }
 .modal-overlay.active { opacity: 1; visibility: visible; }
-.modal { background: var(--bg-secondary); border-radius: var(--radius-lg); max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); }
+.modal { background: var(--bg-secondary); border-radius: var(--radius-lg) !important; max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); }
 .modal.video-modal { height: 95vh; height: 95dvh; }
 /* Video "clean view": the button exists only while a video is open and hides side panel, player buttons and details bar, leaving the picture. */
 #focusBtn, #fitBtn, #fullscreenBtn, #listViewBtn, #imgFitBtn, #imgActualBtn { display: none; }
@@ -614,7 +617,7 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); gap: 0.5rem; flex-shrink: 0; }
 .modal-title { font-size: 0.95rem; line-height: 1.4; font-weight: 700; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .modal-actions { display: flex; align-items: center; gap: 0.25rem; }
-.modal-btn { padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
+.modal-btn { padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
 @media (hover: hover) {
 .modal-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
@@ -632,7 +635,7 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 .playlist-bar { --bar-btn-h: var(--ctl); --bar-btn-w: var(--ctl); display: none; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.5rem; padding: 0.45rem 0.75rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); position: relative; }
 .playlist-bar.active { display: flex; }
 .playlist-controls { display: flex; gap: 0.25rem; align-items: center; }
-.playlist-btn { padding: 0.375rem 0.5rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.75rem; }
+.playlist-btn { padding: 0.375rem 0.5rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.75rem; }
 @media (hover: hover) {
 .playlist-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
@@ -658,12 +661,12 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .playlist-bar .bar-break { display: none; flex: 0 0 100%; height: 0; }
 .playlist-bar #playlistTest[hidden], .playlist-bar #playlistSongs[hidden], .playlist-bar #playlistQuality[hidden], .playlist-bar #playlistRec[hidden] { display: none; }
 .goto-quick { display: flex; align-items: center; gap: 0.35rem; }
-.goto-input { width: 3.4rem; height: var(--bar-btn-h); box-sizing: border-box; text-align: center; background: var(--control-surface); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--on-control); font-size: 0.8rem; padding: 0.35rem 0.2rem; -moz-appearance: textfield; }
+.goto-input { width: 3.4rem; height: var(--bar-btn-h); box-sizing: border-box; text-align: center; background: var(--control-surface); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; color: var(--on-control); font-size: 0.8rem; padding: 0.35rem 0.2rem; -moz-appearance: textfield; }
 .goto-input::-webkit-outer-spin-button, .goto-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .goto-input:focus { border-color: var(--accent); }
 .goto-input:disabled { opacity: 0.4; cursor: not-allowed; }
 .goto-stepper { display: flex; flex-direction: row; gap: 0.3rem; }
-.goto-step-btn { width: var(--bar-btn-w); height: var(--bar-btn-h); box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; padding: 0; line-height: 0; }
+.goto-step-btn { width: var(--bar-btn-w); height: var(--bar-btn-h); box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--on-control); cursor: pointer; padding: 0; line-height: 0; }
 .goto-step-btn svg { width: 18px; height: 18px; }
 @media (hover: hover) {
 .goto-step-btn:hover:not(:disabled) { background: var(--control-surface-hover); }
@@ -678,26 +681,27 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .modal-body.scrollable { overflow: auto; }
 .preview-image { max-width: 100%; max-height: 90vh; object-fit: contain; display: block; margin: auto; }
 .preview-media-container { width: 100%; max-width: 900px; height: 100%; min-height: 0; padding: 0.5rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; position: relative; }
-.preview-video { flex: 1; min-height: 0; max-width: 100%; width: auto; object-fit: contain; background: #000; border-radius: var(--radius); }
+.preview-video { flex: 1; min-height: 0; max-width: 100%; width: auto; object-fit: contain; background: #000; border-radius: var(--radius) !important; }
 .preview-audio-container { width: 100%; max-width: 500px; padding: 0.6rem 0.75rem 0.5rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; position: relative; }
-.audio-icon { width: 80px; height: 80px; background: var(--control-surface); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; color: var(--glyph-1); --bg-tertiary: var(--glyph-2); }
+.audio-icon { width: 80px; height: 80px; background: var(--control-surface); border-radius: var(--radius-lg) !important; display: flex; align-items: center; justify-content: center; color: var(--glyph-1); --bg-tertiary: var(--glyph-2); }
 .audio-icon svg { width: 54px; height: 54px; }
 .playlist-now-playing { font-weight: 500; text-align: center; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
 .preview-audio { width: 100%; height: 40px; display: none; }
-.player-bar { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 100%; max-width: 480px; margin: 0.1rem auto 0; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); padding: 0.4rem 0.75rem; }
+.player-bar { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 100%; max-width: 480px; margin: 0.1rem auto 0; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg) !important; padding: 0.4rem 0.75rem; }
 .player-seek-row { display: flex; align-items: center; gap: 0.5rem; width: 100%; position: relative; }
-.ab-mark { position: absolute; top: 50%; width: 2px; height: 16px; margin-top: -8px; background: var(--accent); border-radius: 1px; pointer-events: none; z-index: 1; }
+.ab-mark { position: absolute; top: 50%; width: 2px; height: 16px; margin-top: -8px; background: var(--accent); border-radius: 1px !important; pointer-events: none; z-index: 1; }
 .ab-mark[hidden] { display: none; }
 .player-ab-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
 .player-ab-btn, .player-speed-btn { font-variant-numeric: tabular-nums; }
 .player-controls-row .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; }
 .player-controls-row .btn-val:empty { display: none; }
-.player-seek { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: var(--seek-h, 22px); margin: 0; cursor: pointer; border: 0; border-radius: var(--radius-full);
+.player-seek { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: var(--seek-h, 22px); margin: 0; cursor: pointer; border: 0; border-radius: var(--radius-full) !important;
     background: linear-gradient(to right, var(--seek-fill, var(--stat-fill, var(--accent))) var(--seek-pct, 0%), color-mix(in srgb, var(--seek-fill, var(--stat-fill, var(--accent))) 38%, var(--control-surface)) var(--seek-pct, 0%), color-mix(in srgb, var(--seek-fill, var(--stat-fill, var(--accent))) 38%, var(--control-surface)) var(--seek-cache, 0%), var(--control-surface) var(--seek-cache, 0%)); }
 .player-seek::-webkit-slider-runnable-track { background: transparent; height: 100%; }
 .player-seek::-moz-range-track { background: transparent; height: 100%; }
-.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: calc((var(--seek-h, 22px) - 16px) / 2); border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
-.player-seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
+/* A real bar: played part, cached part, rest. The thumb is just a thin playhead line the full height of the bar, the same line the waveform uses. */
+.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 3px; height: var(--seek-h, 22px); margin-top: 0; border-radius: 0 !important; background: var(--on-control); border: 0; }
+.player-seek::-moz-range-thumb { width: 3px; height: var(--seek-h, 22px); border-radius: 0 !important; background: var(--on-control); border: 0; }
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -717,30 +721,30 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .playlist-btn[hidden] { display: none !important; }
 .playlist-bar .bar-tool .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .playlist-bar .bar-tool .btn-val:empty { display: none; }
-.player-wave-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+.player-wave-btn[data-style="wave"], .player-wave-btn[data-style="viz"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
 .xf-ghost { display: none; }
 .player-controls-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; width: 100%; flex-wrap: wrap; }
-.player-controls-row .playlist-btn { padding: 0.35rem; flex-shrink: 0; border-radius: var(--radius-full); }
+.player-controls-row .playlist-btn { padding: 0.35rem; flex-shrink: 0; border-radius: var(--radius-full) !important; }
 .player-divider { width: var(--bw); height: 1.25rem; background: var(--border-color); flex-shrink: 0; }
-.playlist-btn.player-play-btn { background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); border-radius: var(--radius-full); width: 2.4rem; height: 2.4rem; padding: 0; transition: background-color var(--transition), border-color var(--transition); }
+.playlist-btn.player-play-btn { background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); border-radius: var(--radius-full) !important; width: 2.4rem; height: 2.4rem; padding: 0; transition: background-color var(--transition), border-color var(--transition); }
 @media (hover: hover) {
 .playlist-btn.player-play-btn:hover { background: var(--accent-solid-hover, var(--accent-hover)); border-color: var(--accent-solid-hover, var(--accent-hover)); }
 }
 .playlist-btn.player-play-btn svg { width: 20px; height: 20px; }
 .player-time.is-behind { cursor: pointer; text-decoration: underline dotted; }
 .player-time, .player-vol { font-size: 0.75rem; color: var(--text-secondary); min-width: 2.5rem; text-align: center; user-select: none; }
-.player-info-btn { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
+.player-info-btn { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
 @media (hover: hover) {
 .player-info-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
 .player-info-btn svg { width: 16px; height: 16px; }
 .player-eq-btn { right: auto; left: 0.5rem; }
 .player-eq-btn.eq-on { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
-.eq-panel { position: absolute; top: 2.9rem; left: 0.5rem; right: 0.5rem; z-index: 6; max-height: min(calc(100% - 3.4rem), calc(100dvh - 8rem)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0.4rem 0.5rem 0.5rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); color: var(--text-primary); display: flex; flex-direction: column; gap: 0.35rem; }
+.eq-panel { position: absolute; top: 2.9rem; left: 0.5rem; right: 0.5rem; z-index: 6; max-height: min(calc(100% - 3.4rem), calc(100dvh - 8rem)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0.4rem 0.5rem 0.5rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg) !important; color: var(--text-primary); display: flex; flex-direction: column; gap: 0.35rem; }
 .eq-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
 .eq-titlebox { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: auto; }
 .eq-title { font-size: var(--label-size); font-weight: 600; text-transform: uppercase; letter-spacing: var(--label-track); color: var(--text-muted); }
-.eq-lim { font-size: 0.7rem; line-height: 1; font-weight: 600; text-transform: uppercase; letter-spacing: var(--label-track); padding: 0.15rem 0.3rem; border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--text-muted); opacity: 0.5; }
+.eq-lim { font-size: 0.7rem; line-height: 1; font-weight: 600; text-transform: uppercase; letter-spacing: var(--label-track); padding: 0.15rem 0.3rem; border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; color: var(--text-muted); opacity: 0.5; }
 .eq-lim.on { opacity: 1; background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); }
 .eq-view { display: flex; flex-direction: column; gap: 0.35rem; }
 .eq-view[hidden] { display: none; }
@@ -755,13 +759,13 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .eq-mini { display: inline-flex; align-items: center; padding: 0.2rem 0.3rem; }
 .eq-mini svg { width: 0.8rem; height: 0.8rem; display: block; }
 #eqBypassBtn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.eq-chip, .eq-close { font: inherit; font-size: var(--data-size); line-height: 1.2; padding: 0.2rem 0.5rem; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius); cursor: pointer; }
+.eq-chip, .eq-close { font: inherit; font-size: var(--data-size); line-height: 1.2; padding: 0.2rem 0.5rem; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; cursor: pointer; }
 @media (hover: hover) {
 .eq-chip:hover, .eq-close:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
 .eq-chip[aria-pressed="true"] { background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); }
 .eq-chip:disabled, .eq-preset:disabled, .eq-slider:disabled { opacity: 0.45; cursor: not-allowed; }
-.eq-preset { font: inherit; font-size: 0.8rem; padding: 0.2rem 0.3rem; min-width: 0; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius); width: 100%; box-sizing: border-box; }
+.eq-preset { font: inherit; font-size: 0.8rem; padding: 0.2rem 0.3rem; min-width: 0; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; width: 100%; box-sizing: border-box; }
 .eq-bands { display: flex; justify-content: space-between; gap: 0.1rem; }
 .eq-band { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; flex: 1 1 0; min-width: 0; }
 .eq-val, .eq-freq { font-size: 0.7rem; line-height: 1; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -794,14 +798,14 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .preview-unavailable { text-align: center; padding: 2rem; color: var(--text-secondary); }
 .preview-unavailable svg { width: 40px; height: 40px; margin-bottom: 0.5rem; opacity: 0.5; }
 .preview-unavailable h3 { margin-bottom: 0.25rem; color: var(--text-primary); font-size: 1.05rem; font-weight: 700; }
-.download-btn { display: inline-flex; align-items: center; gap: 0.375rem; margin-top: 0.75rem; padding: 0.5rem 1rem; background: var(--accent-solid, var(--accent)); color: var(--on-accent); text-decoration: none; border-radius: var(--radius); font-weight: 500; font-size: 0.85rem; }
+.download-btn { display: inline-flex; align-items: center; gap: 0.375rem; margin-top: 0.75rem; padding: 0.5rem 1rem; background: var(--accent-solid, var(--accent)); color: var(--on-accent); text-decoration: none; border-radius: var(--radius) !important; font-weight: 500; font-size: 0.85rem; }
 /* The generic ".preview-unavailable svg" rule (big, faded glyph) must not reach the button's own icon. */
 .preview-unavailable .download-btn svg { width: 16px; height: 16px; margin: 0; opacity: 1; flex-shrink: 0; }
 @media (hover: hover) {
 .download-btn:hover { background: var(--accent-solid-hover, var(--accent-hover)); }
 }
 .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; color: var(--text-secondary); }
-.spinner { width: 28px; height: 28px; border: 2px solid var(--border-color); border-top-color: var(--accent); border-radius: var(--radius-full); animation: spin 0.8s linear infinite; margin-bottom: 0.5rem; }
+.spinner { width: 28px; height: 28px; border: 2px solid var(--border-color); border-top-color: var(--accent); border-radius: var(--radius-full) !important; animation: spin 0.8s linear infinite; margin-bottom: 0.5rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .playlist-track.buffering::after { content: " \00b7 Buffering\2026"; color: var(--text-muted); font-weight: 400; animation: pulse 1s ease-in-out infinite; }
@@ -834,7 +838,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
     .breadcrumb-item, .breadcrumb-separator { flex-shrink: 0; }
     .modal-overlay { padding: 0; }
     /* No forced 100vh on modals: short content (audio player, stats, shortcuts) would stretch over a blank void. Video gets full height from .modal.video-modal above; image/pdf/text previews use their own max-height rules. */
-    .modal { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; border-radius: 0; position: relative; }
+    .modal { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; border-radius: 0 !important; position: relative; }
     .modal > .rec-panel { position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 3; }
     .modal.meta-on > .rec-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ml, 2) * 1.45 * var(--data-size) + 0.8rem + var(--bw)); }
     .modal-header { padding: 0.5rem 0.5rem; gap: 0.375rem; }
@@ -863,7 +867,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: 0 0; }
-::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: var(--radius-full); }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: var(--radius-full) !important; }
 @media (hover: hover) {
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 }
@@ -872,8 +876,8 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .file-card:focus-visible { outline-offset: -2px; }
 .breadcrumb { overflow-x: auto; scrollbar-width: thin; flex-wrap: nowrap; }
 .breadcrumb::-webkit-scrollbar { height: 4px; }
-.sort-select { background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.75rem; padding: 0.25rem 0.375rem; }
-.load-more-btn { display: block; margin: 0.75rem auto 0; padding: 0.375rem 1rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--text-primary); cursor: pointer; font-size: 0.8rem; }
+.sort-select { background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm) !important; color: var(--text-secondary); font-size: 0.75rem; padding: 0.25rem 0.375rem; }
+.load-more-btn { display: block; margin: 0.75rem auto 0; padding: 0.375rem 1rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; color: var(--text-primary); cursor: pointer; font-size: 0.8rem; }
 @media (hover: hover) {
 .load-more-btn:hover { border-color: var(--accent); }
 }
@@ -965,7 +969,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
     .rec-panel .rec-actions, .rec-panel .rec-actions.rec-choose { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
     .rec-panel .playlist-btn { padding: 0 0.5rem; }
 }
-.rec-dot { display: inline-block; width: 0.6rem; height: 0.6rem; background: var(--danger); border-radius: var(--radius-full); flex-shrink: 0; }
+.rec-dot { display: inline-block; width: 0.6rem; height: 0.6rem; background: var(--danger); border-radius: var(--radius-full) !important; flex-shrink: 0; }
 .rec-on .rec-dot { animation: recPulse 1.2s ease-in-out infinite; }
 @keyframes recPulse { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .rec-on .rec-dot { animation: none; } }
@@ -979,7 +983,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 .songs-modal { max-width: 560px; }
 .songs-body { padding: 0.75rem 1rem 1rem; overflow-y: auto; }
 .songs-body > * { flex-shrink: 0; }
-.songs-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.5rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--text-primary); font-size: 0.85rem; }
+.songs-search { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; margin-bottom: 0.5rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; color: var(--text-primary); font-size: 0.85rem; }
 .songs-search:focus { border-color: var(--accent); }
 .song-row { padding: 0.5rem 0; border-bottom: var(--bw) solid var(--border-color); }
 .song-title { font-size: 0.88rem; color: var(--text-primary); word-break: break-word; }
@@ -994,7 +998,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 @media (hover: hover) {
 .song-copy:hover { text-decoration: underline; }
 }
-.plist-row { display: flex; align-items: baseline; gap: 0.6rem; width: 100%; box-sizing: border-box; padding: 0.5rem 0.4rem; margin: 0; background: none; border: 0; border-bottom: var(--bw) solid var(--border-color); border-radius: 0; font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.plist-row { display: flex; align-items: baseline; gap: 0.6rem; width: 100%; box-sizing: border-box; padding: 0.5rem 0.4rem; margin: 0; background: none; border: 0; border-bottom: var(--bw) solid var(--border-color); border-radius: 0 !important; font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
 @media (hover: hover) {
 .plist-row:hover { background: var(--bg-tertiary); }
 }
@@ -1006,7 +1010,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 .plist-row.current .plist-num { color: var(--accent-text, var(--accent)); }
 .songs-empty { padding: 1rem 0; text-align: center; font-size: 0.8rem; color: var(--text-muted); }
 .stats-summary-grid { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-.stats-summary-item { flex: 1; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); padding: 0.65rem 0.5rem; text-align: center; }
+.stats-summary-item { flex: 1; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; padding: 0.65rem 0.5rem; text-align: center; }
 .stats-summary-value { display: block; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
 .stats-summary-label { display: block; font-size: var(--label-size); font-weight: 600; line-height: 1.5; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track); margin-top: 0.2rem; }
 .stats-breakdown-title { font-size: var(--label-size); line-height: 1.5; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track); margin-bottom: 0.5rem; }
@@ -1014,7 +1018,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 .stats-row-icon { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); flex-shrink: 0; }
 .stats-row-icon svg { width: 14px; height: 14px; }
 .stats-row-label { width: 88px; flex-shrink: 0; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stats-row-bar-track { flex: 1; height: 8px; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; }
+.stats-row-bar-track { flex: 1; height: 8px; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; overflow: hidden; }
 .stats-row-bar-fill { display: block; height: 100%; min-width: 2px; background: var(--stat-fill, var(--accent)); }
 .stats-row-count { width: 44px; flex-shrink: 0; text-align: right; font-size: 0.75rem; line-height: 1.4; color: var(--text-muted); }
 /* Compact density: tighter grid/list/tree spacing for people who prefer more rows over larger touch targets. */
@@ -1030,14 +1034,14 @@ body.compact-density .file-list-header { padding: 0.25rem calc(0.6rem + var(--bw
 body.compact-density .tree-item { padding: 0.15rem 0.5rem; }
 body.compact-density .tree-pinned-item { padding: 0.15rem 0.5rem; }
 body.compact-density .stats-bar { margin-bottom: 0.3rem; }
-kbd { background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-size: 0.75rem; font-family: inherit; color: var(--text-primary); }
+kbd { background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; padding: 0.1rem 0.45rem; font-size: 0.75rem; font-family: inherit; color: var(--text-primary); }
 
 html { font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
 
-mark.search-highlight { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; font-weight: 600; border-radius: var(--radius-sm); padding: 0 1px; }
+mark.search-highlight { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; font-weight: 600; border-radius: var(--radius-sm) !important; padding: 0 1px; }
 
 .file-list .file-thumbnail:not(.file-thumbnail-inline) { display: none; }
-.file-thumbnail-inline { width: 24px; height: 24px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; }
+.file-thumbnail-inline { width: 24px; height: 24px; border-radius: var(--radius-sm) !important; object-fit: cover; flex-shrink: 0; }
 .file-list .file-card:has(.file-thumbnail-inline.loaded) .file-icon { display: none; }
 /* Grid view, like a desktop file manager: every tile has the same 4:3 picture box. An image fills it with its thumbnail (icon until it loads); everything else gets a big centered icon. Name and size start at the same height, so neighbors stay even. */
 .file-grid { --gi: 4.5rem; }
@@ -1079,7 +1083,7 @@ html[data-theme="concrete"] .file-grid .file-card > .file-icon > svg.ib { width:
 html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 .pv-label { display: block; margin: 0.8rem 0 0.3rem; font-size: var(--label-size, 0.75rem); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track, 0.04em); }
 .pv-label span { text-transform: none; font-weight: 400; letter-spacing: 0; }
-.pv-input { width: 100%; padding: 0.5rem 0.6rem; background: var(--control-surface, var(--bg-tertiary)); color: var(--text-primary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); font: inherit; font-size: 0.85rem; }
+.pv-input { width: 100%; padding: 0.5rem 0.6rem; background: var(--control-surface, var(--bg-tertiary)); color: var(--text-primary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; font: inherit; font-size: 0.85rem; }
 .pv-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pv-status { min-height: 1.3em; margin: 0.8rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
 .pv-status.err { color: #e5675b; }
@@ -1088,7 +1092,7 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 .src-row { display: flex; gap: 0.4rem; align-items: stretch; }
 .src-row .pv-input { flex: 1; min-width: 0; }
 .src-drop { display: inline-flex; align-items: center; justify-content: center; padding: 0 0.5rem; }
-.src-recent { margin-top: 0.35rem; max-height: 11rem; overflow-y: auto; background: var(--control-surface, var(--bg-tertiary)); border: var(--bw) solid var(--border-color); border-radius: var(--radius); }
+.src-recent { margin-top: 0.35rem; max-height: 11rem; overflow-y: auto; background: var(--control-surface, var(--bg-tertiary)); border: var(--bw) solid var(--border-color); border-radius: var(--radius) !important; }
 .src-recent[hidden] { display: none; }
 .src-item { display: block; width: 100%; text-align: left; padding: 0.4rem 0.6rem; background: none; border: 0; color: var(--text-primary); font: inherit; font-size: 0.8rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .src-item:focus-visible { background: var(--bg-hover); outline: none; }
@@ -1098,8 +1102,8 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 .src-item + .src-item { border-top: var(--bw) solid var(--border-color); }
 .src-forget { color: var(--text-muted); font-size: 0.75rem; }
 .src-empty { display: block; padding: 0.5rem 0.6rem; font-size: 0.8rem; color: var(--text-muted); }
-.q-menu { position: fixed; z-index: 3000; min-width: 12rem; max-width: min(92vw, 22rem); max-height: 70vh; overflow-y: auto; background: var(--bg-secondary); color: var(--text-primary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); padding: 0.25rem; }
-.q-item { display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 0.45rem 0.6rem; background: none; border: 0; border-radius: var(--radius); color: inherit; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.q-menu { position: fixed; z-index: 3000; min-width: 12rem; max-width: min(92vw, 22rem); max-height: 70vh; overflow-y: auto; background: var(--bg-secondary); color: var(--text-primary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg) !important; padding: 0.25rem; }
+.q-item { display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 0.45rem 0.6rem; background: none; border: 0; border-radius: var(--radius) !important; color: inherit; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
 .q-item:focus-visible { background: var(--bg-hover); outline: none; }
 @media (hover: hover) {
 .q-item:hover { background: var(--bg-hover); outline: none; }
@@ -1120,8 +1124,8 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 .header { position: relative; z-index: 10; }
 
 .skeleton-list { display: flex; flex-direction: column; gap: 1px; padding-top: 0.25rem; }
-.skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm); }
-.skeleton-block { border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 37%, var(--skeleton-base) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite; }
+.skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm) !important; }
+.skeleton-block { border-radius: var(--radius-sm) !important; background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 37%, var(--skeleton-base) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite; }
 .skeleton-icon { width: 24px; height: 24px; flex-shrink: 0; }
 .skeleton-name { height: 12px; width: 45%; }
 .skeleton-name.sk-w60 { width: 60%; }
@@ -1189,6 +1193,8 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 .player-bar { padding: 0.55rem 0.85rem 0.6rem; gap: 0.5rem; }
 .player-controls-row { gap: 0.5rem; }
 .player-time { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+/* Fixed width, so the seek bar never changes length as the time text changes ("9:59" to "10:00", "LIVE", "-12:34"). */
+.player-time { flex: none; width: 7.5ch; min-width: 0; white-space: nowrap; }
 .player-time.is-live { color: var(--accent-text, var(--accent)); font-weight: 600; letter-spacing: var(--label-track); }
 .player-vol { color: var(--text-muted); }
 .player-divider { margin: 0 0.15rem; }
@@ -1234,10 +1240,10 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 .file-card.selected { background: color-mix(in srgb, var(--accent) 16%, var(--bg-secondary)) !important; box-shadow: inset 4px 0 0 var(--accent) !important; }
 .file-card.selected:focus-visible { outline-offset: -2px; }
 body.sel-on .main { padding-bottom: 5rem; }
-.sel-bar { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); z-index: 900; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.375rem 0.5rem; max-width: calc(100vw - 1.5rem); padding: 0.5rem 0.625rem; background: var(--bg-secondary); color: var(--text-primary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+.sel-bar { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); z-index: 900; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.375rem 0.5rem; max-width: calc(100vw - 1.5rem); padding: 0.5rem 0.625rem; background: var(--bg-secondary); color: var(--text-primary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
 .sel-bar[hidden] { display: none; }
 .sel-count { font-weight: 600; font-size: 0.85rem; padding: 0 0.25rem; white-space: nowrap; }
-.sel-btn { font: inherit; font-size: 0.8rem; color: var(--text-primary); background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); padding: 0.375rem 0.7rem; min-height: 2rem; cursor: pointer; }
+.sel-btn { font: inherit; font-size: 0.8rem; color: var(--text-primary); background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; padding: 0.375rem 0.7rem; min-height: 2rem; cursor: pointer; }
 @media (hover: hover) {
 .sel-btn:hover:not(:disabled) { background: var(--bg-hover); }
 }
@@ -1245,9 +1251,9 @@ body.sel-on .main { padding-bottom: 5rem; }
 .sel-btn[hidden] { display: none; }
 html[data-theme="concrete"] .file-card.selected { background: var(--yellow) !important; color: var(--ink) !important; box-shadow: none !important; outline: 3px solid var(--text) !important; outline-offset: -3px; }
 html[data-theme="concrete"] .file-card.selected .file-name, html[data-theme="concrete"] .file-card.selected .file-meta, html[data-theme="concrete"] .file-card.selected .col-ext, html[data-theme="concrete"] .file-card.selected .col-size, html[data-theme="concrete"] .file-card.selected .col-date, html[data-theme="concrete"] .file-card.selected .col-time, html[data-theme="concrete"] .file-card.selected .card-star-btn svg { color: var(--ink) !important; }
-html[data-theme="concrete"] .sel-bar { background: var(--yellow); color: var(--ink); border: var(--bw) solid var(--ink); box-shadow: 5px 5px 0 var(--text); border-radius: 0; }
+html[data-theme="concrete"] .sel-bar { background: var(--yellow); color: var(--ink); border: var(--bw) solid var(--ink); box-shadow: 5px 5px 0 var(--text); border-radius: 0 !important; }
 html[data-theme="concrete"] .sel-count { color: var(--ink); }
-html[data-theme="concrete"] .sel-btn { background: #fff; color: var(--ink); border: var(--bw) solid var(--ink); border-radius: 0; box-shadow: 2px 2px 0 var(--ink); font-weight: 700; text-transform: uppercase; }
+html[data-theme="concrete"] .sel-btn { background: #fff; color: var(--ink); border: var(--bw) solid var(--ink); border-radius: 0 !important; box-shadow: 2px 2px 0 var(--ink); font-weight: 700; text-transform: uppercase; }
 @media (hover: hover) {
 html[data-theme="concrete"] .sel-btn:hover:not(:disabled) { background: var(--orange); }
 }
@@ -1414,7 +1420,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .twin[data-stack] .t
     .search-container { flex: 1 1 auto; width: auto; min-width: 0; }
 }
 
-.mode-chip { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 16rem; padding: 0.25rem 0.5rem; border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 0.75rem; line-height: 1.2; flex-shrink: 0; min-width: 0; }
+.mode-chip { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 16rem; padding: 0.25rem 0.5rem; border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; color: var(--text-muted); font-size: 0.75rem; line-height: 1.2; flex-shrink: 0; min-width: 0; }
 .mode-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body[data-source="local"] .mode-chip, body[data-source="preview"] .mode-chip { color: var(--accent-text, var(--accent)); border-color: var(--accent); }
 .mode-chip-close { flex-shrink: 0; padding: 0; background: none; border: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
@@ -1441,7 +1447,7 @@ body:not([data-source]) .mode-chip { display: none; }
 .tree-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .tree-title { margin: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
 .tree-header-actions { display: flex; align-items: center; gap: 0.25rem; }
-.tree-hdr-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; text-transform: none; }
+.tree-hdr-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; background: none; border: none; border-radius: var(--radius-sm) !important; color: var(--text-muted); cursor: pointer; text-transform: none; }
 .tree-hdr-btn svg { width: 14px; height: 14px; }
 .tree-hdr-btn:focus-visible { color: var(--text-primary); background: var(--bg-hover); }
 @media (hover: hover) {
@@ -1463,7 +1469,7 @@ body:not([data-source]) .mode-chip { display: none; }
 .gal-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; border-bottom: var(--bw) solid var(--border-color); color: var(--text-muted); font-size: var(--data-size); line-height: 1.4; }
 .gal-count { font-variant-numeric: tabular-nums; }
 .gal-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem; display: flex; flex-direction: column; gap: 0.4rem; }
-.gal-item { position: relative; flex: none; display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; margin: 0; padding: 0; overflow: hidden; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-secondary); font: inherit; font-size: 0.8rem; line-height: 1.3; text-align: left; cursor: pointer; }
+.gal-item { position: relative; flex: none; display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; margin: 0; padding: 0; overflow: hidden; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; color: var(--text-secondary); font: inherit; font-size: 0.8rem; line-height: 1.3; text-align: left; cursor: pointer; }
 @media (hover: hover) {
 .gal-item:hover { border-color: var(--accent); color: var(--text-primary); }
 }
@@ -1489,7 +1495,7 @@ body:not([data-source]) .mode-chip { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .gal-thumb.loaded { transition: none; } }
 
-.md-toggle { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.3rem 0.85rem; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8125rem; cursor: pointer; text-decoration: none; flex-shrink: 0; }
+.md-toggle { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.3rem 0.85rem; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm) !important; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8125rem; cursor: pointer; text-decoration: none; flex-shrink: 0; }
 @media (hover: hover) {
 .md-toggle:hover { color: var(--text-primary); border-color: var(--accent); }
 }
@@ -1529,8 +1535,8 @@ body:not([data-source]) .mode-chip { display: none; }
 .md-view li > input[type="checkbox"] { margin: 0 0.4em 0 -1.2em; vertical-align: middle; }
 .md-view a, .md-view [data-md-open], .md-view [data-md-anchor] { color: var(--accent-text, var(--accent)); text-decoration: underline; text-underline-offset: 2px; }
 .md-view [data-md-open], .md-view [data-md-anchor] { cursor: pointer; }
-.md-view code { font-family: var(--font-mono); font-size: 0.88em; padding: 0.1em 0.35em; background: var(--bg-tertiary); border-radius: var(--radius-sm); }
-.md-view pre { padding: 0.75rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); overflow-x: auto; line-height: 1.4; }
+.md-view code { font-family: var(--font-mono); font-size: 0.88em; padding: 0.1em 0.35em; background: var(--bg-tertiary); border-radius: var(--radius-sm) !important; }
+.md-view pre { padding: 0.75rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; overflow-x: auto; line-height: 1.4; }
 .md-view pre code { padding: 0; background: none; font-size: var(--preview-font-size, 0.8rem); }
 .md-view blockquote { padding: 0.1rem 1rem; border-left: 3px solid var(--border-strong); color: var(--text-secondary); }
 .md-view hr { border: none; border-top: var(--bw) solid var(--border-color); margin: 1.4em 0; }
@@ -1568,7 +1574,7 @@ body:not([data-source]) .mode-chip { display: none; }
     .ar-csize, .ar-date { display: none; }
 }
 
-.op-toast { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; width: min(92vw, 28rem); padding: 0.6rem 0.75rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--text-primary); font-size: 0.85rem; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
+.op-toast { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; width: min(92vw, 28rem); padding: 0.6rem 0.75rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; color: var(--text-primary); font-size: 0.85rem; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
 .op-toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .op-bar { flex: 1 1 100%; height: 4px; background: var(--bg-tertiary); }
 .op-bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
@@ -1964,8 +1970,8 @@ html[data-theme="concrete"] .audio-icon .stream-tag,
 html[data-theme="concrete"] .audio-icon .cache-tag { border-width: 2px; background: var(--concrete); color: var(--text); }
 html[data-theme="concrete"] .player-bar { background: var(--ink-bg); }
 html[data-theme="concrete"] .player-seek { height: var(--seek-h, 22px); background: linear-gradient(to right, var(--yellow) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-cache, 0%), var(--ink) var(--seek-cache, 0%)); }
-html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: calc((var(--seek-h, 22px) - 12px) / 2); background: var(--yellow); border: 2px solid var(--ink); }
-html[data-theme="concrete"] .player-seek::-moz-range-thumb { width: 8px; height: 8px; background: var(--yellow); border: 2px solid var(--ink); }
+html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 4px; height: var(--seek-h, 22px); margin-top: 0; background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--yellow); }
+html[data-theme="concrete"] .player-seek::-moz-range-thumb { width: 4px; height: var(--seek-h, 22px); background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--yellow); }
 html[data-theme="concrete"] .rec-dot { background: var(--red); }
 html[data-theme="concrete"] {
     --x0: var(--yellow); --x1: var(--blue); --x2: var(--pink); --x3: var(--green); --x4: var(--orange); --x5: var(--violet);
@@ -2008,7 +2014,7 @@ body.twin-on .header-actions { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .tw-pane { transition: none; } }
 .tw-head { position: relative; display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.4rem; background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); flex-shrink: 0; min-width: 0; }
 .tw-pane.active .tw-head { background: color-mix(in srgb, var(--accent) 10%, var(--bg-tertiary)); border-bottom-color: var(--accent); }
-.tw-src { display: inline-flex; align-items: center; gap: 0.3rem; flex-shrink: 0; padding: 0.2rem 0.4rem; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); font: inherit; font-size: var(--data-size); cursor: pointer; }
+.tw-src { display: inline-flex; align-items: center; gap: 0.3rem; flex-shrink: 0; padding: 0.2rem 0.4rem; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; font: inherit; font-size: var(--data-size); cursor: pointer; }
 .tw-src[aria-expanded="true"] { border-color: var(--accent); }
 @media (hover: hover) {
 .tw-src:hover { border-color: var(--accent); }
@@ -2034,7 +2040,7 @@ body.twin-on .header-actions { margin-left: auto; }
 .tw-fav-list .file-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-pane .file-list.list-columns .card-star-btn { width: 24px; height: 24px; }
 .tw-pane .file-list-header .col-star-spacer { width: 24px; }
-.tw-menu { position: absolute; top: 100%; left: 0.4rem; z-index: 30; min-width: 14rem; max-width: calc(100% - 0.8rem); display: flex; flex-direction: column; background: var(--bg-secondary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.tw-menu { position: absolute; top: 100%; left: 0.4rem; z-index: 30; min-width: 14rem; max-width: calc(100% - 0.8rem); display: flex; flex-direction: column; background: var(--bg-secondary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius) !important; box-shadow: var(--shadow-lg); }
 .tw-menu-item { text-align: left; padding: 0.4rem 0.6rem; background: none; border: none; color: var(--text-primary); font: inherit; font-size: 0.85rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-menu-item:focus-visible { background: var(--bg-hover); }
 @media (hover: hover) {
@@ -2066,7 +2072,7 @@ body.twin-on .header-actions { margin-left: auto; }
 }
 .tw-split.centered.dragging { box-shadow: inset 0 0 0 2px var(--bg-primary); }
 .tw-split-tools { display: flex; flex-direction: column; gap: 2px; }
-.tw-split-tools button { width: 1.6rem; height: 1.6rem; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; }
+.tw-split-tools button { width: 1.6rem; height: 1.6rem; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--control-surface); color: var(--on-control); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm) !important; cursor: pointer; }
 .tw-split-tools button[aria-pressed="true"] { border-color: var(--accent); }
 @media (hover: hover) {
 .tw-split-tools button:hover { border-color: var(--accent); }
@@ -2133,14 +2139,14 @@ body.tw-img-1x .tw-vbody .preview-image, body.tw-img-1x .tw-gal-main .preview-im
 .modal-overlay.tw-embedded:not(#modal) { position: absolute; inset: 0; z-index: 6; transition: none; touch-action: auto; }
 .modal-overlay.tw-embedded:not(#modal) .modal { max-width: min(560px, 100%); max-height: 100%; transform: none; transition: none; }
 .modal-overlay.tw-embedded.tw-narrow:not(#modal) { padding: 0; }
-.modal-overlay.tw-embedded.tw-narrow:not(#modal) .modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+.modal-overlay.tw-embedded.tw-narrow:not(#modal) .modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0 !important; }
 /* The player keeps its normal-window look inside a panel (backdrop, centered card, same size limits, playlist window anchored near the top), with the panel standing in for the browser window. A panel up to 640px wide gets the phone layout (class tw-narrow, set by the page from the panel width). */
 #modal.tw-embedded { position: absolute; inset: 0; z-index: 5; transition: none; touch-action: auto; }
 #modal.tw-embedded .modal { max-width: 100%; max-height: 100%; transform: none; transition: none; }
 #modal.tw-embedded .modal.compact-modal { max-width: min(560px, 100%); }
 #modal.tw-embedded .modal.video-modal { height: 100%; }
 #modal.tw-embedded.tw-narrow, #modal.tw-embedded.tw-narrow:has(.playlist-bar.active) { padding: 0; align-items: center; }
-#modal.tw-embedded.tw-narrow .modal, #modal.tw-embedded.tw-narrow .modal.compact-modal, #modal.tw-embedded.tw-narrow .modal.video-modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+#modal.tw-embedded.tw-narrow .modal, #modal.tw-embedded.tw-narrow .modal.compact-modal, #modal.tw-embedded.tw-narrow .modal.video-modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0 !important; }
 #modal.tw-narrow .preview-audio-container .np-stack { display: block; min-height: 0; }
 #modal.tw-narrow .preview-audio-container .np-stack > * { grid-area: auto; }
 #modal.tw-narrow .preview-audio-container .np-stack:has(.np-song:not(:empty)) .playlist-now-playing { opacity: 1; visibility: visible; }
@@ -2690,7 +2696,7 @@ button, input, select, textarea { font-family: inherit; }
 @media (max-width: 600px) { .player-controls-row.tight2 { --ctl: 1.5rem; } }
 /* Command palette, Recently opened, backup (Dec 2026) */
 /* Progress and notices: a flat strip in the page right under the header (no floating card), with the progress bar and Cancel where they apply. */
-.op-toast, html[data-theme="concrete"] .op-toast { position: static; transform: none; width: auto; margin: 0; z-index: auto; flex-shrink: 0; box-shadow: none; border-width: 0 0 var(--bw) 0; border-radius: 0; padding: 0.35rem 1rem; gap: 0.5rem 0.75rem; font-size: 0.8rem; }
+.op-toast, html[data-theme="concrete"] .op-toast { position: static; transform: none; width: auto; margin: 0; z-index: auto; flex-shrink: 0; box-shadow: none; border-width: 0 0 var(--bw) 0; border-radius: 0 !important; padding: 0.35rem 1rem; gap: 0.5rem 0.75rem; font-size: 0.8rem; }
 .op-toast .op-bar { height: 3px; }
 
 #paletteModal { align-items: flex-start; padding-top: min(12vh, 6rem); z-index: 1060; }
@@ -2701,7 +2707,7 @@ button, input, select, textarea { font-family: inherit; }
 .pal-input::placeholder { color: var(--text-muted); opacity: 1; }
 .pal-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem; }
 .pal-group { padding: 0.55rem 0.55rem 0.2rem; font-size: var(--label-size, 0.7rem); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track, 0.06em); }
-.pal-item { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.45rem 0.55rem; background: none; border: 0; border-radius: var(--radius); color: var(--text-primary); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.pal-item { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.45rem 0.55rem; background: none; border: 0; border-radius: var(--radius) !important; color: var(--text-primary); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .pal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal-hint { flex-shrink: 1; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.75rem; }
 .pal-item[aria-selected="true"] { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent); }
@@ -2724,6 +2730,9 @@ html[data-theme="concrete"] .view-btn[data-view="recent"]:not(.active) { --c: va
 html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
 .src-drop svg { width: 14px; height: 14px; flex: none; }
 .stats-bar { gap: 0.25rem 1rem; }
+#dropHint { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 1rem; pointer-events: none; text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); background: color-mix(in srgb, var(--bg-primary) 85%, transparent); outline: 4px dashed var(--accent); outline-offset: -14px; }
+body.dropping #dropHint { display: flex; }
+@media (forced-colors: active) { #dropHint { background: Canvas; color: CanvasText; outline-color: Highlight; } }
 </style>
 </head>
 <body>
@@ -2865,15 +2874,12 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                                         </label>
                                     </div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Waveform on the seek bar</span>
-                                        <label class="switch">
-                                            <input type="checkbox" id="waveToggle" checked aria-label="Draw a waveform on the player's seek bar: the whole file for music files, a growing picture of what has played for live radio" />
-                                            <span class="switch-slider"></span>
-                                        </label>
+                                        <span class="settings-label">Seek bar style</span>
+                                        <select class="sort-select" id="waveStyleSel" aria-label="What the player's seek bar shows: a waveform (the whole file, or a growing picture for live radio), a plain bar, a live visualizer, or a different one each time the player opens"><option value="bar">Plain bar</option><option value="wave">Waveform</option><option value="viz">Visualizer</option><option value="random">Random</option></select>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Crossfade</span>
-                                        <select class="sort-select" id="crossfadeSel" aria-label="Overlap the end of one track or station with the start of the next"><option value="0">Off</option><option value="2">2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
+                                        <select class="sort-select" id="crossfadeSel" aria-label="Overlap the end of one track or station with the start of the next"><option value="0">Off</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
                                     </div>
                                 </details>
                                 <details class="settings-section settings-collapsible">
@@ -3147,7 +3153,13 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                     <div class="shortcut-row"><dt><kbd>Esc</kbd> (selecting)</dt><dd>Clear the selection</dd></div>
                     <div class="shortcut-row"><dt><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> (in preview)</dt><dd>Stop / play playlist track</dd></div>
                     <div class="shortcut-row"><dt><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> (image gallery)</dt><dd>Previous / next image</dd></div>
-                    <div class="shortcut-row"><dt><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> (in preview)</dt><dd>Scroll preview</dd></div>
+                    <div class="shortcut-row"><dt><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> (text preview)</dt><dd>Scroll preview</dd></div>
+                    <div class="shortcut-row"><dt><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> (player)</dt><dd>Volume up / down</dd></div>
+                    <div class="shortcut-row"><dt><kbd>M</kbd></dt><dd>Mute (play unmutes)</dd></div>
+                    <div class="shortcut-row"><dt><kbd>J</kbd> / <kbd>L</kbd></dt><dd>Back / forward 10 seconds</dd></div>
+                    <div class="shortcut-row"><dt><kbd>N</kbd> / <kbd>P</kbd></dt><dd>Next / previous track or station</dd></div>
+                    <div class="shortcut-row"><dt><kbd>F</kbd></dt><dd>Full screen (video)</dd></div>
+                    <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>A folder opens as a local folder, one file opens like Load, several files open as a selection</dd></div>
                     <div class="shortcut-row"><dt><kbd>Space</kbd> (in preview)</dt><dd>Play / pause media</dd></div>
                 </dl>
             </div>
@@ -3402,6 +3414,7 @@ const icons = {
     volUpCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5v14M5 12h14"/></svg>`,
     stopCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h11v11h-11z"/></svg>`,
     waveCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 11v2"/></svg>`,
+    vizCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 21v-7M7.5 21V8M12 21V3M16.5 21V11M21 21v-5"/></svg>`,
     abCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11V8h15M15 4l4 4-4 4M21 13v3H6M9 12l-4 4 4 4"/></svg>`,
     speedCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18a9 9 0 1116 0M12 18l5-7"/></svg>`,
     other: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`,
@@ -3978,8 +3991,8 @@ function loadSettings() {
     playlistToPlayer = store.getItem(PL_TO_PLAYER_KEY) === "1";
     const plToPlayerToggle = document.getElementById("playlistToPlayerToggle");
     if (plToPlayerToggle) plToPlayerToggle.checked = playlistToPlayer;
-    const waveToggleEl = document.getElementById("waveToggle");
-    if (waveToggleEl) waveToggleEl.checked = waveOn;
+    const waveStyleEl = document.getElementById("waveStyleSel");
+    if (waveStyleEl) waveStyleEl.value = waveChoice;
     const crossfadeSelEl = document.getElementById("crossfadeSel");
     if (crossfadeSelEl) crossfadeSelEl.value = String(getXfade());
     const compactDensity = store.getItem("compactDensity") === "1";
@@ -5729,6 +5742,29 @@ function setupMediaSession(mediaEl, title) {
     navigator.mediaSession.setActionHandler("pause", () => softPause(mediaEl));
     navigator.mediaSession.setActionHandler("previoustrack", goToPrevTrack);
     navigator.mediaSession.setActionHandler("nexttrack", goToNextTrack);
+    // Lock-screen progress bar and scrubbing, only for files with a known length: a live stream has no position, so it keeps just play/pause/previous/next.
+    if (typeof navigator.mediaSession.setPositionState === "function" && !mediaEl._msPos) {
+        mediaEl._msPos = true;
+        const ms = navigator.mediaSession;
+        const setHandler = (name, fn) => { try { ms.setActionHandler(name, fn); } catch (e) { swallow(e); } };
+        let seekOn = null, lastPush = 0;
+        const pushPosition = () => {
+            try {
+                const dur = mediaEl.duration, known = isFinite(dur) && dur > 0;
+                if (known) ms.setPositionState({ duration: dur, playbackRate: mediaEl.playbackRate || 1, position: Math.max(0, Math.min(dur, mediaEl.currentTime || 0)) });
+                else ms.setPositionState();
+                if (known !== seekOn) {
+                    seekOn = known;
+                    setHandler("seekbackward", known ? (d) => mediaEl._seekBy && mediaEl._seekBy(-((d && d.seekOffset) || 10)) : null);
+                    setHandler("seekforward", known ? (d) => mediaEl._seekBy && mediaEl._seekBy((d && d.seekOffset) || 10) : null);
+                    setHandler("seekto", known ? (d) => { const t = d && d.seekTime, du = mediaEl.duration; if (isFinite(t) && isFinite(du) && du > 0) mediaEl.currentTime = Math.max(0, Math.min(du, t)); } : null);
+                }
+            } catch (e) { swallow(e); }
+        };
+        ["loadedmetadata", "durationchange", "seeked", "play", "pause", "ratechange", "emptied"].forEach((ev) => mediaEl.addEventListener(ev, pushPosition));
+        mediaEl.addEventListener("timeupdate", () => { const n = Date.now(); if (n - lastPush > 4000) { lastPush = n; pushPosition(); } });
+        pushPosition();
+    }
     const syncPlaybackState = () => {
         navigator.mediaSession.playbackState = mediaEl.paused ? "paused" : "playing";
     };
@@ -5762,17 +5798,37 @@ const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
 const WAVE_SPS = 2;       // live: slots per second
 const WAVE_NEAR = 60;     // seconds either side of the playhead drawn 1:1
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
-let waveOn = true;
-try { waveOn = store.getItem(WAVE_KEY) !== "0"; } catch (e) { swallow(e); }
-const waveInstances = new Set();
-function setWaveform(on) {
-    waveOn = !!on;
-    try { store.setItem(WAVE_KEY, waveOn ? "1" : "0"); } catch (e) { swallow(e); }
-    const t = document.getElementById("waveToggle");
-    if (t && t.checked !== waveOn) t.checked = waveOn;
-    waveInstances.forEach((w) => w.sync());
-    announce(waveOn ? "Waveform on" : "Waveform off");
+// Seek bar styles: "bar" (plain, the default), "wave" and "viz" (live visualizer, off until chosen). Stored as 0 / 1 / 2; nothing stored means the plain bar. The waveform keeps collecting its data
+// in the visualizer style too, so switching back never shows holes; waveOn means "the canvases are in use" (wave and viz).
+const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
+// waveChoice is the setting (bar, wave, viz or random, stored 0 / 1 / 2 / 3); waveMode is the style showing now. Random picks a new style, never the same one twice
+// in a row, every time a player is built (a new file, or the next track or station of a playlist).
+let waveChoice = "bar", waveMode = "bar", waveOn = false;
+const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
+function rollWave() {
+    const others = ["bar", "wave", "viz"].filter((x) => x !== waveMode);
+    waveMode = others[Math.floor(Math.random() * others.length)];
+    waveOn = waveMode !== "bar";
 }
+try { const v = store.getItem(WAVE_KEY); waveChoice = v === "1" ? "wave" : v === "2" ? "viz" : v === "3" ? "random" : "bar"; } catch (e) { swallow(e); }
+if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode !== "bar"; }
+const waveInstances = new Set();
+function setWaveMode(m) {
+    waveChoice = WAVE_CODES[m] ? m : "bar";
+    if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode !== "bar"; }
+    try { store.setItem(WAVE_KEY, WAVE_CODES[waveChoice]); } catch (e) { swallow(e); }
+    const t = document.getElementById("waveStyleSel");
+    if (t && t.value !== waveChoice) t.value = waveChoice;
+    waveInstances.forEach((w) => w.sync());
+    announce("Seek bar: " + (waveChoice === "random" ? "Random, now " + WAVE_LABELS[waveMode] : WAVE_LABELS[waveMode]));
+}
+// The button and the palette step through the three real styles (and so leave Random); Random is picked in Settings.
+const cycleWaveMode = () => setWaveMode(waveMode === "bar" ? "wave" : waveMode === "wave" ? "viz" : "bar");
+// Visualizer tuning: one small analyser, about 20 pictures a second, a few dozen bars.
+const VIZ_FFT = 1024;        // points of the analyser: about 23 ms of sound per reading, 43 Hz per bin
+const VIZ_MS = 50, VIZ_MS_CALM = 125; // time between pictures (calm: when the system asks for reduced motion)
+const VIZ_MAX_BARS = 48;     // about one bar per 7 px of seek bar, at most this many
+const VIZ_TILT = 100;        // lifts the treble (in analyser steps, 4.25 per dB) so it is not drowned by the bass
 if (typeof MutationObserver === "function") {
     new MutationObserver(() => waveInstances.forEach((w) => w.refresh())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-variant", "data-vivid", "style", "class"] });
 }
@@ -5859,6 +5915,7 @@ function waveSlotAt(st, s, out) {
 function wireWaveform(mediaEl, seek, getRange) {
     const row = seek.parentElement;
     if (!row || mediaEl.tagName !== "AUDIO") return;
+    if (waveChoice === "random") rollWave();                   // a new player: a new style
     const mk = (cls) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); return c; };
     const cv = mk("player-wave"), lit = mk("player-wave player-wave-lit");
     row.insertBefore(cv, seek);
@@ -5867,16 +5924,25 @@ function wireWaveform(mediaEl, seek, getRange) {
     const ctlRow = row.parentElement && row.parentElement.querySelector(".player-controls-row");
     const btn = mountPlayerTool("playerWaveBtn", "player-wave-btn", icons.waveCtl, "Wave", undefined, ctlRow);
     if (btn) {
-        btn.title = "Waveform or plain bar on the seek bar";
-        btn.setAttribute("aria-label", "Waveform on the seek bar");
-        btn.setAttribute("aria-pressed", "true");
-        btn.addEventListener("click", () => setWaveform(!waveOn));
+        btn.title = "Seek bar style: waveform, plain bar or visualizer";
+        btn.addEventListener("click", cycleWaveMode);
+    }
+    function paintBtn() {
+        if (!btn) return;
+        btn.dataset.style = waveMode;
+        btn.setAttribute("aria-label", "Seek bar style: " + WAVE_LABELS[waveMode] + ". Press to change.");
+        const txt = btn.querySelector(".btn-txt");
+        if (txt) txt.textContent = WAVE_SHORT[waveMode];
+        const ico = waveMode === "viz" ? "viz" : "wave";
+        if (btn.dataset.ico !== ico) { btn.dataset.ico = ico; const old = btn.querySelector("svg"); if (old) old.outerHTML = ico === "viz" ? icons.vizCtl : icons.waveCtl; }
     }
     const S = { mode: 0, spr: WAVE_SPS, n: 0, L: new Uint8Array(4096), F: new Uint8Array(4096), hL: new Uint32Array(201), hF: new Uint32Array(256), cnt: 0, pruned: 0,
         full: false, key: "", ctl: null, usable: false, dead: false, dpr: 1, timer: 0, lastIdx: -1, scaled: false, scaleCnt: -1,
         lo: -40, hi: -10, flo: 0, fhi: 1, color: "", clip: "", idle: null, rf: 0, dirty: true, tickN: 0,
         m: null, tapOn: false, tapBad: false, tapOk: 0, tapFail: 0, tb: { parts: [], n: 0, t0: 0 }, chain: Promise.resolve(), gen: 0, dctx: null,
-        drag: false, frozen: null, cap: 0, cx: null, cw: null, ca: null, cb: null, vR: null, vS: null, vT: null, vP: null, vC: null };
+        drag: false, frozen: null, cap: 0, cx: null, cw: null, ca: null, cb: null, vR: null, vS: null, vT: null, vP: null, vC: null, viz: false };
+    // Visualizer state: the analyser exists only while that style is showing.
+    const V = { an: null, src: null, buf: null, bad: false, timer: 0, n: 0, s: null, bh: null, tv: null, e: null, eBins: 0, sig: null, top: 160, zero: 0 };
     const fileDur = () => { const d = mediaEl.duration; return isFinite(d) && d > 0 ? d : 0; };
     const offs = [];
     const on = (ev, fn) => { mediaEl.addEventListener(ev, fn); offs.push(() => mediaEl.removeEventListener(ev, fn)); };
@@ -5923,7 +5989,7 @@ function wireWaveform(mediaEl, seek, getRange) {
             c.style.height = h + "px";
         }
         const pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
-        if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; lit.width = pw; lit.height = ph; S.dirty = true; }
+        if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; lit.width = pw; lit.height = ph; S.dirty = true; V.sig = null; }
         S.dpr = dpr;
         const cap = Math.ceil(pw / Math.max(2, Math.round(2 * dpr) + Math.round(dpr))) + 4;
         if (cap !== S.cap) {
@@ -5953,6 +6019,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     function draw() {
         if (!S.usable || !cv.width || cv.offsetParent === null || !S.cx) return;
         S.dirty = false;
+        if (S.viz) { V.sig = null; vizFrame(!mediaEl.paused); return; } // redraw requests (resize, theme, seek) repaint the visualizer
         const w = cv.width, h = cv.height, dpr = S.dpr, d = fileDur();
         const axis = currentAxis(d);
         const hasData = !!axis && S.cnt > 0;
@@ -6036,9 +6103,9 @@ function wireWaveform(mediaEl, seek, getRange) {
     // Progress is only a clip edge on the lit layer, read from the slider so the lit part and the thumb always agree.
     function progress() {
         if (S.dead || !S.usable) return;
-        const idle = seek.disabled;
-        if (idle !== S.idle) { S.idle = idle; row.classList.toggle("wave-idle", idle); }
-        const r = idle ? 0 : Math.max(0, Math.min(1, seek.value / 1000));
+        const idle = seek.disabled, idleCls = idle && !S.viz;       // the visualizer of a live stream is fully lit
+        if (idleCls !== S.idle) { S.idle = idleCls; row.classList.toggle("wave-idle", idleCls); }
+        const r = idle ? (S.viz ? 1 : 0) : Math.max(0, Math.min(1, seek.value / 1000));
         const s = (100 - r * 100).toFixed(1) + "%";
         if (s === S.clip) return;
         S.clip = s;
@@ -6117,6 +6184,104 @@ function wireWaveform(mediaEl, seek, getRange) {
         const lim = Math.min(S.L.length, Math.floor((r.start - 5) * S.spr));
         while (S.pruned < lim) { S.L[S.pruned] = 0; S.F[S.pruned] = 0; S.pruned++; }
     }
+    // ---- Visualizer: the third seek-bar style ----
+    // Cheap on purpose. A 1024-point analyser is attached to the element's source node only while this style shows (nothing is added to the audio graph otherwise)
+    // and read about 20 times a second; the spectrum is folded into a few dozen log-spaced bars and smoothed (quick up, slower down), so it looks alive between
+    // readings. A picture is only painted when a bar's height really changed (whole pixel steps, even heights), the same path is filled into both layers (no full-canvas
+    // copy), and the loop stops by itself once the bars have settled after a pause. Hidden tab, closed player or a style change stop it; sound that never arrives (no
+    // analysis possible, a muted context) slows it to a few checks a second. Volume is divided out, so the slider does not shrink the bars.
+    function vizAttach() {
+        if (V.an) return V.an;
+        if (V.bad || !audioCtx) return null;
+        const lv = levelers.get(mediaEl);
+        if (!lv || !lv.source) return null;                       // not wired (yet): the bars stay at rest, nothing is invented
+        try {
+            const a = audioCtx.createAnalyser();
+            a.fftSize = VIZ_FFT; a.smoothingTimeConstant = 0.35; a.minDecibels = -88; a.maxDecibels = -28;
+            lv.source.connect(a);
+            V.an = a; V.src = lv.source; V.buf = new Uint8Array(a.frequencyBinCount);
+        } catch (e) { swallow(e); V.bad = true; }
+        return V.an;
+    }
+    function vizDetach() {
+        if (V.an && V.src) { try { V.src.disconnect(V.an); } catch (e) { swallow(e); } }
+        V.an = null; V.src = null;
+    }
+    // Band edges in analyser bins: one bin per bar while that is finer than a log scale would be, then about 10 % steps up to ~70 % of the bins (15 kHz).
+    function vizEdges(n, bins) {
+        const top = Math.floor(bins * 0.7), e = new Uint16Array(n + 1);
+        e[0] = 1;
+        for (let i = 1; i <= n; i++) {
+            const left = n - i + 1;
+            let x = Math.round(e[i - 1] * Math.pow(top / e[i - 1], 1 / left));
+            if (x <= e[i - 1]) x = e[i - 1] + 1;
+            e[i] = x;
+        }
+        return e;
+    }
+    // One picture. Returns the delay until the next one in ms, or 0 when the bars are at rest and nothing is playing.
+    function vizFrame(playing) {
+        const w = cv.width, h = cv.height;
+        if (!w || !h || cv.offsetParent === null) return 0;
+        const dpr = S.dpr, gap = Math.max(1, Math.round(1.5 * dpr)), n = Math.max(10, Math.min(VIZ_MAX_BARS, Math.floor(w / Math.round(7 * dpr))));
+        if (n !== V.n) { V.n = n; V.s = new Float32Array(n); V.bh = new Int16Array(n); V.tv = new Float32Array(n); V.e = null; V.sig = null; }
+        const a = playing ? vizAttach() : null, tv = V.tv;
+        let raw = 0;
+        if (a) {
+            a.getByteFrequencyData(V.buf);
+            const buf = V.buf, bins = buf.length;
+            if (!V.e || V.eBins !== bins) { V.e = vizEdges(n, bins); V.eBins = bins; }
+            const vol = mediaEl.muted ? 0 : mediaEl.volume, comp = vol > 0.003 ? Math.min(100, -85 * Math.log10(vol)) : 0; // 85 = 20 log10 steps at 4.25 per dB
+            let top = 0;
+            for (let i = 0; i < n; i++) {
+                let m = 0;
+                for (let k = V.e[i], k2 = Math.min(V.e[i + 1], bins); k < k2; k++) if (buf[k] > m) m = buf[k];
+                if (m > raw) raw = m;
+                const t = m ? m + comp + (i * VIZ_TILT) / n : 0;
+                tv[i] = t;
+                if (t > top) top = t;
+            }
+            V.top = Math.max(V.top * 0.993, top);                  // the loudest recent reading: quiet music is stretched, loud music is not clipped
+            const lo = 70, inv = 1 / (Math.max(V.top, 160) - lo);
+            for (let i = 0; i < n; i++) { const x = (tv[i] - lo) * inv; tv[i] = x <= 0 ? 0 : Math.pow(x > 1 ? 1 : x, 1.25); }
+        }
+        const minH = Math.max(2, Math.round(1.5 * dpr)), maxH = Math.round(h * 0.98);
+        let sig = 0, hot = 0;
+        for (let i = 0; i < n; i++) {
+            const t = a ? tv[i] : 0, cur = V.s[i], s = cur + (t - cur) * (t > cur ? 0.7 : 0.28); // quick up, slower down
+            V.s[i] = s;
+            if (s > hot) hot = s;
+            const bh = Math.round((minH + s * (maxH - minH)) / 2) * 2;
+            V.bh[i] = bh;
+            sig = (sig * 31 + bh) | 0;
+        }
+        if (sig !== V.sig) {
+            V.sig = sig;
+            if (!S.color) S.color = getComputedStyle(cv).color;
+            const path = new Path2D(), slot = w / n;
+            for (let i = 0; i < n; i++) {
+                const x = Math.round(i * slot), bw = Math.max(1, Math.round((i + 1) * slot) - x - gap);
+                path.rect(x, Math.round((h - V.bh[i]) / 2), bw, V.bh[i]);
+            }
+            g.clearRect(0, 0, w, h); g.fillStyle = S.color; g.fill(path);
+            gl.clearRect(0, 0, w, h); gl.fillStyle = S.color; gl.fill(path);
+        }
+        V.zero = raw ? 0 : V.zero + 1;
+        const ms = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? VIZ_MS_CALM : VIZ_MS;
+        if (playing) return !a ? 500 : V.zero > 20 ? 250 : ms;     // no analysis yet: look again twice a second; silence: a few checks a second
+        return hot > 0.02 ? ms : 0;
+    }
+    function vizTick() {
+        V.timer = 0;
+        if (S.dead || !S.viz || !S.usable) return;
+        if (!cv.isConnected) { dispose(); return; }
+        if (document.hidden) return;                               // started again by visibilitychange
+        const t0 = performance.now(), playing = !mediaEl.paused && !mediaEl.ended && mediaEl.readyState >= 2;
+        const next = vizFrame(playing);
+        if (next) V.timer = setTimeout(vizTick, Math.max(10, next - (performance.now() - t0)));
+    }
+    function vizStart() { if (S.viz && S.usable && !S.dead && !V.timer) V.timer = setTimeout(vizTick, 0); }
+    function vizStop() { if (V.timer) clearTimeout(V.timer); V.timer = 0; vizDetach(); }
     function tick() {
         if (S.dead) return;
         if (!cv.isConnected) { dispose(); return; }
@@ -6128,7 +6293,8 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (!d && S.mode === 2 && (S.tickN & 7) === 0) prune();
         S.tickN++;
         if (document.hidden || S.drag) return;
-        if (S.dirty || (!d && (S.tickN & 1) === 0)) draw();      // live: the window moves too, so redraw twice a second
+        if (S.viz) { progress(); return; }                       // the visualizer paints on its own timer; the data above keeps collecting
+        if (S.dirty || (!d && !mediaEl.paused && (S.tickN & 1) === 0)) draw(); // live: the window moves while playing, so redraw twice a second (not while paused)
         progress();
     }
     async function decode(url, dur) {
@@ -6206,13 +6372,17 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (!cv.isConnected) { dispose(); return; }
         onMeta();
         S.usable = waveOn;                                       // the user's choice only: never flips by itself
+        const viz = waveMode === "viz";
+        if (viz !== S.viz) { S.viz = viz; S.idle = null; S.clip = ""; V.sig = null; if (!viz) vizStop(); }
         row.classList.toggle("wave-on", S.usable);
-        if (btn) btn.setAttribute("aria-pressed", waveOn ? "true" : "false");
+        paintBtn();
         if (S.m) S.m.tap = S.usable && !S.tapBad ? onBytes : null;
         if (S.usable) {
             layout(); draw(); progress();
             if (!S.timer) S.timer = setInterval(tick, 250);
+            vizStart();
         } else {
+            vizStop();
             g.clearRect(0, 0, cv.width, cv.height); gl.clearRect(0, 0, lit.width, lit.height);
             if (S.timer) { clearInterval(S.timer); S.timer = 0; }
         }
@@ -6234,13 +6404,14 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (S.m && S.m.tap === onBytes) S.m.tap = null;
         clearInterval(S.timer);
         S.timer = 0;
+        vizStop();
         if (S.rf) cancelAnimationFrame(S.rf);
         if (ro) ro.disconnect();
         waveInstances.delete(api);
         document.removeEventListener("visibilitychange", onVis);
         offs.forEach((f) => f());
     }
-    const onVis = () => { if (!document.hidden && S.usable) { draw(); progress(); } };
+    const onVis = () => { if (!document.hidden && S.usable) { draw(); progress(); vizStart(); } };
     const api = { sync, refresh, adopt };
     waveInstances.add(api);
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (S.usable) { layout(); draw(); } }) : null;
@@ -6248,6 +6419,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     document.addEventListener("visibilitychange", onVis);
     ["loadedmetadata", "durationchange"].forEach((ev) => on(ev, sync));
     ["emptied", "loadstart"].forEach((ev) => on(ev, onSourceChange));
+    ["playing", "play", "pause", "seeked", "emptied"].forEach((ev) => on(ev, vizStart)); // no-op unless the visualizer style is showing
     on("seeking", () => { S.lastIdx = -1; });
     on("seeked", () => { S.lastIdx = -1; S.dirty = true; if (S.usable) { draw(); progress(); } });
     ["timeupdate", "progress"].forEach((ev) => on(ev, progress));
@@ -6272,7 +6444,7 @@ function getXfade() {
     if (xfadeSecs === null) {
         let n = NaN;
         try { n = parseInt(store.getItem(XFADE_KEY), 10); } catch (e) { swallow(e); }
-        xfadeSecs = XFADE_CHOICES.includes(n) ? n : 4;
+        xfadeSecs = XFADE_CHOICES.includes(n) ? n : 2;
     }
     return xfadeSecs;
 }
@@ -6562,8 +6734,32 @@ function wireMediaControls(mediaEl) {
     wireWaveform(mediaEl, seek, getSeekableRange);
     mediaEl.addEventListener("timeupdate", () => xfadeAutoAdvance(mediaEl));
 
-    const updateVolLabel = () => (volLabel.textContent = Math.round(elToVol(mediaEl.volume) * 100) + "%");
+    const updateVolLabel = () => (volLabel.textContent = mediaEl.muted ? "Mute" : Math.round(elToVol(mediaEl.volume) * 100) + "%");
     const stepVol = (d) => { mediaEl.muted = false; const pct = Math.max(0, Math.min(100, Math.round(elToVol(mediaEl.volume) * 100) + d)); mediaEl.volume = volToEl(pct / 100); };
+    // Seeks a file, or moves inside the cached window of a live stream. False when there is nothing to seek in.
+    const seekBy = (d) => {
+        const dur = mediaEl.duration;
+        if (isFinite(dur) && dur > 0) { mediaEl.currentTime = Math.max(0, Math.min(dur, mediaEl.currentTime + d)); return true; }
+        const r = getSeekableRange();
+        if (!r) return false;
+        mediaEl.currentTime = Math.max(r.start, Math.min(r.end, mediaEl.currentTime + d));
+        return true;
+    };
+    mediaEl._seekBy = seekBy;
+    // Hotkeys for the open player (the page-wide key handler calls this): Up/Down volume, M mute, J/L back/forward 10 s, N/P next/previous, F full screen (video). True = key used.
+    mediaEl._hotkey = (key) => {
+        switch (key) {
+            case "ArrowUp": stepVol(5); return true;
+            case "ArrowDown": stepVol(-5); return true;
+            case "m": case "M": mediaEl.muted = !mediaEl.muted; announce(mediaEl.muted ? "Muted" : "Unmuted"); return true;
+            case "j": case "J": return seekBy(-10);
+            case "l": case "L": return seekBy(10);
+            case "n": case "N": if (nextBtn.disabled) return false; goToNextTrack(); return true;
+            case "p": case "P": if (prevBtn.disabled) return false; goToPrevTrack(); return true;
+            case "f": case "F": { const b = document.getElementById("fullscreenBtn"); if (mediaEl.tagName !== "VIDEO" || !b || !b.classList.contains("fs-ok")) return false; b.click(); return true; }
+        }
+        return false;
+    };
     volDownBtn.addEventListener("click", () => {
         stepVol(-5);
     });
@@ -7217,6 +7413,10 @@ function setupEventListeners() {
                 return;
             }
         }
+        if (/^[mjlnpf]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+            const live = document.getElementById("modal").classList.contains("active") && TWIN.modalKeys() ? document.getElementById("modalBody").querySelector("audio, video") : null;
+            if (live && live._hotkey && live._hotkey(e.key)) { e.preventDefault(); return; }
+        }
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
             const modalOpen = document.getElementById("modal").classList.contains("active") && TWIN.modalKeys();
             const activeEl = document.activeElement;
@@ -7286,7 +7486,7 @@ function setupEventListeners() {
         stopPlaylist(); // back to the playlist's list (text) view with its Play button
         if (e.detail > 0) e.currentTarget.blur();
     });
-    document.getElementById("waveToggle").addEventListener("change", (e) => setWaveform(e.target.checked));
+    document.getElementById("waveStyleSel").addEventListener("change", (e) => setWaveMode(e.target.value));
     document.getElementById("crossfadeSel").addEventListener("change", (e) => setXfade(parseInt(e.target.value, 10)));
     document.getElementById("closeOutsideToggle").addEventListener("change", (e) => {
         closeOnOutsideClick = e.target.checked;
@@ -13933,7 +14133,7 @@ function palItems() {
     add("Settings", "Skip off-air streams", click("skipDeadToggle"), state("skipDeadToggle"), "playlist dead");
     add("Settings", "Close player on outside click", click("closeOutsideToggle"), state("closeOutsideToggle"), "modal");
     add("Settings", "Open playlists in the player", click("playlistToPlayerToggle"), state("playlistToPlayerToggle"), "m3u autoplay skip list");
-    add("Settings", "Waveform on the seek bar", click("waveToggle"), state("waveToggle"), "wave peaks soundcloud seek");
+    add("Settings", "Seek bar style (waveform, bar, visualizer)", cycleWaveMode, waveChoice === "random" ? "Random" : WAVE_LABELS[waveMode], "wave peaks soundcloud seek visualizer spectrum equalizer bars");
     add("Settings", "Interface text larger", click("fontIncrease"), currentFontSize + "px", "font size bigger");
     add("Settings", "Interface text smaller", click("fontDecrease"), currentFontSize + "px", "font size");
     add("Settings", "Preview text larger", click("previewFontIncrease"), "", "font size bigger");
@@ -14258,11 +14458,12 @@ function handleModalKeydown(key) {
     const modalBody = document.getElementById("modalBody");
     switch (key) {
         case "ArrowUp":
-            modalBody.scrollBy({ top: -120, behavior: "auto" });
+        case "ArrowDown": {
+            const m = modalBody.querySelector("audio, video");
+            if (m && m._hotkey && m._hotkey(key)) break; // a player: volume
+            modalBody.scrollBy({ top: key === "ArrowUp" ? -120 : 120, behavior: "auto" });
             break;
-        case "ArrowDown":
-            modalBody.scrollBy({ top: 120, behavior: "auto" });
-            break;
+        }
         case "ArrowLeft":
             // If a playlist is playing, stop it and fall back to the static preview rather than closing outright.
             if (gallery && gallery.kind === "image") { galleryStep(-1); break; }
@@ -16416,7 +16617,7 @@ function renderSourceRecent() {
         ? list.map((u) => `<button type="button" class="src-item" role="option" data-u="${escapeHtml(u)}" title="${escapeHtml(u)}">${escapeHtml(u)}</button>`).join("") + '<button type="button" class="src-item src-forget" data-forget="1">Forget these links</button>'
         : '<span class="src-empty">Nothing yet. Links you load show up here.</span>';
 }
-async function submitSource(picked) {
+async function submitSource(picked, fromDrop) {
     if (extraBusy) return;
     const $ = (id) => document.getElementById(id);
     let url = picked ? "" : $("sourceInput").value.trim();
@@ -16443,6 +16644,7 @@ async function submitSource(picked) {
         announce(`Opened ${r.name}`);
     } catch (err) {
         const status = err && err.status;
+        if (fromDrop && !document.getElementById("sourceModal").classList.contains("active")) openSourceModal(); // a dropped file that fails explains why in the Load window
         extraSetStatus(status ? `The server answered HTTP ${status}.` : err && err.name === "TypeError" ? "Couldn't read that link. The address may be wrong, or the site doesn't allow other sites to read it (CORS). Download the file and choose it here instead." : (err && err.message) || "Couldn't open that.", true);
     } finally {
         extraBusy = false;
@@ -16474,7 +16676,78 @@ function setupExtraSource() {
         $("sourceInput").focus();
     });
 }
+// Drag and drop: a folder opens as a local folder, one file opens like "Load extra source", several files open as a local selection.
+async function collectDirEntry(dirEntry, onCount, signal) {
+    const out = [];
+    const readAll = (r) => new Promise((res, rej) => { const all = []; const next = () => r.readEntries((b) => { if (!b.length) res(all); else { all.push(...b); next(); } }, rej); next(); });
+    const fileOf = (fe) => new Promise((res, rej) => fe.file(res, rej));
+    async function walk(de, prefix) {
+        for (const k of await readAll(de.createReader())) {
+            if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+            if (k.isDirectory) { if (!LOCAL_SKIP_DIRS.has(k.name)) await walk(k, prefix + k.name + "/"); }
+            else if (!LOCAL_SKIP_FILES.has(k.name)) {
+                try { const f = await fileOf(k); Object.defineProperty(f, "webkitRelativePath", { value: prefix + k.name }); out.push(f); } catch (err) { swallow(err); }
+                if (out.length % 25 === 0) onCount(out.length);
+            }
+        }
+    }
+    await walk(dirEntry, dirEntry.name + "/");
+    return out;
+}
+async function dropFolder(handle, entry) {
+    const ctl = new AbortController(), progress = (n) => opUpdate(`Reading folder\u2026 ${n.toLocaleString()} files`);
+    opStart("Reading folder\u2026", () => ctl.abort());
+    try {
+        const res = handle && handle.kind === "directory" ? await buildFromDirHandle(handle, progress, ctl.signal) : buildFromFileList(await collectDirEntry(entry, progress, ctl.signal));
+        opDone();
+        if (!res.files.size) { openLocalModal("No readable files were found in that folder."); return; }
+        enterLocalMode(res.name, res.root, res.files);
+    } catch (err) {
+        opDone();
+        if (!(err && err.name === "AbortError")) { console.error(err); openLocalModal("The folder could not be read" + (err && err.message ? " (" + err.message + ")." : ".")); }
+    }
+}
+function handleDrop(dt) {
+    // Everything that needs the drop event is read now; the awaits come after.
+    const picks = Array.from(dt.items || []).filter((i) => i.kind === "file").map((i) => ({
+        handle: typeof i.getAsFileSystemHandle === "function" ? i.getAsFileSystemHandle().catch(() => null) : null,
+        entry: typeof i.webkitGetAsEntry === "function" ? i.webkitGetAsEntry() : null,
+        file: i.getAsFile(),
+    }));
+    if (!picks.length) return;
+    (async () => {
+        const handles = await Promise.all(picks.map((x) => x.handle));
+        const dir = picks.findIndex((x, i) => (handles[i] && handles[i].kind === "directory") || (x.entry && x.entry.isDirectory));
+        if (dir >= 0) { await dropFolder(handles[dir], picks[dir].entry); return; }
+        const files = picks.map((x) => x.file).filter(Boolean);
+        if (files.length === 1) { submitSource(files[0], true); return; }
+        const res = buildFromFileList(files);
+        if (!res.files.size) { openLocalModal("No readable files were found in that selection."); return; }
+        enterLocalMode(res.name, res.root, res.files);
+    })();
+}
+function setupDropOpen() {
+    const hint = document.createElement("div");
+    hint.id = "dropHint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.innerHTML = "<span>Drop a folder or files to open them</span>";
+    document.body.appendChild(hint);
+    let depth = 0, timer = 0;
+    const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+    const hide = () => { depth = 0; clearTimeout(timer); document.body.classList.remove("dropping"); };
+    document.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; document.body.classList.add("dropping"); });
+    document.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        clearTimeout(timer);
+        timer = setTimeout(hide, 1200); // a drag that left the window without a dragleave
+    });
+    document.addEventListener("dragleave", (e) => { if (hasFiles(e) && --depth <= 0) hide(); });
+    document.addEventListener("drop", (e) => { if (!hasFiles(e)) return; e.preventDefault(); hide(); handleDrop(e.dataTransfer); });
+}
 function setupNewFeatureListeners() {
+    setupDropOpen();
     setupExtraSource();
     document.getElementById("playlistQuality").addEventListener("click", () => { if (document.getElementById("qualityMenu")) closeQualityMenu(); else openQualityMenu(); });
     // Media events don't bubble, so catch them on the way down: picture size known or changed -> refresh the quality icon and label.
