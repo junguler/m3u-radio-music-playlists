@@ -1071,7 +1071,7 @@ html[data-thumb="l"] .tw-pane .file-grid { grid-template-columns: repeat(auto-fi
     html[data-thumb="s"] .file-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); --gi: 2.25rem; }
     html[data-thumb="l"] .file-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); --gi: 5rem; }
 }
-.settings-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+.settings-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 @media (max-width: 768px) { .file-grid { --gi: 3.25rem; } }
 .tw-pane .file-grid { --gi: 3.5rem; }
 
@@ -2093,6 +2093,8 @@ html[data-vivid],
 html[data-vivid] *,
 html[data-vivid] *::before,
 html[data-vivid] *::after { forced-color-adjust: none !important; }
+/* Vivid: the picked state must read stronger than its neighbors, not dimmer (accent text is a muted tint on the flat page color). */
+html[data-vivid] .settings-control button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); font-weight: 700; box-shadow: inset 0 0 0 1px var(--text-primary); }
 @media (forced-colors: active) {
     html[data-vivid] { --bw: 2px; }
     html[data-vivid] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
@@ -2252,8 +2254,7 @@ html[data-theme="light"] .view-btn.active { box-shadow: inset 0 0 0 1px var(--bo
     :root:not([data-theme]) .view-btn.active { box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 }
 /* Active view button in the high-contrast themes (background and surface were identical, so nothing showed) */
-html[data-theme="hc-dark"] .view-btn.active, html[data-theme="hc-light"] .view-btn.active { background: var(--accent); color: var(--on-accent, #fff); }
-html[data-theme="hc-light"] .view-btn.active { color: #fff; }
+html[data-theme="hc-dark"] .view-btn.active, html[data-theme="hc-light"] .view-btn.active { background: var(--accent-solid, var(--accent)); color: var(--on-accent, #fff); }
 
 /* Selects: same flat look as the rest, with a themed chevron instead of the OS one (concrete keeps its own look) */
 html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]) .eq-preset {
@@ -2376,6 +2377,7 @@ html[data-theme="dialup"] input[type="number"] { border:0; box-shadow:var(--sk);
 html[data-theme="dialup"] .header { background:linear-gradient(90deg,var(--accent-solid),color-mix(in srgb,var(--accent-solid),#fff 38%)); border-bottom:0; color:var(--on-accent); }
 html[data-theme="dialup"] .header .logo, html[data-theme="dialup"] .header .breadcrumb-item, html[data-theme="dialup"] .header .breadcrumb-item.current,
 html[data-theme="dialup"] .header .breadcrumb-separator, html[data-theme="dialup"] .header .breadcrumb-pin-btn { color:var(--on-accent); }
+html[data-theme="dialup"] .settings-menu-title { color:var(--text-primary); }
 html[data-theme="dialup"] .header .breadcrumb-item:hover:not(.current) { background:rgba(0,0,0,0.28); }
 html[data-theme="dialup"] .tree-panel,
 html[data-theme="dialup"] .modal,
@@ -4393,8 +4395,8 @@ function applyTintColor() {
             const v = stock(k);
             if (!v) continue;
             const surface = k === "--on-control" ? (out["--control-surface"] || bg) : bg;
-            const need = Math.min(contrastRatio(v, k === "--on-control" ? (stock("--control-surface") || bgStock) : bgStock), 4.5) * 0.98;
-            out[k] = hc ? v : readableTextColor(tint(v, textAmt), surface, need);
+            const stockR = contrastRatio(v, k === "--on-control" ? (stock("--control-surface") || bgStock) : bgStock), need = stockR >= 4.5 ? 4.6 : stockR * 0.98; // stock text that passes AA keeps passing after the tint
+            out[k] = hc ? v : fitToSurfaces(tint(v, textAmt), k === "--on-control" ? [[surface, need]] : [[surface, need], [out["--bg-secondary"] || surface, need], [out["--bg-tertiary"] || surface, need]]); // shifts lightness only, so the hue stays the picked one (the old fallback flipped it)
         }
         const bAmt = Math.min(activeS * 0.5, 50);
         const bc = stock("--border-color");
@@ -4417,7 +4419,7 @@ function applyTintColor() {
         const hoverSurface = out["--control-surface-hover"] || fillSurface;
         // As for Vivid: content on buttons must read on the button and its hover color.
         if (out["--on-control"]) out["--on-control"] = fitToSurfaces(out["--on-control"], [[fillSurface, hc ? 7 : 4.5], [hoverSurface, hc ? 7 : 4.5]]);
-        out["--accent-text"] = fitToSurfaces(out["--accent-text"], [[bg, hc ? 7 : 4.5]]);
+        out["--accent-text"] = fitToSurfaces(out["--accent-text"], [[bg, hc ? 7 : 4.5], [out["--bg-secondary"] || bg, hc ? 7 : 4.5]]); // also reads on the header/sidebar tone
         out["--accent-on-control"] = fitToSurfaces(out["--accent-text"], [[fillSurface, hc ? 7 : 4.5], [hoverSurface, hc ? 7 : 4.5]]);
         out["--stat-fill"] = fitToSurfaces(hslToHex(h, Math.min(85, activeS * 1.2), dark ? 62 : 40), [[fillSurface, 3], [bg, 3]]);
         for (const [k, v] of Object.entries(out)) root.setProperty(k, v);
@@ -5798,8 +5800,7 @@ const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
 const WAVE_SPS = 2;       // live: slots per second
 const WAVE_NEAR = 60;     // seconds either side of the playhead drawn 1:1
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
-// Seek bar styles: "bar" (plain, the default), "wave" and "viz" (live visualizer, off until chosen). Stored as 0 / 1 / 2; nothing stored means the plain bar. The waveform keeps collecting its data
-// in the visualizer style too, so switching back never shows holes; waveOn means "the canvases are in use" (wave and viz).
+// Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
 const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
 // waveChoice is the setting (bar, wave, viz or random, stored 0 / 1 / 2 / 3); waveMode is the style showing now. Random picks a new style, never the same one twice
 // in a row, every time a player is built (a new file, or the next track or station of a playlist).
@@ -5808,14 +5809,14 @@ const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
 function rollWave() {
     const others = ["bar", "wave", "viz"].filter((x) => x !== waveMode);
     waveMode = others[Math.floor(Math.random() * others.length)];
-    waveOn = waveMode !== "bar";
+    waveOn = waveMode === "wave";
 }
 try { const v = store.getItem(WAVE_KEY); waveChoice = v === "1" ? "wave" : v === "2" ? "viz" : v === "3" ? "random" : "bar"; } catch (e) { swallow(e); }
-if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode !== "bar"; }
+if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode === "wave"; }
 const waveInstances = new Set();
 function setWaveMode(m) {
     waveChoice = WAVE_CODES[m] ? m : "bar";
-    if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode !== "bar"; }
+    if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode === "wave"; }
     try { store.setItem(WAVE_KEY, WAVE_CODES[waveChoice]); } catch (e) { swallow(e); }
     const t = document.getElementById("waveStyleSel");
     if (t && t.value !== waveChoice) t.value = waveChoice;
@@ -5823,7 +5824,7 @@ function setWaveMode(m) {
     announce("Seek bar: " + (waveChoice === "random" ? "Random, now " + WAVE_LABELS[waveMode] : WAVE_LABELS[waveMode]));
 }
 // The button and the palette step through the three real styles (and so leave Random); Random is picked in Settings.
-const cycleWaveMode = () => setWaveMode(waveMode === "bar" ? "wave" : waveMode === "wave" ? "viz" : "bar");
+const cycleWaveMode = () => setWaveMode(waveMode === "bar" ? "viz" : waveMode === "viz" ? "wave" : "bar");
 // Visualizer tuning: one small analyser, about 20 pictures a second, a few dozen bars.
 const VIZ_FFT = 1024;        // points of the analyser: about 23 ms of sound per reading, 43 Hz per bin
 const VIZ_MS = 50, VIZ_MS_CALM = 125; // time between pictures (calm: when the system asks for reduced motion)
@@ -5937,7 +5938,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (btn.dataset.ico !== ico) { btn.dataset.ico = ico; const old = btn.querySelector("svg"); if (old) old.outerHTML = ico === "viz" ? icons.vizCtl : icons.waveCtl; }
     }
     const S = { mode: 0, spr: WAVE_SPS, n: 0, L: new Uint8Array(4096), F: new Uint8Array(4096), hL: new Uint32Array(201), hF: new Uint32Array(256), cnt: 0, pruned: 0,
-        full: false, key: "", ctl: null, usable: false, dead: false, dpr: 1, timer: 0, lastIdx: -1, scaled: false, scaleCnt: -1,
+        full: false, key: "", ctl: null, usable: false, waveActive: false, dead: false, dpr: 1, timer: 0, lastIdx: -1, scaled: false, scaleCnt: -1,
         lo: -40, hi: -10, flo: 0, fhi: 1, color: "", clip: "", idle: null, rf: 0, dirty: true, tickN: 0,
         m: null, tapOn: false, tapBad: false, tapOk: 0, tapFail: 0, tb: { parts: [], n: 0, t0: 0 }, chain: Promise.resolve(), gen: 0, dctx: null,
         drag: false, frozen: null, cap: 0, cx: null, cw: null, ca: null, cb: null, vR: null, vS: null, vT: null, vP: null, vC: null, viz: false };
@@ -6113,11 +6114,11 @@ function wireWaveform(mediaEl, seek, getRange) {
     }
     // ---- audio of the page's own buffer, decoded as it arrives ----
     function adopt(m) {
-        if (S.dead || !m || !m.alive || m.el !== mediaEl || fileDur()) return;
+        if (S.dead || !S.waveActive || !m || !m.alive || m.el !== mediaEl || fileDur()) return;
         if (S.m && S.m !== m && S.m.tap === onBytes) S.m.tap = null;
         initLive();
         S.m = m; S.tapOn = true; S.tapBad = false; S.tapOk = 0; S.tapFail = 0;
-        m.tap = S.usable || waveOn ? onBytes : null;
+        m.tap = S.waveActive ? onBytes : null;
     }
     function onBytes(u8, t0) {
         if (S.dead || !waveOn || S.tapBad || fileDur()) return;
@@ -6281,11 +6282,17 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (next) V.timer = setTimeout(vizTick, Math.max(10, next - (performance.now() - t0)));
     }
     function vizStart() { if (S.viz && S.usable && !S.dead && !V.timer) V.timer = setTimeout(vizTick, 0); }
-    function vizStop() { if (V.timer) clearTimeout(V.timer); V.timer = 0; vizDetach(); }
+    function vizStop() {
+        if (V.timer) clearTimeout(V.timer);
+        V.timer = 0;
+        vizDetach();
+        V.buf = V.s = V.bh = V.tv = V.e = null;
+        V.eBins = 0; V.n = 0; V.sig = null; V.top = 160; V.zero = 0;
+    }
     function tick() {
         if (S.dead) return;
         if (!cv.isConnected) { dispose(); return; }
-        if (!S.usable) return;
+        if (!S.usable || !S.waveActive) return;
         const d = fileDur();
         if (!d && S.m && (!S.m.alive || currentOwnBuffer !== S.m)) { if (S.m.tap === onBytes) S.m.tap = null; S.m = null; S.tapOn = false; }
         if (S.tapOn && S.m) { if (S.tb.n) flushTap(); }          // a short tail still gets drawn
@@ -6343,7 +6350,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     }
     function onMeta() {
         const d = fileDur();
-        if (!d || !waveOn) return;
+        if (!d || !S.waveActive) return;
         const ps = playSession;
         const url = (ps && ps.el === mediaEl && ps.cands && ps.cands[ps.candIdx]) || mediaEl.currentSrc || mediaEl.src;
         if (!url || S.key === url) return;
@@ -6352,14 +6359,20 @@ function wireWaveform(mediaEl, seek, getRange) {
         initFile(d);
         decode(url, d);
     }
-    function reset() {
-        if (S.dead) return;
+    function resetWaveData() {
         if (S.ctl) { S.ctl.abort(); S.ctl = null; }
         if (S.m && S.m.tap === onBytes) S.m.tap = null;
-        S.m = null; S.tapOn = false;
+        S.m = null; S.tapOn = false; S.tapBad = false; S.tapOk = 0; S.tapFail = 0;
         S.mode = 0; S.key = ""; S.n = 0; S.spr = WAVE_SPS;
+        S.L = new Uint8Array(4096); S.F = new Uint8Array(4096);
+        S.hL.fill(0); S.hF.fill(0);
+        S.dctx = null; S.chain = Promise.resolve();
         clearData();
         S.dirty = true;
+    }
+    function reset() {
+        if (S.dead) return;
+        resetWaveData();
         sync();
     }
     // A source change that is not a real new stream (the page's own buffer is the same one) keeps what was drawn.
@@ -6370,22 +6383,31 @@ function wireWaveform(mediaEl, seek, getRange) {
     function sync() {
         if (S.dead) return;
         if (!cv.isConnected) { dispose(); return; }
-        onMeta();
-        S.usable = waveOn;                                       // the user's choice only: never flips by itself
+        const collecting = waveMode === "wave";
         const viz = waveMode === "viz";
-        if (viz !== S.viz) { S.viz = viz; S.idle = null; S.clip = ""; V.sig = null; if (!viz) vizStop(); }
+        if (S.waveActive && !collecting) resetWaveData();
+        S.waveActive = collecting;
+        S.usable = collecting || viz;
+        if (viz !== S.viz) {
+            S.viz = viz; S.idle = null; S.clip = ""; V.sig = null;
+            if (!viz) vizStop();
+        }
+        if (collecting) {
+            onMeta();
+            if (!fileDur() && currentOwnBuffer && currentOwnBuffer.alive && currentOwnBuffer.el === mediaEl) adopt(currentOwnBuffer);
+        }
         row.classList.toggle("wave-on", S.usable);
         paintBtn();
-        if (S.m) S.m.tap = S.usable && !S.tapBad ? onBytes : null;
+        if (S.m) S.m.tap = collecting && !S.tapBad ? onBytes : null;
         if (S.usable) {
             layout(); draw(); progress();
-            if (!S.timer) S.timer = setInterval(tick, 250);
-            vizStart();
+            if (collecting && !S.timer) S.timer = setInterval(tick, 250);
+            if (viz) vizStart();
         } else {
             vizStop();
             g.clearRect(0, 0, cv.width, cv.height); gl.clearRect(0, 0, lit.width, lit.height);
-            if (S.timer) { clearInterval(S.timer); S.timer = 0; }
         }
+        if (!collecting && S.timer) { clearInterval(S.timer); S.timer = 0; }
     }
     function refresh() {
         if (S.dead || S.rf) return;
