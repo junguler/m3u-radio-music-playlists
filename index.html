@@ -3358,6 +3358,7 @@ let currentFilePath = "",
 let currentVolume = 0.25, // Default volume 25% (on the player's own scale, see volToEl)
     audioCtx = null,
     normalizedElements = new WeakSet(),
+    mediaSources = new WeakMap(),
     audioPost = null, // shared: make-up gain after the levelers, then equalizer, then limiter
     audioLimiter = null,
     levelers = new WeakMap(),
@@ -3554,7 +3555,7 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .pp{fill:none;stroke:var(--pop);stroke-width:4;stroke-linecap:round}
 .gl .tx{font-family:inherit;font-weight:800;fill:var(--ink);text-anchor:middle}
 .gl .tb{transform-box:fill-box;transform-origin:center}
-@keyframes boil{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1px,-1px) rotate(.6deg)}50%{transform:translate(-1px,.5px) rotate(-.5deg)}75%{transform:translate(.5px,1px) rotate(.4deg)}}
+
 .gl .boil{transform-origin:100px 100px;animation:boil .5s step-end infinite}
 @keyframes spinl{to{transform:rotate(-360deg)}}
 @keyframes spinr{to{transform:rotate(360deg)}}
@@ -3570,7 +3571,7 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .fly{animation:fly 1.2s step-end infinite}
 @keyframes emit{0%{opacity:1;transform:translateX(0) scale(.8)}25%{opacity:1;transform:translateX(calc(var(--d)*4px)) scale(1)}50%{opacity:.7;transform:translateX(calc(var(--d)*8px)) scale(1.1)}75%{opacity:.3;transform:translateX(calc(var(--d)*12px)) scale(1.2)}}
 .gl .em{transform-box:fill-box;transform-origin:center;animation:emit .8s step-end infinite}
-@keyframes cwig{0%{transform:translate(0,0)}33%{transform:translate(.8px,.5px)}66%{transform:translate(-.6px,.7px)}}
+
 .gl .cab{animation:cwig .6s step-end infinite}
 @keyframes pkA{to{transform:scale(.5)}}
 @keyframes pkB{from{transform:scale(.5)}to{transform:scale(1)}}
@@ -3578,11 +3579,11 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .pkB{animation:pkB 6s steps(7) infinite alternate!important}
 @keyframes dash{to{stroke-dashoffset:-9}}
 .gl .td{fill:none;stroke:var(--n1);stroke-width:1.6;stroke-dasharray:3 6;animation:dash .4s steps(3) infinite!important}
-@keyframes glare{to{transform:translateX(96px)}}
+
 .glare{fill:var(--n1);fill-opacity:.3;animation:glare 3.6s steps(8) infinite!important}
-@keyframes pose{0%{transform:rotate(-5deg) skewY(-3deg) translateY(0) scale(1,1)}20%{transform:rotate(3deg) skewY(2deg) translateY(-5px) scale(1.03,.97)}40%{transform:rotate(-2deg) skewY(4deg) translateY(0) scale(.98,1.02)}60%{transform:rotate(5deg) skewY(-2deg) translateY(-3px) scale(1.02,.98)}80%{transform:rotate(-3deg) skewY(0) translateY(1px) scale(1,1)}}
+
 .gl .bb{transform-origin:100px 130px;animation:pose 1s step-end infinite}
-@keyframes pump{0%{transform:scale(1)}25%{transform:scale(1.15)}50%{transform:scale(.95)}75%{transform:scale(1.1)}}
+
 .gl .pump{animation:pump .8s step-end infinite}
 @keyframes dn{0%{transform:translateX(0)}25%{transform:translateX(7px)}50%{transform:translateX(3px)}75%{transform:translateX(12px)}}
 .gl .dn{stroke:var(--a2);stroke-width:2;fill:none;animation:dn 1.6s step-end infinite}
@@ -3590,7 +3591,7 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .kt{animation:kt 1.6s step-end infinite}
 @keyframes show4{0%{opacity:1}25%{opacity:0}100%{opacity:0}}
 .gl .cdt{opacity:0;animation:show4 2s step-end infinite;animation-delay:calc(var(--i)*.5s)}
-@keyframes wob{0%{transform:translate(0,0) scale(1)}20%{transform:translate(1px,-.5px) scale(1.01)}40%{transform:translate(-.5px,.8px) scale(.99)}60%{transform:translate(.8px,.8px) scale(1)}80%{transform:translate(-1px,-.3px) scale(1.01)}}
+
 .gl .wob{animation:wob .5s step-end infinite}
 @keyframes show8{0%{opacity:1}12.5%{opacity:0}100%{opacity:0}}
 .gl .fr{opacity:0;animation:show8 4.8s step-end infinite;animation-delay:calc(var(--i)*.6s)}
@@ -3608,12 +3609,12 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .arc{animation:arc .9s step-end infinite}
 @keyframes slot{0%{transform:scaleX(1)}50%{transform:scaleX(.82)}}
 .gl .slot{transform-box:fill-box;transform-origin:left center;animation:slot .5s step-end infinite}
-@keyframes marq{from{transform:translateX(-300px)}to{transform:translateX(70px)}}
+
 .gl .marq{animation:marq 16s steps(80) infinite!important}
 @keyframes prog{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
 .gl .prog{transform-box:fill-box;transform-origin:left center;animation:prog 20s steps(16) infinite!important}
 .gl .orb{animation:spinr 3s steps(12) infinite!important}
-@keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(1px,.5px)}50%{transform:translate(-.5px,1px)}75%{transform:translate(.5px,-.5px)}}
+
 .gl .shake{animation:shake .32s step-end infinite}
 .gl .slide{animation-duration:22s;animation-iteration-count:infinite}
 @keyframes slA{0%,42%{transform:translateX(0)}43%{transform:translateX(30px)}44%{transform:translateX(60px)}45%{transform:translateX(95px)}46%{transform:translateX(130px)}47%{transform:translateX(165px)}48%,89%{transform:translateX(195px)}90%{transform:translateX(-195px)}91%{transform:translateX(-160px)}92%{transform:translateX(-125px)}93%{transform:translateX(-90px)}94%{transform:translateX(-55px)}95%{transform:translateX(-25px)}96%,100%{transform:translateX(0)}}
@@ -3627,7 +3628,7 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .shine{fill:var(--n1);fill-opacity:.12}
 @keyframes ck{0%{opacity:1}30%{opacity:0}}
 .gl .ck{fill:none;stroke:var(--n1);stroke-width:2;stroke-linecap:round;opacity:0;animation:ck .6s step-end infinite}
-@keyframes trem{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(1.6px,-1.2px) rotate(.4deg)}40%{transform:translate(-1.6px,1px) rotate(-.5deg)}60%{transform:translate(1px,1.6px) rotate(.3deg)}80%{transform:translate(-1px,-1.4px) rotate(-.3deg)}}
+
 .gl .trem{transform-origin:100px 110px;animation:trem .5s step-end infinite}
 @keyframes vu{0%{transform:rotate(-35deg)}17%{transform:rotate(25deg)}33%{transform:rotate(-10deg)}50%{transform:rotate(38deg)}67%{transform:rotate(5deg)}83%{transform:rotate(30deg)}}
 .gl .vu{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;animation:vu .6s step-end infinite}
@@ -3648,15 +3649,15 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .nd2{stroke:var(--a1)}
 .gl .ndl{stroke:var(--a1)}
 @keyframes boil{0%{transform:translate(0,0) rotate(0)}8%{transform:translate(1.6px,-1px) rotate(.9deg)}19%{transform:translate(-2px,.6px) rotate(-1deg)}24%{transform:translate(.6px,2px) rotate(.5deg)}41%{transform:translate(-1px,-1.6px) rotate(-.7deg)}47%{transform:translate(2.2px,0) rotate(1.1deg)}63%{transform:translate(0,-2px) rotate(-.5deg)}71%{transform:translate(-1.6px,1px) rotate(.8deg)}88%{transform:translate(1px,1.6px) rotate(-.9deg)}}
-@keyframes glt{0%,66%{transform:translate(0,0) skewX(0) scale(1)}68%{transform:translate(5px,-2px) skewX(-3deg) scale(1.02)}70%{transform:translate(-6px,1px) skewX(2deg) scale(.98)}71%{transform:translate(3px,3px) skewX(0) scale(1)}73%,86%{transform:translate(0,0) skewX(0)}87%{transform:translate(-4px,0) skewX(1.5deg)}88%{transform:translate(2px,-3px) skewX(-1deg)}90%,100%{transform:translate(0,0) skewX(0)}}
+
 .glt{transform-origin:100px 100px;animation:glt 2.6s step-end infinite}
-@keyframes pose{0%{transform:rotate(-5deg) skewY(-3deg) translateY(0) scale(1,1)}13%{transform:rotate(4deg) skewY(2deg) translateY(-6px) scale(1.04,.96)}34%{transform:rotate(-2deg) skewY(4deg) translateY(0) scale(.98,1.02)}41%{transform:rotate(6deg) skewY(-3deg) translateY(-3px) scale(1.02,.98)}58%{transform:rotate(-4deg) skewY(0) translateY(1px) scale(1,1)}69%{transform:rotate(2deg) skewY(3deg) translateY(-5px) scale(1.03,.97)}81%{transform:rotate(-6deg) skewY(-2deg) translateY(0) scale(1,1)}}
+
 .gl .bb{animation-duration:1.1s}
-@keyframes pump{0%{transform:scale(1)}17%{transform:scale(1.18)}29%{transform:scale(.94)}61%{transform:scale(1.12)}74%{transform:scale(.97)}}
-@keyframes trem{0%{transform:translate(0,0) rotate(0)}11%{transform:translate(1.8px,-1.4px) rotate(.5deg)}24%{transform:translate(-1.8px,1.2px) rotate(-.6deg)}33%{transform:translate(1.2px,1.8px) rotate(.3deg)}57%{transform:translate(-1.2px,-1.6px) rotate(-.4deg)}68%{transform:translate(2px,.4px) rotate(.6deg)}82%{transform:translate(-2px,-.6px) rotate(-.5deg)}}
-@keyframes shake{0%{transform:translate(0,0)}9%{transform:translate(1.2px,.6px)}22%{transform:translate(-.6px,1.2px)}38%{transform:translate(.8px,-.8px)}55%{transform:translate(-1.2px,-.4px)}73%{transform:translate(.4px,1px)}}
+
+
+
 .gl .shake{animation-duration:.4s}
-@keyframes wob{0%{transform:translate(0,0) scale(1)}12%{transform:translate(1.2px,-.6px) scale(1.012)}31%{transform:translate(-.6px,1px) scale(.99)}49%{transform:translate(1px,1px) scale(1)}78%{transform:translate(-1.2px,-.4px) scale(1.012)}}
+
 @keyframes cwig{0%{transform:translate(0,0)}22%{transform:translate(1px,.6px)}47%{transform:translate(-.8px,.9px)}81%{transform:translate(.6px,-.6px)}}
 @keyframes spin8i{0.00%{transform:rotate(0deg)}12.35%{transform:rotate(-45deg)}19.75%{transform:rotate(-90deg)}39.51%{transform:rotate(-135deg)}49.38%{transform:rotate(-180deg)}64.20%{transform:rotate(-225deg)}70.37%{transform:rotate(-270deg)}87.65%{transform:rotate(-315deg)}}
 @keyframes spin8ri{0.00%{transform:rotate(0deg)}10.26%{transform:rotate(45deg)}25.64%{transform:rotate(90deg)}32.05%{transform:rotate(135deg)}50.00%{transform:rotate(180deg)}62.82%{transform:rotate(225deg)}71.79%{transform:rotate(270deg)}88.46%{transform:rotate(315deg)}}
@@ -3667,14 +3668,14 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .s10{animation:spin10i 1s step-end infinite!important}
 .gl .s12{animation:spin12i 1.2s step-end infinite!important}
 .gl .hop{animation:hop .9s step-end infinite}
-@keyframes hop{0%{transform:translateY(0)}14%{transform:translateY(-5px)}29%{transform:translateY(0)}47%{transform:translateY(-3px)}61%{transform:translateY(1px)}78%{transform:translateY(-6px)}}
+
 @keyframes dashc{to{stroke-dashoffset:-10}}
 .gl .chase{fill:none;stroke:var(--a1);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 9;animation:dashc .5s steps(5) infinite!important}
 @keyframes ins{0%,30%{transform:translateY(0)}33%{transform:translateY(10px)}36%{transform:translateY(22px)}39%{transform:translateY(34px)}42%,70%{transform:translateY(42px)}73%{transform:translateY(34px)}76%{transform:translateY(22px)}79%{transform:translateY(10px)}82%,100%{transform:translateY(0)}}
 .gl .ins{animation:ins 3.2s step-end infinite}
 @keyframes jb{0%,10%{transform:translate(0,0)}14%{transform:translate(7px,7px)}18%{transform:translate(15px,15px)}22%{transform:translate(23px,23px)}26%,60%{transform:translate(30px,30px)}64%{transform:translate(23px,23px)}68%{transform:translate(15px,15px)}72%{transform:translate(7px,7px)}76%,100%{transform:translate(0,0)}}
 .gl .jb{animation:jb 5s step-end infinite}
-@keyframes hornv{0%{transform:rotate(0)}17%{transform:rotate(1.4deg)}33%{transform:rotate(-1.2deg)}58%{transform:rotate(.8deg)}79%{transform:rotate(-1.6deg)}}
+
 .gl .hornv{transform-origin:110px 120px;animation:hornv .4s step-end infinite}
 @keyframes flk2{0%{opacity:.4}13%{opacity:.1}27%{opacity:.5}41%{opacity:.2}66%{opacity:.45}83%{opacity:.08}}
 .gl .flk2{animation:flk2 .9s step-end infinite}
@@ -3686,7 +3687,7 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .pir{animation:pir 1.1s step-end infinite}
 @keyframes drift{to{transform:translateY(-64px)}}
 .gl .drift{animation:drift 1s steps(8) infinite!important}
-@keyframes wag{0%{transform:rotate(0)}15%{transform:rotate(5deg)}33%{transform:rotate(-4deg)}52%{transform:rotate(7deg)}70%{transform:rotate(-6deg)}88%{transform:rotate(2deg)}}
+
 .gl .wag{animation:wag .7s step-end infinite}
 @keyframes swp{0%{transform:translateX(0)}8%{transform:translateX(18px)}17%{transform:translateX(34px)}24%{transform:translateX(27px)}39%{transform:translateX(52px)}51%{transform:translateX(74px)}60%{transform:translateX(64px)}74%{transform:translateX(90px)}86%{transform:translateX(40px)}93%{transform:translateX(10px)}}
 .gl .swp{fill:none;stroke:var(--a1);stroke-width:3;stroke-linecap:round;animation:swp 4.2s step-end infinite}
@@ -3739,32 +3740,157 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 const PlayerGlyphs = (() => {
     const NS = "http://www.w3.org/2000/svg", N = PLAYER_GLYPHS.length;
     const FPS = 12.5, SIZE = 240, VER = 2, DB_NAME = "player-glyph-gif", POS_KEY = "glyphPos", GAP_MS = 1200;
+    const MEM_MAX_BYTES = 8 * 1048576;
+    const motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const tick = () => new Promise((r) => requestAnimationFrame(() => r()));
     const idle = () => new Promise((r) => ("requestIdleCallback" in window) ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 20));
-    const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = () => !!(motionQuery && motionQuery.matches);
     const api = { onEvent: null }; // optional listener (debug page): (type, data)
     const note = (type, data) => { if (api.onEvent) { try { api.onEvent(type, data || {}); } catch (e) { swallow(e); } } };
     let pos = parseInt(store.getItem(POS_KEY), 10);
     if (!(pos >= 0 && pos < N)) pos = -1; // index of the glyph shown last
-    const ready = new Set(), failed = new Map(), views = new Set(), viewOf = new WeakMap(), mem = new Map();
+    const ready = new Set(), failed = new Map(), badCache = new Set(), views = new Set(), viewOf = new WeakMap(), mem = new Map();
+    let memBytes = 0, active = false, retryTimer = 0, running = false;
+    const STOP_BUILD = { stopped: true };
+    const canWork = () => active && !document.hidden && !reduced();
+    const checkWork = () => { if (!canWork()) throw STOP_BUILD; };
     const keyOf = (i) => [PLAYER_GLYPHS[i].n, SIZE, PLAYER_GLYPHS[i].loop, VER].join("|");
 
-    // ---- cache (IndexedDB; RAM only if the browser refuses storage)
+    // ---- cache (IndexedDB; bounded RAM fallback when storage is unavailable)
     let dbP = null;
-    const glyphDb = () => dbP || (dbP = new Promise((res) => {
-        try { const r = indexedDB.open(DB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore("g"); r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbP = null; }; res(d); }; r.onerror = r.onblocked = () => res(null); } catch (e) { res(null); }
-    }));
-    const cacheGet = (k) => mem.has(k) ? Promise.resolve(mem.get(k)) : glyphDb().then((d) => !d ? null : new Promise((res) => {
-        try { const q = d.transaction("g").objectStore("g").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); }
-    }));
+    const glyphDb = () => {
+        if (dbP) return dbP;
+        const p = new Promise((res) => {
+            let settled = false;
+            const finish = (db) => {
+                if (settled) { if (db) db.close(); return; }
+                settled = true;
+                res(db);
+            };
+            try {
+                const r = indexedDB.open(DB_NAME, 1);
+                r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("g")) r.result.createObjectStore("g"); };
+                r.onsuccess = () => {
+                    const d = r.result;
+                    if (settled) { d.close(); return; }
+                    d.onversionchange = () => { d.close(); if (dbP === p) dbP = null; };
+                    finish(d);
+                };
+                r.onerror = () => { if (dbP === p) dbP = null; finish(null); };
+                r.onblocked = () => { if (dbP === p) dbP = null; finish(null); };
+            } catch (e) { finish(null); }
+        });
+        dbP = p;
+        return p;
+    };
+    const asBytes = (v) => v instanceof Uint8Array ? v : v instanceof ArrayBuffer ? new Uint8Array(v) : ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : null;
+    function validGifData(value) {
+        const b = asBytes(value);
+        if (!b || b.length < 14) return false;
+        const sig = String.fromCharCode(b[0], b[1], b[2], b[3], b[4], b[5]);
+        if (sig !== "GIF89a" && sig !== "GIF87a") return false;
+        const u16 = (i) => b[i] | b[i + 1] << 8;
+        const w = u16(6), h = u16(8), packed = b[10];
+        if (w !== SIZE || h !== SIZE || !(packed & 0x80)) return false;
+        let p = 13 + (3 << ((packed & 7) + 1));
+        if (p > b.length) return false;
+        let frames = 0, trailer = false;
+        while (p < b.length) {
+            const marker = b[p++];
+            if (marker === 0x3B) { trailer = p === b.length; break; }
+            if (marker === 0x21) {
+                if (p >= b.length) return false;
+                const label = b[p++];
+                let total = 0, ended = false;
+                while (p < b.length) {
+                    const n = b[p++];
+                    if (!n) { ended = true; break; }
+                    if (p + n > b.length) return false;
+                    p += n; total += n;
+                }
+                if (!ended || (label === 0xF9 && total !== 4) || (label === 0xFF && total < 11)) return false;
+                continue;
+            }
+            if (marker !== 0x2C || p + 9 > b.length) return false;
+            const x = u16(p), y = u16(p + 2), fw = u16(p + 4), fh = u16(p + 6), flags = b[p + 8];
+            p += 9;
+            if (!fw || !fh || x + fw > w || y + fh > h) return false;
+            if (flags & 0x80) { const n = 3 << ((flags & 7) + 1); if (p + n > b.length) return false; p += n; }
+            if (p >= b.length || b[p] < 2 || b[p] > 8) return false;
+            p++;
+            let total = 0, ended = false;
+            while (p < b.length) {
+                const n = b[p++];
+                if (!n) { ended = true; break; }
+                if (p + n > b.length) return false;
+                p += n; total += n;
+            }
+            if (!ended || !total) return false;
+            frames++;
+        }
+        return trailer && frames > 0;
+    }
+    function memDelete(k) {
+        const old = mem.get(k);
+        if (old) memBytes -= old.byteLength;
+        mem.delete(k);
+    }
+    function memSet(k, value) {
+        const bytes = asBytes(value);
+        if (!bytes || bytes.byteLength > MEM_MAX_BYTES) { memDelete(k); return false; }
+        memDelete(k);
+        mem.set(k, bytes);
+        memBytes += bytes.byteLength;
+        while (memBytes > MEM_MAX_BYTES && mem.size) memDelete(mem.keys().next().value);
+        return mem.has(k);
+    }
+    const cacheGet = (k) => {
+        if (mem.has(k)) {
+            const v = mem.get(k);
+            mem.delete(k); mem.set(k, v);
+            return Promise.resolve(v);
+        }
+        return glyphDb().then((d) => !d ? null : new Promise((res) => {
+            try {
+                const q = d.transaction("g").objectStore("g").get(k);
+                q.onsuccess = () => res(asBytes(q.result));
+                q.onerror = () => res(mem.get(k) || null);
+            } catch (e) { res(mem.get(k) || null); }
+        }));
+    };
     const cachePut = (k, v) => glyphDb().then((d) => !d ? false : new Promise((res) => {
-        try { const tx = d.transaction("g", "readwrite"); tx.objectStore("g").put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); }
+        try {
+            const tx = d.transaction("g", "readwrite");
+            tx.objectStore("g").put(v, k);
+            tx.oncomplete = () => res(true);
+            tx.onerror = tx.onabort = () => res(false);
+        } catch (e) { res(false); }
     }));
+    const cacheDelete = (k) => {
+        memDelete(k);
+        return glyphDb().then((d) => !d ? false : new Promise((res) => {
+            try {
+                const tx = d.transaction("g", "readwrite");
+                tx.objectStore("g").delete(k);
+                tx.oncomplete = () => res(true);
+                tx.onerror = tx.onabort = () => res(false);
+            } catch (e) { res(false); }
+        }));
+    };
     const readyP = glyphDb().then((d) => !d ? 0 : new Promise((res) => {
         try {
             const q = d.transaction("g").objectStore("g").getAllKeys();
-            q.onsuccess = () => { const have = new Set(q.result); PLAYER_GLYPHS.forEach((_g, i) => { if (have.has(keyOf(i))) ready.add(i); }); res(ready.size); };
+            q.onsuccess = () => {
+                const keys = q.result || [], have = new Set(keys), valid = new Set(PLAYER_GLYPHS.map((_g, i) => keyOf(i)));
+                PLAYER_GLYPHS.forEach((_g, i) => { if (have.has(keyOf(i))) ready.add(i); });
+                const stale = keys.filter((k) => !valid.has(k));
+                if (stale.length) {
+                    try { const tx = d.transaction("g", "readwrite"), st = tx.objectStore("g"); stale.forEach((k) => st.delete(k)); }
+                    catch (e) { swallow(e); }
+                }
+                res(ready.size);
+            };
             q.onerror = () => res(0);
         } catch (e) { res(0); }
     })).then((n) => { note("cache-scan", { cached: n, total: N, idxs: [...ready] }); });
@@ -3825,6 +3951,7 @@ const PlayerGlyphs = (() => {
     async function quantize(frames) {
         const hist = new Map();
         for (const f of frames) {
+            checkWork();
             const b = new Uint8Array(f.buffer);
             for (let i = 0; i < b.length; i += 4) {
                 const r = b[i], g = b[i + 1], bl = b[i + 2], k = (r >> 3) << 10 | (g >> 3) << 5 | (bl >> 3);
@@ -3833,6 +3960,7 @@ const PlayerGlyphs = (() => {
                 h[0]++; h[1] += r; h[2] += g; h[3] += bl;
             }
             await idle();
+            checkWork();
         }
         const items = [...hist].map(([k, h]) => ({ k, n: h[0], r: h[1] / h[0], g: h[2] / h[0], b: h[3] / h[0] }));
         const mk = (it) => {
@@ -3866,16 +3994,41 @@ const PlayerGlyphs = (() => {
         }
         const px = [];
         for (const f of frames) {
+            checkWork();
             const b = new Uint8Array(f.buffer), o = new Uint8Array(f.length);
             for (let i = 0, j = 0; i < b.length; i += 4, j++) o[j] = map[(b[i] >> 3) << 10 | (b[i + 1] >> 3) << 5 | (b[i + 2] >> 3)];
             px.push(o);
             await idle();
+            checkWork();
         }
         while (pal.length < 256) pal.push([0, 0, 0]);
         return { pal, px };
     }
+    function byteWriter(initial = 65536) {
+        let data = new Uint8Array(Math.max(1024, initial)), length = 0;
+        const reserve = (n) => {
+            if (length + n <= data.length) return;
+            let size = data.length;
+            while (size < length + n) size *= 2;
+            const next = new Uint8Array(size);
+            next.set(data.subarray(0, length));
+            data = next;
+        };
+        return {
+            push(...values) { reserve(values.length); for (const value of values) data[length++] = value & 255; },
+            write16(value) { reserve(2); data[length++] = value & 255; data[length++] = value >> 8 & 255; },
+            writeBytes(bytes, start = 0, end = bytes.length) {
+                const count = end - start;
+                if (count <= 0) return;
+                reserve(count);
+                data.set(bytes.subarray(start, end), length);
+                length += count;
+            },
+            finish() { return data.slice(0, length); },
+        };
+    }
     function lzw(px, min) {
-        const clear = 1 << min, eoi = clear + 1, out = [];
+        const clear = 1 << min, eoi = clear + 1, out = byteWriter(Math.max(1024, px.length));
         let cs = min + 1, next = eoi + 1, dict = new Map(), cur = 0, nb = 0;
         const emit = (c) => { cur |= c << nb; nb += cs; while (nb >= 8) { out.push(cur & 255); cur >>>= 8; nb -= 8; } };
         emit(clear);
@@ -3890,18 +4043,19 @@ const PlayerGlyphs = (() => {
         }
         emit(pre); emit(eoi);
         if (nb > 0) out.push(cur & 255);
-        return out;
+        return out.finish();
     }
     async function encodeGif(pal, frames, delaysCs) {
-        const w = SIZE, h = SIZE, o = [], w16 = (v) => o.push(v & 255, v >> 8 & 255);
+        const w = SIZE, h = SIZE, o = byteWriter(65536);
         for (const ch of "GIF89a") o.push(ch.charCodeAt(0));
-        w16(w); w16(h); o.push(0xF7, 0, 0);
+        o.write16(w); o.write16(h); o.push(0xF7, 0, 0);
         for (const c of pal) o.push(c[0], c[1], c[2]);
         o.push(0x21, 0xFF, 0x0B);
         for (const ch of "NETSCAPE2.0") o.push(ch.charCodeAt(0));
         o.push(3, 1, 0, 0, 0);
         let prev = null;
         for (let fi = 0; fi < frames.length; fi++) {
+            checkWork();
             const f = frames[fi];
             let x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1;
             if (prev) {
@@ -3911,23 +4065,30 @@ const PlayerGlyphs = (() => {
             }
             const fw = x1 - x0 + 1, fh = y1 - y0 + 1, px = new Uint8Array(fw * fh);
             for (let y = 0; y < fh; y++) px.set(f.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + fw), y * fw);
-            o.push(0x21, 0xF9, 4, 4); w16(Math.max(2, delaysCs[fi])); o.push(0, 0);
-            o.push(0x2C); w16(x0); w16(y0); w16(fw); w16(fh); o.push(0, 8);
+            o.push(0x21, 0xF9, 4, 4); o.write16(Math.max(2, delaysCs[fi])); o.push(0, 0);
+            o.push(0x2C); o.write16(x0); o.write16(y0); o.write16(fw); o.write16(fh); o.push(0, 8);
             const d = lzw(px, 8);
-            for (let i = 0; i < d.length; i += 255) { const c = d.slice(i, i + 255); o.push(c.length, ...c); }
+            for (let i = 0; i < d.length; i += 255) {
+                const end = Math.min(i + 255, d.length);
+                o.push(end - i); o.writeBytes(d, i, end);
+            }
             o.push(0);
             prev = f;
-            if (fi % 6 === 5) await idle();
+            frames[fi] = null;
+            if (fi % 6 === 5) { await idle(); checkWork(); }
         }
         o.push(0x3B);
-        return new Uint8Array(o);
+        return o.finish();
     }
 
     // ---- 4. build one glyph (lazy: one frame per idle slot). Timings come from an off-screen live copy, which is dropped at once.
     const liveViews = () => { for (const v of views) if (!v.el.isConnected) { settle(v); views.delete(v); } return views; };
     async function build(idx) {
+        if (!canWork()) return;
         const g = PLAYER_GLYPHS[idx], key = keyOf(idx);
-        if (await cacheGet(key)) { markReady(idx, "found"); return; }
+        const cached = badCache.has(key) ? null : await cacheGet(key);
+        checkWork();
+        if (cached) { markReady(idx, "found"); return; }
         const t0 = performance.now(), count = Math.round(g.loop * FPS);
         ensureCss();
         const host = document.createElement("div");
@@ -3944,7 +4105,7 @@ const PlayerGlyphs = (() => {
         const raw = [], counts = [];
         let last = null, tCap = 0;
         for (let k = 0; k < count; k++) {
-            if (!liveViews().size) { note("build-abort", { idx, name: g.n, at: k }); return; }
+            if (!canWork() || !liveViews().size) { note("build-abort", { idx, name: g.n, at: k }); return; }
             const a = performance.now();
             const f = await renderFrame(frameSvg(svg, k / FPS), ctx);
             tCap += performance.now() - a;
@@ -3953,15 +4114,31 @@ const PlayerGlyphs = (() => {
             if (k % 6 === 5 || k === count - 1) note("capture", { idx, name: g.n, done: k + 1, of: count });
             await idle();
         }
+        checkWork();
         const t1 = performance.now();
         const { pal, px } = await quantize(raw);
+        raw.length = 0;
+        last = null;
+        checkWork();
         const t2 = performance.now();
         let acc = 0, prevCs = 0;
         const delays = counts.map((n) => { acc += n; const cs = Math.round(acc * 100 / FPS), d = cs - prevCs; prevCs = cs; return d; });
+        const unique = px.length;
         const bytes = await encodeGif(pal, px, delays);
+        px.length = 0;
+        pal.length = 0;
+        checkWork();
         const t3 = performance.now();
-        if (!(await cachePut(key, bytes))) mem.set(key, bytes);
-        const info = { idx, name: g.n, frames: count, unique: raw.length, kb: bytes.length / 1024, wallMs: t3 - t0, captureMs: tCap, paletteMs: t2 - t1, encodeMs: t3 - t2 };
+        const persisted = await cachePut(key, bytes);
+        const inMemory = persisted || memSet(key, bytes);
+        if (!inMemory) {
+            badCache.add(key);
+            failed.set(idx, { n: 3, t: Date.now() });
+            note("cache-unavailable", { idx, name: g.n, kb: bytes.length / 1024 });
+            return;
+        }
+        badCache.delete(key);
+        const info = { idx, name: g.n, frames: count, unique, kb: bytes.length / 1024, wallMs: t3 - t0, captureMs: tCap, paletteMs: t2 - t1, encodeMs: t3 - t2 };
         markReady(idx, "built", info);
     }
     function markReady(idx, how, info) {
@@ -3970,10 +4147,9 @@ const PlayerGlyphs = (() => {
         for (const v of liveViews()) if (v.idx === idx && v.svg && v.gifFor !== v.tok) putGif(v, v.tok);
     }
 
-    // ---- 5. lazy queue: the glyph on screen first, then the ones that follow it in the track; one at a time, never while hidden
-    let running = false;
+    // ---- 5. lazy queue: the glyph on screen first, then the ones that follow it in the track; one at a time, only while the player is active
     function nextJob() {
-        if (reduced()) return -1;
+        if (!canWork()) return -1;
         let best = -1, bd = N + 1;
         for (let i = 0; i < N; i++) {
             const f = failed.get(i); // a failed build is retried after 30 s, three times at most
@@ -3984,21 +4160,50 @@ const PlayerGlyphs = (() => {
         return best;
     }
     async function pump() {
-        if (running) return;
+        if (running || !canWork()) return;
         running = true;
         try {
             await readyP;
-            while (liveViews().size && !document.hidden) {
+            while (canWork() && liveViews().size) {
                 const i = nextJob();
                 if (i < 0) break;
-                try { await build(i); } catch (e) { failed.set(i, { n: (failed.get(i) || { n: 0 }).n + 1, t: Date.now() }); note("build-error", { idx: i, name: PLAYER_GLYPHS[i].n, message: String(e && e.message || e) }); swallow(e); }
-                await sleep(GAP_MS);
+                try { await build(i); }
+                catch (e) {
+                    if (e !== STOP_BUILD) {
+                        failed.set(i, { n: (failed.get(i) || { n: 0 }).n + 1, t: Date.now() });
+                        note("build-error", { idx: i, name: PLAYER_GLYPHS[i].n, message: String(e && e.message || e) });
+                        swallow(e);
+                    }
+                }
+                if (canWork()) await sleep(GAP_MS);
             }
-        } finally { running = false; }
+        } finally {
+            running = false;
+            if (canWork() && liveViews().size && nextJob() >= 0) scheduleRetry();
+        }
     }
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) pump(); });
-    // Safety net: whatever stopped the queue (player closed and reopened, tab hidden, a failed glyph), any glyph still without a GIF is picked up again here.
-    setInterval(() => { if (!document.hidden && !running && liveViews().size && nextJob() >= 0) pump(); }, 15000);
+    function scheduleRetry() {
+        if (retryTimer || !canWork()) return;
+        retryTimer = setTimeout(() => {
+            retryTimer = 0;
+            if (canWork() && !running && liveViews().size && nextJob() >= 0) pump();
+            scheduleRetry();
+        }, 15000);
+    }
+    function setActive(on) {
+        active = !!on;
+        if (!active) {
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = 0;
+            for (const v of views) { v.tok++; v.gifFor = -1; }
+            return;
+        }
+        if (canWork()) { pump(); scheduleRetry(); }
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) { if (retryTimer) clearTimeout(retryTimer); retryTimer = 0; }
+        else if (canWork()) { pump(); scheduleRetry(); }
+    });
 
     // ---- 6. showing a glyph on an .audio-icon tile
     let cssOn = false;
@@ -4041,36 +4246,66 @@ const PlayerGlyphs = (() => {
         if (!a || a.playState !== "running") return Promise.resolve();
         return new Promise((res) => {
             (function poll() {
-                if (v.tok !== tok || !v.el.isConnected) return res();
+                if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) return res();
                 const ph = a.currentTime % P;
                 if (P - ph <= 20 || ph < 6) res(); else requestAnimationFrame(poll);
             })();
         });
     }
     async function putGif(v, tok) {
-        const idx = v.idx, name = PLAYER_GLYPHS[idx].n, hadSvg = !!v.svg;
-        v.gifFor = tok;
-        const bytes = await cacheGet(keyOf(idx));
+        const idx = v.idx, name = PLAYER_GLYPHS[idx].n;
+        if (!canWork() || reduced()) return;
+        v.gifFor = tok; // in-flight marker; reset on every failure below
+        const key = keyOf(idx), bytes = badCache.has(key) ? null : await cacheGet(key);
         if (v.tok !== tok) return;
-        if (!bytes) { ready.delete(idx); if (!v.svg) mountSvg(v, tok); pump(); return; } // cache entry vanished: it goes back on the queue
+        if (!bytes) { v.gifFor = -1; ready.delete(idx); if (!v.svg) mountSvg(v, tok); pump(); return; }
         const url = URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
         const img = new Image();
-        img.className = "gl"; img.alt = ""; img.draggable = false; img._url = url; img.src = url;
-        try { await img.decode(); } catch (e) { swallow(e); }
-        if (v.tok !== tok || !v.el.isConnected) { URL.revokeObjectURL(url); return; }
-        const w0 = performance.now();
+        img.className = "gl"; img.alt = ""; img.draggable = false; img._url = url;
+        img.src = url;
+        try {
+            if (!validGifData(bytes)) throw new Error("GIF structure is incomplete or invalid");
+            await img.decode();
+            if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) throw new Error("GIF decoded without image dimensions");
+        } catch (e) {
+            swallow(e);
+            URL.revokeObjectURL(url);
+            img.removeAttribute("src");
+            badCache.add(key);
+            const removed = await cacheDelete(key);
+            if (!removed) note("cache-corrupt-retained", { idx, name });
+            const tries = (failed.get(idx) || { n: 0 }).n + 1;
+            failed.set(idx, { n: tries, t: 0 }); // retry immediately, but never loop forever if this browser cannot decode the generated GIF
+            if (v.tok === tok) {
+                v.gifFor = -1;
+                ready.delete(idx);
+                if (v.el.isConnected && !v.svg) mountSvg(v, tok);
+                if (canWork() && tries < 3) pump();
+            }
+            return;
+        }
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); return; }
+        const hadSvg = !!v.svg, w0 = performance.now();
         if (hadSvg) await atLoopEnd(v, tok);
-        if (v.tok !== tok) { URL.revokeObjectURL(url); return; }
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); return; }
         placeAfterLast(v, img);
+        await tick();
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) {
+            img.remove();
+            const at = v.els.indexOf(img);
+            if (at >= 0) v.els.splice(at, 1);
+            URL.revokeObjectURL(url);
+            return;
+        }
         v.svg = null; v.anim = null;
-        await tick(); await tick();
-        if (v.tok !== tok) return; // a newer glyph already replaced it
         settle(v, img);
-        note("show-gif", { idx, name, kb: bytes.length / 1024, swapped: hadSvg, waitedMs: hadSvg ? performance.now() - w0 : 0 });
+        failed.delete(idx);
+        note("show-gif", { idx, name, kb: bytes.byteLength / 1024, swapped: hadSvg, waitedMs: hadSvg ? performance.now() - w0 : 0 });
     }
     // Moves the track one step and shows that glyph on the tile (creating the view on first use).
     api.show = (iconEl) => {
         if (!iconEl) return;
+        setActive(true);
         let v = viewOf.get(iconEl);
         if (!v) { v = { el: iconEl, idx: -1, tok: 0, els: [], svg: null, anim: null, gifFor: -1 }; viewOf.set(iconEl, v); views.add(v); }
         pos = (pos + 1) % N;
@@ -4087,7 +4322,38 @@ const PlayerGlyphs = (() => {
         };
         if (scanned) decide(); else readyP.then(decide);
     };
-    api.stats = () => ({ total: N, cached: ready.size, failed: failed.size, pos, views: views.size, queue: running, missing: PLAYER_GLYPHS.map((_g, i) => i).filter((i) => !ready.has(i)) });
+    api.setActive = setActive;
+    api.releaseWithin = (scope) => {
+        for (const v of [...views]) {
+            if (!scope || scope.contains(v.el)) {
+                v.tok++;
+                settle(v);
+                views.delete(v);
+                viewOf.delete(v.el);
+                v.svg = null; v.anim = null; v.gifFor = -1;
+            }
+        }
+        if (!views.size) setActive(false);
+    };
+    api.stats = () => ({ total: N, cached: ready.size, failed: failed.size, pos, views: views.size, queue: running, active, missing: PLAYER_GLYPHS.map((_g, i) => i).filter((i) => !ready.has(i)) });
+    const onMotionChange = () => {
+        const calm = reduced();
+        for (const v of views) {
+            if (!v.el.isConnected) continue;
+            const tok = ++v.tok;
+            v.gifFor = -1;
+            mountSvg(v, tok);
+            if (!calm && active && ready.has(v.idx)) putGif(v, tok);
+        }
+        if (calm) {
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = 0;
+        } else if (canWork()) { pump(); scheduleRetry(); }
+    };
+    if (motionQuery) {
+        if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
+        else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
+    }
     return api;
 })();
 
@@ -4114,6 +4380,17 @@ function stopAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
     if (entry && entry.timer) { clearTimeout(entry.timer); entry.timer = null; }
 }
+function disposeAutoSwap(audioEl) {
+    const entry = autoSwapRegistry.get(audioEl);
+    if (!entry) return;
+    stopAutoSwap(audioEl);
+    (entry.offs || []).forEach((off) => off());
+    if (entry.iconEl && entry.iconClick) entry.iconEl.removeEventListener("click", entry.iconClick);
+    autoSwapRegistry.delete(audioEl);
+}
+function disposeAutoSwaps(scope) {
+    for (const audioEl of [...autoSwapRegistry.keys()]) if (!scope || scope.contains(audioEl)) disposeAutoSwap(audioEl);
+}
 // Next glyph on the track now (tap or station change); the minute restarts from here.
 function stepPlayerGlyph(audioEl, iconEl) {
     PlayerGlyphs.show(iconEl);
@@ -4126,32 +4403,35 @@ function wirePlayerIconTap(scope) {
     if (!iconEl || !audioEl) return;
     PlayerGlyphs.show(iconEl);
     iconEl.style.cursor = "pointer";
-    iconEl.addEventListener("click", () => {
-        if (audioEl.paused) return;
-        stepPlayerGlyph(audioEl, iconEl);
-    });
-    if (!autoSwapRegistry.has(audioEl)) {
-        autoSwapRegistry.set(audioEl, { iconEl, timer: null });
+    let entry = autoSwapRegistry.get(audioEl);
+    if (!entry) {
+        entry = { iconEl, timer: null, offs: [], iconClick: null };
+        autoSwapRegistry.set(audioEl, entry);
         ensureAutoSwapVisibilityListener();
-        audioEl.addEventListener("playing", () => {
+        const on = (ev, fn) => { audioEl.addEventListener(ev, fn); entry.offs.push(() => audioEl.removeEventListener(ev, fn)); };
+        on("playing", () => {
             if (!audioEl._glyphPending) return;
             audioEl._glyphPending = false;
-            const entry = autoSwapRegistry.get(audioEl);
-            if (entry) stepPlayerGlyph(audioEl, entry.iconEl);
+            const current = autoSwapRegistry.get(audioEl);
+            if (current) stepPlayerGlyph(audioEl, current.iconEl);
         });
-        audioEl.addEventListener("play", () => startAutoSwap(audioEl));
-        audioEl.addEventListener("pause", () => stopAutoSwap(audioEl));
-        audioEl.addEventListener("ended", () => stopAutoSwap(audioEl));
-        audioEl.addEventListener("emptied", () => {
-            // `emptied` fires on every track-change load(); drop the entry only once the element has left the DOM, or the next "play" races it.
-            stopAutoSwap(audioEl);
-            if (!audioEl.isConnected) autoSwapRegistry.delete(audioEl);
-        });
-    } else {
-        // Same audio element across a track change: reuse the registry entry, refresh its icon reference.
-        autoSwapRegistry.get(audioEl).iconEl = iconEl;
+        on("play", () => startAutoSwap(audioEl));
+        on("pause", () => stopAutoSwap(audioEl));
+        on("ended", () => stopAutoSwap(audioEl));
+        on("emptied", () => { stopAutoSwap(audioEl); if (!audioEl.isConnected) disposeAutoSwap(audioEl); });
+    } else if (entry.iconEl !== iconEl) {
+        if (entry.iconEl && entry.iconClick) entry.iconEl.removeEventListener("click", entry.iconClick);
+        entry.iconEl = iconEl;
     }
+    if (entry.iconClick) iconEl.removeEventListener("click", entry.iconClick);
+    entry.iconClick = () => { if (!audioEl.paused) stepPlayerGlyph(audioEl, iconEl); };
+    iconEl.addEventListener("click", entry.iconClick);
     if (!audioEl.paused) startAutoSwap(audioEl);
+}
+function disposePlayerResources(scope) {
+    disposeWaveforms(scope);
+    disposeAutoSwaps(scope);
+    PlayerGlyphs.releaseWithin(scope);
 }
 function loadSettings() {
     const e = store.getItem("theme");
@@ -5423,10 +5703,19 @@ function resetLeveler(lv) {
     lv.gain.gain.setTargetAtTime(getLevelMode() === "off" ? 1 : Math.pow(10, lv.gainDb / 20), t, 0.02);
 }
 function stopLeveler(lv) {
+    if (!lv || lv.dead) return;
+    lv.dead = true;
     if (lv.timer) { clearInterval(lv.timer); lv.timer = null; }
     activeLevelers.delete(lv);
-    if (lv.el && lv.listeners) lv.listeners.forEach(([ev, fn]) => lv.el.removeEventListener(ev, fn));
-    try { lv.source.disconnect(); } catch (e) { swallow(e); }
+    if (lv.el && lv.listeners) {
+        lv.listeners.forEach(([ev, fn]) => lv.el.removeEventListener(ev, fn));
+        lv.listeners.length = 0;
+        if (levelers.get(lv.el) === lv) levelers.delete(lv.el);
+    }
+    // Disconnect the whole output chain, not only the media source. The final gain nodes otherwise stay attached to the shared audio graph.
+    for (const node of [lv.source, lv.comp, lv.gain, lv.fade, lv.xf, ...(lv.an || [])]) {
+        try { if (node) node.disconnect(); } catch (e) { swallow(e); }
+    }
 }
 function buildLeveler(ctx, source, el) {
     const comp = ctx.createDynamicsCompressor();
@@ -5464,6 +5753,7 @@ function buildLeveler(ctx, source, el) {
     activeLevelers.add(lv);
     applyLevelMode(lv);
     lv.listeners = [
+        ["play", () => { if (ctx.state === "suspended") ctx.resume().catch((err) => swallow(err)); }],
         ["loadstart", () => resetLeveler(lv)],
         ["emptied", () => resetLeveler(lv)],
         ["waiting", () => muteLeveler(lv)],
@@ -5472,7 +5762,7 @@ function buildLeveler(ctx, source, el) {
     ];
     lv.listeners.forEach(([ev, fn]) => el.addEventListener(ev, fn));
     lv.timer = setInterval(() => {
-        if (!el.isConnected) { stopLeveler(lv); return; }
+        if (!el.isConnected) { releaseMediaElement(el); return; }
         // Safety net: never leave a playing stream silent if the fade failed to come back up.
         if (!lv.fadeOn && !lv.pausing && !el.paused && !el.seeking && el.readyState >= 3 && performance.now() - lv.fadeSince > 800) fadeTo(lv, 1, FADE_IN_S);
         const v = el.muted ? 0 : el.volume;
@@ -5529,10 +5819,11 @@ function setupAudioNormalization(mediaElement) {
     try {
         mediaElement.crossOrigin = "anonymous";
         ensureAudioGraph();
-        // Browser policy requires user interaction to resume audio context
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        // Try during setup, then retry from the media play event if autoplay policy kept it suspended.
+        if (audioCtx.state === "suspended") audioCtx.resume().catch((err) => swallow(err));
         const source = audioCtx.createMediaElementSource(mediaElement);
         normalizedElements.add(mediaElement);
+        mediaSources.set(mediaElement, source);
         // From here the element is heard only through the graph, so a failure below must not leave it unplugged.
         try {
             const lvNew = buildLeveler(audioCtx, source, mediaElement);
@@ -6011,11 +6302,16 @@ function rollWave() {
     waveOn = waveMode === "wave";
 }
 try { const v = store.getItem(WAVE_KEY); waveChoice = v === "1" ? "wave" : v === "2" ? "viz" : v === "3" ? "random" : "bar"; } catch (e) { swallow(e); }
-if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode === "wave"; }
+if (waveChoice !== "random") { waveMode = waveChoice; waveOn = waveMode === "wave"; }
 const waveInstances = new Set();
+function disposeWaveforms(scope) {
+    for (const wave of [...waveInstances]) if (!scope || scope.contains(wave.mediaEl)) wave.dispose();
+}
 function setWaveMode(m) {
     waveChoice = WAVE_CODES[m] ? m : "bar";
-    if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode === "wave"; }
+    if (waveChoice === "random") {
+        if (waveInstances.size) rollWave();
+    } else { waveMode = waveChoice; waveOn = waveMode === "wave"; }
     try { store.setItem(WAVE_KEY, WAVE_CODES[waveChoice]); } catch (e) { swallow(e); }
     const t = document.getElementById("waveStyleSel");
     if (t && t.value !== waveChoice) t.value = waveChoice;
@@ -6146,6 +6442,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     const fileDur = () => { const d = mediaEl.duration; return isFinite(d) && d > 0 ? d : 0; };
     const offs = [];
     const on = (ev, fn) => { mediaEl.addEventListener(ev, fn); offs.push(() => mediaEl.removeEventListener(ev, fn)); };
+    const onSeek = (ev, fn) => { seek.addEventListener(ev, fn); offs.push(() => seek.removeEventListener(ev, fn)); };
 
     function clearData() {
         S.L.fill(0); S.F.fill(0); S.hL.fill(0); S.hF.fill(0);
@@ -6393,6 +6690,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     function vizAttach() {
         if (V.an) return V.an;
         if (V.bad || !audioCtx) return null;
+        if (audioCtx.state !== "running") return null;
         const lv = levelers.get(mediaEl);
         if (!lv || !lv.source) return null;                       // not wired (yet): the bars stay at rest, nothing is invented
         try {
@@ -6621,8 +6919,9 @@ function wireWaveform(mediaEl, seek, getRange) {
     function dispose() {
         if (S.dead) return;
         S.dead = true;
-        if (S.ctl) S.ctl.abort();
+        if (S.ctl) { S.ctl.abort(); S.ctl = null; }
         if (S.m && S.m.tap === onBytes) S.m.tap = null;
+        S.m = null; S.tapOn = false;
         clearInterval(S.timer);
         S.timer = 0;
         vizStop();
@@ -6631,25 +6930,39 @@ function wireWaveform(mediaEl, seek, getRange) {
         waveInstances.delete(api);
         document.removeEventListener("visibilitychange", onVis);
         offs.forEach((f) => f());
+        if (btn) btn.removeEventListener("click", cycleWaveMode);
+        cv.remove(); lit.remove();
+        row.classList.remove("wave-on", "wave-idle");
+        if (mediaEl._waveform === api) delete mediaEl._waveform;
+        if (mediaEl._waveAxis) delete mediaEl._waveAxis;
+        S.L = S.F = S.hL = S.hF = null;
+        S.cx = S.cw = S.ca = S.cb = S.vR = S.vS = S.vT = S.vP = S.vC = null;
+        S.tb.parts = []; S.tb.n = 0; S.chain = Promise.resolve();
     }
     const onVis = () => { if (!document.hidden && S.usable) { draw(); progress(); vizStart(); } };
-    const api = { sync, refresh, adopt };
+    const api = { sync, refresh, adopt, dispose, mediaEl };
     waveInstances.add(api);
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (S.usable) { layout(); draw(); } }) : null;
     if (ro) ro.observe(seek);
+    mediaEl._waveform = api;
     document.addEventListener("visibilitychange", onVis);
     ["loadedmetadata", "durationchange"].forEach((ev) => on(ev, sync));
     ["emptied", "loadstart"].forEach((ev) => on(ev, onSourceChange));
-    ["playing", "play", "pause", "seeked", "emptied"].forEach((ev) => on(ev, vizStart)); // no-op unless the visualizer style is showing
+    const onPlaybackStart = () => {
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().then(() => { if (!S.dead && S.usable) { S.dirty = true; draw(); vizStart(); } }).catch((err) => swallow(err));
+        vizStart();
+    };
+    ["play", "playing"].forEach((ev) => on(ev, onPlaybackStart));
+    ["pause", "seeked", "emptied"].forEach((ev) => on(ev, vizStart)); // no-op unless the visualizer style is showing
     on("seeking", () => { S.lastIdx = -1; });
     on("seeked", () => { S.lastIdx = -1; S.dirty = true; if (S.usable) { draw(); progress(); } });
     ["timeupdate", "progress"].forEach((ev) => on(ev, progress));
     // While the thumb is dragged the axis is frozen, so the bars do not slide under the finger.
-    seek.addEventListener("input", () => {
+    onSeek("input", () => {
         if (!S.drag) { S.drag = true; S.frozen = fileDur() ? null : (() => { const r = getRange(); return r && r.end > r.start ? waveAxis(r.start, r.end, mediaEl.currentTime) : null; })(); }
         progress();
     });
-    seek.addEventListener("change", () => { S.drag = false; S.frozen = null; S.dirty = true; draw(); progress(); });
+    onSeek("change", () => { S.drag = false; S.frozen = null; S.dirty = true; draw(); progress(); });
     // a stream already being buffered by the page for this element
     if (currentOwnBuffer && currentOwnBuffer.alive && currentOwnBuffer.el === mediaEl && !fileDur()) adopt(currentOwnBuffer);
     sync();
@@ -6813,6 +7126,7 @@ function wireMediaControls(mediaEl) {
     }
     playBtn.addEventListener("click", () => {
         mediaEl.muted = false;
+        if (mediaEl.paused && audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch((err) => swallow(err));
         if (streamStopped && currentPlaylist.length) { playPlaylistTrack(currentPlaylistIndex); return; } // after Stop: reconnect to the same station
         mediaEl.paused ? mediaEl.play().catch(() => {}) : softPause(mediaEl);
     });
@@ -9432,7 +9746,7 @@ async function startPlaylistMode() {
           updatePlaylistUI(),
           syncTestUI(true),
           playPlaylistTrack(first))
-        : (document.getElementById("modalBody").innerHTML = `
+        : (disposePlayerResources(document.getElementById("modalBody")), PlayerGlyphs.setActive(false), document.getElementById("modalBody").innerHTML = `
       <div class="preview-unavailable">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
         <h3>Empty or invalid playlist</h3>
@@ -9448,11 +9762,7 @@ function stopPlaylist() {
     metaReset();
     cancelHealthTest();
     const activeMedia = document.getElementById("audioPlayer") || document.getElementById("videoPlayer");
-    if (activeMedia) {
-        activeMedia.pause();
-        activeMedia.removeAttribute("src");
-        activeMedia.load();
-    }
+    if (activeMedia) releaseMediaElement(activeMedia);
     if (currentFileName) document.getElementById("modalTitle").textContent = currentFileName;
     (currentPlaylist = []),
         (currentPlaylistIndex = 0),
@@ -9563,6 +9873,9 @@ function renderTextPreview(container, text, fileName, byteTruncated) {
       `;
 }
 async function showPlaylistAsText() {
+    const body = document.getElementById("modalBody");
+    disposePlayerResources(body);
+    PlayerGlyphs.setActive(false);
     const e = await urlForPath(currentFilePath);
     try {
         const { text, truncated } = await fetchTextPreview(e);
@@ -12736,6 +13049,15 @@ function endPlaySession(keepGhost) {
 }
 function releaseMediaElement(el) {
     try {
+        if (el._waveform) el._waveform.dispose();
+        disposeAutoSwap(el);
+        const lv = levelers.get(el);
+        if (lv) stopLeveler(lv);
+        const source = mediaSources.get(el);
+        if (source) {
+            try { source.disconnect(); } catch (e) { swallow(e); }
+            mediaSources.delete(el);
+        }
         el.onplaying = el.onwaiting = el.onerror = el.onended = el.onpause = el.onplay = el.ontimeupdate = el.onloadeddata = null;
         el.pause();
         el.removeAttribute("src");
@@ -14493,6 +14815,11 @@ async function openFile(filePath, fileType, fileName, plain) {
         playlistBarEl = document.getElementById("playlistBar"),
         playPlaylistBtn = document.getElementById("playPlaylistBtn");
 
+    disposePlayerResources(modalEl);
+    PlayerGlyphs.setActive(false);
+    const oldVideo = modalEl.querySelector("video"), oldAudio = modalEl.querySelector("audio");
+    if (oldVideo) releaseMediaElement(oldVideo);
+    if (oldAudio) releaseMediaElement(oldAudio);
     currentFilePath = filePath;
     currentFileName = fileName;
     updateDocTitle();
@@ -14718,6 +15045,8 @@ function closeModal() {
     if (!recLeaveOk(closeModal)) return;
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (err) { swallow(err); }
     const modalEl = document.getElementById("modal");
+    disposePlayerResources(modalEl);
+    PlayerGlyphs.setActive(false);
     modalEl.classList.remove("active");
     syncBackgroundInert();
     runModalCleanups();
@@ -14730,8 +15059,8 @@ function closeModal() {
 
     const videoEl = modalEl.querySelector("video");
     const audioEl = modalEl.querySelector("audio");
-    if (videoEl) videoEl.pause();
-    if (audioEl) audioEl.pause();
+    if (videoEl) releaseMediaElement(videoEl);
+    if (audioEl) releaseMediaElement(audioEl);
     currentPlaylist = [];
     currentPlaylistIndex = 0;
     shuffleBag = [];
