@@ -3308,7 +3308,9 @@ body.dropping #dropHint { display: flex; }
 "use strict";
 // Expected, harmless failures (blocked storage, refused play(), detached nodes) are swallowed; ?debug logs them.
 const DEBUG = /[?&]debug(?:[=&]|$)/.test(location.search);
-function swallow(err) { if (DEBUG) console.debug("[swallowed]", err); }
+// Debug panel hooks: both stay null while the panel is off, so the page only ever pays for a null check.
+let dbgSink = null, dbgPanel = null;
+function swallow(err) { if (DEBUG) console.debug("[swallowed]", err); if (dbgSink) dbgSink("swallowed", err); }
 // Storage can throw on access (blocked site data, private modes): fall back to an in-memory stand-in.
 const store = (() => {
     try {
@@ -4202,7 +4204,11 @@ const PlayerGlyphs = (() => {
     }
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) { if (retryTimer) clearTimeout(retryTimer); retryTimer = 0; }
-        else if (canWork()) { pump(); scheduleRetry(); }
+        else if (canWork()) {
+            // a swap that was cut short by hiding the tab is picked up again here
+            for (const v of liveViews()) if (v.svg && v.gifFor !== v.tok && ready.has(v.idx)) putGif(v, v.tok);
+            pump(); scheduleRetry();
+        }
     });
 
     // ---- 6. showing a glyph on an .audio-icon tile
@@ -4284,10 +4290,10 @@ const PlayerGlyphs = (() => {
             }
             return;
         }
-        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); return; }
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); if (v.tok === tok) v.gifFor = -1; return; }
         const hadSvg = !!v.svg, w0 = performance.now();
         if (hadSvg) await atLoopEnd(v, tok);
-        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); return; }
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); if (v.tok === tok) v.gifFor = -1; return; }
         placeAfterLast(v, img);
         await tick();
         if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) {
@@ -4295,6 +4301,7 @@ const PlayerGlyphs = (() => {
             const at = v.els.indexOf(img);
             if (at >= 0) v.els.splice(at, 1);
             URL.revokeObjectURL(url);
+            if (v.tok === tok) v.gifFor = -1;
             return;
         }
         v.svg = null; v.anim = null;
@@ -5097,7 +5104,7 @@ const RESET_SETTING_KEYS = [
     "themeRandomColor", "themeRandomLast", "previewFontSize", "levelMode2", "eqState",
     "playSpeed", "videoFocusView", "videoFitView", "recOpts", "imageFitView",
     "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
-    "previewFilesFrom", "waveform", "crossfadeSec", "glyphPos"
+    "previewFilesFrom", "waveform", "crossfadeSec", "glyphPos", "debugOn", "debugPanel"
 ];
 function wireResetAll() {
     const btn = document.getElementById("resetAllBtn");
@@ -7790,7 +7797,8 @@ function setupEventListeners() {
         });
         document.getElementById(clearId).addEventListener("click", () => clearSearch(k));
     });
-    document.getElementById("logoHome").addEventListener("click", () => { navigateTo([]); previewTap(); });
+    // 5 taps on the name open the preview dialog; 5 taps on the cassette icon toggle the debug panel.
+    document.getElementById("logoHome").addEventListener("click", (e) => { navigateTo([]); if (e.target.closest("svg")) dbgTap(); else previewTap(); });
     document.querySelectorAll(".view-btn[data-view]").forEach((btn) => {
         btn.addEventListener("click", () => viewBtnClick(btn.dataset.view));
     });
@@ -13179,16 +13187,19 @@ function startAttempt(session, reconnect) {
     const el = ensurePlaylistMedia(kind, session, cors, !reconnect);
     session.el = el;
     attachStream(session, el, url);
+    if (dbgSink) dbgSink("stream", { k: "attempt", s: session, reconnect });
     renderNpStatus();
 }
 // The live point is past what the player holds (the newest cache still waits in the page's queue): restart the connection quietly, without counting a drop.
 function jumpToLive(session) {
     if (playSession !== session || session.reloadTimer) return;
     session.reloading = true;
+    if (dbgSink) dbgSink("stream", { k: "jump", s: session });
     setPlaylistBuffering(true);
     startAttempt(session, true);
 }
 function recordPlayStart(session) {
+    if (dbgSink) dbgSink("stream", { k: "playing", s: session });
     const slow = session.startMs > SLOW_START_MS;
     streamHealth.merge(session.item.url, { s: slow ? "weak" : "good", ms: session.startMs, src: "play" });
     syncTestUI(true);
@@ -13203,6 +13214,7 @@ function failSession(session) {
     // A stream that played then kept dropping is Weak; one that never started is Off air, or Blocked when its http:// address was refused.
     const status = session.everPlayed ? "weak" : session.cands.length > 1 ? "blocked" : "bad";
     streamHealth.merge(session.item.url, { s: status, src: "play" });
+    if (dbgSink) dbgSink("stream", { k: "fail", s: session, status });
     syncTestUI(true);
     failStreak++;
     if (failStreak >= 15) {
@@ -13222,17 +13234,20 @@ function advanceAfterStartFailure(session, allowCorsRetry) {
         noOwnBuffer(session, "start");
         session.mseFailed = true;
         destroyMse();
+        if (dbgSink) dbgSink("stream", { k: "fallback", s: session, why: "own cache did not start, trying the plain element" });
         startAttempt(session, false);
         return;
     }
     if (allowCorsRetry && session.cors && !session.usesHls && !session.corsFailed) {
         session.corsFailed = true;
+        if (dbgSink) dbgSink("stream", { k: "fallback", s: session, why: "cors blocked, trying without cors" });
         startAttempt(session, false);
         return;
     }
     if (session.candIdx < session.cands.length - 1) {
         session.candIdx++;
         session.corsFailed = false;
+        if (dbgSink) dbgSink("stream", { k: "fallback", s: session, why: "next address" });
         startAttempt(session, false);
         return;
     }
@@ -13240,6 +13255,7 @@ function advanceAfterStartFailure(session, allowCorsRetry) {
 }
 function attemptTimedOut(session) {
     if (playSession !== session || session.everPlayed) return;
+    if (dbgSink) dbgSink("stream", { k: "timeout", s: session });
     advanceAfterStartFailure(session, false);
 }
 // The stream was playing and stopped: reconnect quietly, a few times.
@@ -13258,6 +13274,7 @@ function dropAndReconnect(session) {
     setPlaylistBuffering(true);
     renderNpStatus();
     const delay = RECONNECT_DELAYS_MS[session.retries - 1] || 3500;
+    if (dbgSink) dbgSink("stream", { k: "drop", s: session, delay });
     session.reloadTimer = setTimeout(() => {
         session.reloadTimer = null;
         if (playSession !== session) return;
@@ -13840,6 +13857,7 @@ async function playPlaylistTrack(e) {
         el: null,
     };
     playSession = session;
+    if (dbgSink) dbgSink("stream", { k: "session", s: session });
     xfArm(xfGhost, session);
     syncSongsBtn();
     metaAttachStream(session);
@@ -19220,7 +19238,888 @@ const TWIN = (() => {
     mark();
 })();
 
+/* ===== Debug panel =====
+   Hidden tool, opened with 5 taps on the cassette icon (it reopens at load if it was left on).
+   Everything below is only a set of function definitions until the first open: the panel, its CSS and its samplers are built then.
+   While it is off nothing is wrapped, observed or sampled; the page only keeps the null check `dbgSink`. */
+const DBG_KEY = "debugPanel", DBG_ON_KEY = "debugOn";
+function dbgOpen(on, persist = true) {
+    if (on === false) { if (dbgPanel) dbgPanel.close(persist); return; }
+    if (!dbgPanel) dbgPanel = dbgBuild();
+    dbgPanel.open(persist);
+}
+function dbgToggle(force) { dbgOpen(force === undefined ? !(dbgPanel && dbgPanel.isOpen()) : force); }
+function dbgBoot() { if (store.getItem(DBG_ON_KEY) === "1") dbgOpen(true, false); }
+// Five quick taps on the cassette icon in the header toggle the panel (the same 2 s window as the preview dialog's taps on the name).
+let dbgTaps = [];
+function dbgTap() {
+    const now = Date.now();
+    dbgTaps = dbgTaps.filter((t) => now - t < 2000);
+    dbgTaps.push(now);
+    if (dbgTaps.length >= 5) { dbgTaps = []; dbgToggle(); }
+}
+
+function dbgBuild() {
+    // Native timer functions, taken before anything is wrapped, so the panel's own timers are never counted.
+    const nST = window.setTimeout.bind(window), nCT = window.clearTimeout.bind(window), nSI = window.setInterval.bind(window), nCI = window.clearInterval.bind(window);
+    const nRAF = window.requestAnimationFrame.bind(window), NPO = window.PerformanceObserver;
+    const SECS = [["events", "Events log"], ["player", "Player"], ["glyphs", "Glyphs"], ["res", "Resources"], ["page", "Page state"], ["errors", "Errors"]];
+    const CATS = ["click", "key", "nav", "media", "stream", "net", "console", "error", "perf", "setting", "glyph", "player", "swallowed"];
+    const MIN_W = 260, MIN_H = 110, SNAP = 18, BAR_H = 34;
+    const E = (s) => escapeHtml(String(s));
+    const p2 = (n) => String(n).padStart(2, "0");
+    const stamp = (t) => { const d = new Date(t); return p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()) + "." + String(d.getMilliseconds()).padStart(3, "0"); };
+    const fmt = (ms) => ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : Math.round(ms) + " ms";
+    const clip = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; };
+    const guard = (fn) => { try { fn(); } catch (err) { swallow(err); } };
+    const hostOf = (u) => { try { return new URL(u, location.href).host; } catch (e) { return String(u).slice(0, 40); } };
+
+    // ---- settings (kept in one key; the on/off flag has its own)
+    const DEF = () => ({ x: null, y: null, w: 0, h: 0, collapsed: false, font: 12, logMax: 500, top: true, dock: "",
+        shown: { events: 1, player: 1, glyphs: 1, res: 1, page: 1, errors: 1 }, on: { events: 1, errors: 1, player: 0, glyphs: 0, res: 0, page: 0 }, fold: {}, catOff: [] });
+    const cfg = DEF();
+    (() => {
+        let o = null;
+        try { o = JSON.parse(store.getItem(DBG_KEY) || "null"); } catch (e) { swallow(e); }
+        if (!o || typeof o !== "object") return;
+        for (const k of ["x", "y", "w", "h"]) if (typeof o[k] === "number" && isFinite(o[k])) cfg[k] = o[k];
+        cfg.collapsed = !!o.collapsed; cfg.top = o.top !== false;
+        if ([10, 11, 12, 13, 14, 16, 18].includes(o.font)) cfg.font = o.font;
+        if ([100, 200, 500, 1000, 2000].includes(o.logMax)) cfg.logMax = o.logMax;
+        if (["left", "right", "top", "bottom"].includes(o.dock)) cfg.dock = o.dock;
+        for (const [id] of SECS) {
+            if (o.shown && id in o.shown) cfg.shown[id] = o.shown[id] ? 1 : 0;
+            if (o.on && id in o.on) cfg.on[id] = o.on[id] ? 1 : 0;
+            if (o.fold && o.fold[id]) cfg.fold[id] = 1;
+        }
+        if (Array.isArray(o.catOff)) cfg.catOff = o.catOff.filter((c) => CATS.includes(c));
+    })();
+    let saveT = 0;
+    const flushCfg = () => { saveT = 0; try { store.setItem(DBG_KEY, JSON.stringify(cfg)); } catch (e) { swallow(e); } };
+    const save = () => { if (!saveT) saveT = nST(flushCfg, 300); };
+
+    let open = false, root = null, styleEl = null, sumEl = null, uiT = 0, resizeRaf = 0;
+    const S = {};
+    SECS.forEach(([id, title]) => { S[id] = { id, title, run: false, L: [], ivl: 0, sec: null, body: null, sum: null }; });
+    const vis = () => open && !cfg.collapsed && !document.hidden;
+    const isOn = (id) => open && !!cfg.shown[id] && !!cfg.on[id];
+    const setHtml = (node, html) => { if (node && node._h !== html) { node._h = html; node.innerHTML = html; } };
+    const listen = (sec, target, type, fn, opts) => { target.addEventListener(type, fn, opts); sec.L.push([target, type, fn, opts]); };
+    const unlisten = (sec) => { sec.L.forEach(([t, ty, fn, o]) => t.removeEventListener(ty, fn, o)); sec.L.length = 0; };
+    const inPanel = (t) => !!(root && t instanceof Node && root.contains(t));
+
+    // ---- patches on page objects (refcounted: installed by the first section that needs one, removed with the last)
+    const patches = new Map();
+    function patch(key, owner, handler, install) {
+        let p = patches.get(key);
+        if (!p) { p = { h: new Map(), undo: null }; patches.set(key, p); }
+        if (!p.h.size) p.undo = install((data) => { for (const fn of p.h.values()) guard(() => fn(data)); });
+        p.h.set(owner, handler);
+    }
+    function unpatch(key, owner) {
+        const p = patches.get(key);
+        if (!p) return;
+        p.h.delete(owner);
+        if (!p.h.size && p.undo) { guard(p.undo); p.undo = null; }
+    }
+    const installers = {
+        fetch: (emit) => {
+            const orig = window.fetch;
+            if (typeof orig !== "function") return null;
+            const w = { on: true };
+            const wrapped = function fetch(input, init) {
+                if (!w.on) return orig.apply(this, arguments);
+                let url = "", method = "GET";
+                try { url = typeof input === "string" ? input : (input && input.href) || (input && input.url) || String(input); method = (init && init.method) || (input && input.method) || "GET"; } catch (e) { /* odd input */ }
+                const t0 = performance.now(), self = this, args = arguments;
+                // The page gets its own promise, so an unhandled failure is still unhandled for the page.
+                return new Promise((resolve, reject) => {
+                    orig.apply(self, args).then((res) => { emit({ url, method, ms: performance.now() - t0, status: res.status, ok: res.ok, type: res.type }); resolve(res); },
+                        (err) => { emit({ url, method, ms: performance.now() - t0, err: String(err && err.message || err) }); reject(err); });
+                });
+            };
+            window.fetch = wrapped;
+            return () => { w.on = false; if (window.fetch === wrapped) window.fetch = orig; };
+        },
+        console: (emit) => {
+            const names = ["log", "info", "debug", "warn", "error"], orig = {}, w = { on: true }, wraps = {};
+            let busy = false;
+            const show = (a) => {
+                if (a instanceof Error) return a.name + ": " + a.message;
+                if (typeof a === "string") return a;
+                try { return clip(JSON.stringify(a), 300); } catch (e) { return String(a); }
+            };
+            names.forEach((n) => {
+                orig[n] = console[n];
+                if (typeof orig[n] !== "function") return;
+                wraps[n] = function () {
+                    if (w.on && !busy) { busy = true; try { emit({ level: n, text: clip(Array.prototype.map.call(arguments, show).join(" "), 500) }); } finally { busy = false; } }
+                    return orig[n].apply(console, arguments);
+                };
+                console[n] = wraps[n];
+            });
+            return () => { w.on = false; names.forEach((n) => { if (wraps[n] && console[n] === wraps[n]) console[n] = orig[n]; }); };
+        },
+        storage: (emit) => {
+            const P = Storage.prototype, oS = P.setItem, oR = P.removeItem, oC = P.clear, w = { on: true };
+            const area = (o) => { try { return o === window.sessionStorage ? "session" : "local"; } catch (e) { return "local"; } };
+            const wS = function (k, v) { if (w.on) emit({ op: "set", k, v: String(v), area: area(this) }); return oS.apply(this, arguments); };
+            const wR = function (k) { if (w.on) emit({ op: "remove", k, area: area(this) }); return oR.apply(this, arguments); };
+            const wC = function () { if (w.on) emit({ op: "clear", area: area(this) }); return oC.apply(this, arguments); };
+            P.setItem = wS; P.removeItem = wR; P.clear = wC;
+            return () => { w.on = false; if (P.setItem === wS) P.setItem = oS; if (P.removeItem === wR) P.removeItem = oR; if (P.clear === wC) P.clear = oC; };
+        },
+        // Counts timers, rAF calls and observers created while the Resources section is on (earlier ones are not visible).
+        counters: () => {
+            const T = RES.t, w = { on: true }, undo = [];
+            const oST = window.setTimeout, oCT = window.clearTimeout, oSI = window.setInterval, oCI = window.clearInterval, oRAF = window.requestAnimationFrame;
+            const wST = function (fn, ms) {
+                if (!w.on || typeof fn !== "function") return oST.apply(window, arguments);
+                const a = Array.prototype.slice.call(arguments, 2); T.made++;
+                const id = oST.call(window, function () { T.pending.delete(id); return fn.apply(this, a); }, ms);
+                T.pending.add(id);
+                return id;
+            };
+            const wCT = function (id) { T.pending.delete(id); return oCT.call(window, id); };
+            const wSI = function () { const id = oSI.apply(window, arguments); if (w.on) { T.ivl.add(id); T.madeI++; } return id; };
+            const wCI = function (id) { T.ivl.delete(id); return oCI.call(window, id); };
+            const wRAF = function (cb) { if (w.on) T.raf++; return oRAF.call(window, cb); };
+            window.setTimeout = wST; window.clearTimeout = wCT; window.setInterval = wSI; window.clearInterval = wCI; window.requestAnimationFrame = wRAF;
+            undo.push(() => {
+                if (window.setTimeout === wST) window.setTimeout = oST; if (window.clearTimeout === wCT) window.clearTimeout = oCT;
+                if (window.setInterval === wSI) window.setInterval = oSI; if (window.clearInterval === wCI) window.clearInterval = oCI;
+                if (window.requestAnimationFrame === wRAF) window.requestAnimationFrame = oRAF;
+            });
+            ["ResizeObserver", "MutationObserver", "IntersectionObserver", "PerformanceObserver"].forEach((name) => {
+                const O = window[name];
+                if (typeof O !== "function") return;
+                const c = RES.obs[name] = { made: 0, live: 0 }, seen = new WeakSet();
+                const W = class extends O {
+                    constructor(...a) { super(...a); if (w.on) { c.made++; c.live++; seen.add(this); } }
+                    disconnect() { if (seen.delete(this)) c.live--; return super.disconnect(); }
+                };
+                window[name] = W;
+                undo.push(() => { if (window[name] === W) window[name] = O; });
+            });
+            return () => { w.on = false; undo.forEach((fn) => fn()); };
+        },
+    };
+
+    // ---- events log: a ring buffer, rendered at most four times a second
+    let buf = [], total = 0, cap = cfg.logMax, paused = false, newPaused = 0, logDirty = false, errDirty = false, filterText = "", follow = true;
+    const push = (cat, msg) => {
+        if (!S.events.run) return;
+        buf[total % cap] = { t: Date.now(), c: cat, m: clip(msg, 600) };
+        total++;
+        if (paused) newPaused++; else logDirty = true;
+        schedule();
+    };
+    const kept = () => Math.min(total, cap);
+    const allLines = () => { const n = kept(), start = total > cap ? total % cap : 0, out = new Array(n); for (let i = 0; i < n; i++) out[i] = buf[(start + i) % cap]; return out; };
+    const matcher = () => {
+        const inc = [], exc = [];
+        filterText.toLowerCase().split(/\s+/).filter(Boolean).forEach((tk) => { if (tk.length > 1 && tk[0] === "-") exc.push(tk.slice(1)); else inc.push(tk); });
+        const off = new Set(cfg.catOff);
+        return (e) => {
+            if (off.has(e.c)) return false;
+            if (!inc.length && !exc.length) return true;
+            const hay = (e.c + " " + e.m).toLowerCase();
+            return inc.every((t) => hay.includes(t)) && !exc.some((t) => hay.includes(t));
+        };
+    };
+    const line = (e) => stamp(e.t) + "  " + e.c.padEnd(8) + " " + e.m;
+    const setCap = (n) => { const keep = allLines().slice(-n); cap = n; buf = new Array(n); keep.forEach((e, i) => { buf[i] = e; }); total = keep.length; };
+
+    // ---- errors store
+    const errs = []; let errTotal = 0;
+    const addErr = (kind, msg, src) => { errTotal++; errs.push({ t: Date.now(), k: kind, m: clip(msg, 500), s: src || "" }); if (errs.length > 200) errs.shift(); errDirty = true; push("error", kind + ": " + msg); schedule(); };
+
+    // ---- resource counters (filled by the "counters" patch, read by the Resources section)
+    const RES = { t: { made: 0, madeI: 0, raf: 0, pending: new Set(), ivl: new Set() }, obs: {}, frames: 0, fps: [], fpsRaf: 0, last: null, longN: 0, longMs: 0, longMax: 0, longLast: "", po: null, heapPeak: 0, est: "", lsInfo: "" };
+
+    // ---- helpers for the player section
+    const attempts = [];
+    const streamLine = (d) => {
+        const s = d.s || {}, url = (s.cands && s.cands[s.candIdx]) || (s.item && s.item.url) || "", title = (s.item && s.item.title) || "?";
+        const flags = [s.cors === false ? "no-cors" : "cors", s.nativeHls ? "native-hls" : "", s.usesHls ? "hls" : "", s.usesMse ? "own-cache" : ""].filter(Boolean).join(" ");
+        switch (d.k) {
+            case "session": return "new session: " + title + " (#" + ((s.index || 0) + 1) + ")";
+            case "attempt": return (d.reconnect ? "reconnect " : "attempt ") + ((s.candIdx || 0) + 1) + "/" + ((s.cands && s.cands.length) || 1) + " " + flags + " " + hostOf(url);
+            case "timeout": return "no sound before the timeout: " + hostOf(url);
+            case "fallback": return "start failed, " + d.why;
+            case "drop": return "dropped, retry " + s.retries + "/" + RECONNECT_MAX + " in " + fmt(d.delay) + " (" + (s.drops || 0) + " drops so far)";
+            case "jump": return "past the live point, quiet restart";
+            case "playing": return "playing after " + fmt(s.startMs || 0) + (s.startMs > SLOW_START_MS ? " (slow)" : "");
+            case "fail": return "gave up on " + title + " (" + d.status + ")";
+            default: return d.k;
+        }
+    };
+    const sink = (cat, d) => {
+        if (cat === "stream") {
+            const m = streamLine(d);
+            if (S.player.run) { attempts.push(stamp(Date.now()) + "  " + m); if (attempts.length > 14) attempts.shift(); }
+            push("stream", m);
+        } else if (cat === "swallowed") push("swallowed", d && d.message ? d.message : String(d));
+    };
+    const tracked = new Map();
+    const track = (name, val) => { const old = tracked.get(name); if (old !== undefined && old !== val) push("player", name + ": " + old + " \u2192 " + val); tracked.set(name, val); };
+
+    // ---- glyph section state
+    const G = { st: [], log: [], cur: -1, busy: null, buildMs: 0, built: 0, prev: null, handler: null };
+    const gsay = (m) => { const l = stamp(Date.now()) + "  " + m; G.log.push(l); if (G.log.length > 60) G.log.shift(); push("glyph", m); };
+
+    // ---- section definitions
+    const DEFS = {};
+    const mediaName = (el) => (el.id || el.tagName.toLowerCase());
+    const MEDIA_EV = ["loadstart", "loadedmetadata", "playing", "pause", "ended", "waiting", "stalled", "error", "emptied", "abort", "seeking", "seeked", "ratechange", "volumechange"];
+    const describe = (t) => {
+        if (!(t instanceof Element)) return String(t);
+        const b = t.closest("button,a,[role=button],input,select,summary,label,tr,li") || t;
+        let s = b.tagName.toLowerCase();
+        if (b.id) s += "#" + b.id; else if (typeof b.className === "string" && b.className.trim()) s += "." + b.className.trim().split(/\s+/).slice(0, 2).join(".");
+        const txt = (b.getAttribute("aria-label") || b.title || b.textContent || "").trim().replace(/\s+/g, " ");
+        return txt ? s + ' "' + clip(txt, 48) + '"' : s;
+    };
+
+    DEFS.events = {
+        html: `<div class="dbg-tools"><button type="button" data-ev="pause" aria-pressed="false">Pause</button><button type="button" data-ev="clear">Clear</button><button type="button" data-ev="copy" title="Copies the lines the filter shows">Copy</button><button type="button" data-ev="export" title="Saves the lines the filter shows">Export .txt</button>
+<input type="search" data-ev="filter" placeholder="filter text, -word excludes" aria-label="Filter the log by text"></div>
+<div class="dbg-chips" role="group" aria-label="Categories">${CATS.map((c) => `<label class="c-${c}"><input type="checkbox" data-cat="${c}"> ${c}</label>`).join("")}</div>
+<pre class="dbg-log" role="log" aria-live="off" aria-label="Event log" tabindex="0"></pre><div class="dbg-note" role="status" aria-live="polite"></div>`,
+        start() {
+            const sec = S.events;
+            let vt = 0, rt = 0;
+            const lastVol = new WeakMap();
+            listen(sec, document, "click", (e) => { if (!inPanel(e.target)) push("click", describe(e.target)); }, true);
+            listen(sec, document, "keydown", (e) => {
+                if (e.repeat || inPanel(e.target)) return;
+                const mod = e.ctrlKey || e.metaKey || e.altKey, tg = e.target;
+                const typing = tg instanceof Element && (tg.isContentEditable || /^(input|textarea|select)$/i.test(tg.tagName));
+                if (!mod && e.key.length === 1 && (e.key !== " " || typing)) return; // typed text is never logged
+                push("key", (e.ctrlKey ? "Ctrl+" : "") + (e.metaKey ? "Meta+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + (e.key === " " ? "Space" : e.key) + " on " + (tg instanceof Element ? tg.tagName.toLowerCase() + (tg.id ? "#" + tg.id : "") : "?"));
+            }, true);
+            MEDIA_EV.forEach((type) => listen(sec, document, type, (e) => {
+                const el = e.target;
+                if (!(el instanceof HTMLMediaElement)) return;
+                if (type === "volumechange") { const n = performance.now(); if (n - (lastVol.get(el) || 0) < 600) return; lastVol.set(el, n); }
+                const extra = type === "error" && el.error ? " code " + el.error.code : type === "ratechange" ? " " + el.playbackRate + "x" : type === "volumechange" ? " " + el.volume.toFixed(2) + (el.muted ? " muted" : "") : "";
+                push("media", type + " " + mediaName(el) + " t=" + (isFinite(el.currentTime) ? el.currentTime.toFixed(1) : "?") + extra);
+            }, true));
+            listen(sec, window, "hashchange", () => push("nav", "hash \u2192 " + clip(decodeURIComponent(location.hash || "#").replace(/%/g, "%"), 140)));
+            listen(sec, window, "popstate", () => push("nav", "popstate " + clip(location.hash, 120)));
+            listen(sec, document, "visibilitychange", () => push("page", "page " + (document.hidden ? "hidden" : "visible")));
+            listen(sec, window, "online", () => push("page", "network online"));
+            listen(sec, window, "offline", () => push("page", "network offline"));
+            listen(sec, window, "pagehide", () => push("page", "pagehide"));
+            listen(sec, document, "fullscreenchange", () => push("page", "fullscreen " + (document.fullscreenElement ? "on" : "off")));
+            listen(sec, window, "storage", (e) => push("setting", "other tab changed " + e.key));
+            listen(sec, window, "resize", () => { clearTimeout(rt); rt = nST(() => push("page", "viewport " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio), 300); });
+            sec.vt = () => { clearTimeout(vt); clearTimeout(rt); };
+            patch("fetch", "events", (d) => push("net", d.method + " " + clip(d.url, 150) + " \u2192 " + (d.err ? "FAILED " + d.err : d.status + " " + fmt(d.ms))), installers.fetch);
+            patch("console", "events", (d) => push("console", d.level + ": " + d.text), installers.console);
+            patch("storage", "events", (d) => d.k !== DBG_KEY && d.k !== DBG_ON_KEY && push("setting", (d.area === "session" ? "session " : "") + (d.op === "set" ? "set " + d.k + " = " + (d.v.length > 70 ? "(" + d.v.length + " chars)" : JSON.stringify(d.v)) : d.op === "remove" ? "remove " + d.k : "clear all")), installers.storage);
+            push("page", "events log on \u00b7 " + innerWidth + "\u00d7" + innerHeight + " \u00b7 " + (document.hidden ? "hidden" : "visible"));
+        },
+        stop() {
+            if (S.events.vt) S.events.vt();
+            ["fetch", "console", "storage"].forEach((k) => unpatch(k, "events"));
+            buf = []; total = 0; newPaused = 0; paused = false; logDirty = false;
+            const pre = S.events.body.querySelector(".dbg-log"); if (pre) { pre.innerHTML = ""; pre._h = ""; }
+        },
+    };
+
+    DEFS.errors = {
+        html: `<div class="dbg-tools"><button type="button" data-er="clear">Clear</button><button type="button" data-er="copy">Copy</button><span class="dbg-note" role="status" aria-live="polite"></span></div><div class="dbg-errs" tabindex="0" aria-label="Errors"></div>`,
+        start() {
+            const sec = S.errors;
+            listen(sec, window, "error", (e) => {
+                const t = e.target;
+                if (t && t !== window && t.tagName) { addErr("load failed", "<" + t.tagName.toLowerCase() + "> " + clip(t.currentSrc || t.src || t.href || "", 200), ""); return; }
+                addErr("uncaught", e.message || String(e.error), (e.filename ? e.filename.split("/").pop() : "") + (e.lineno ? ":" + e.lineno + ":" + e.colno : ""));
+            }, true);
+            listen(sec, window, "unhandledrejection", (e) => { const r = e.reason; addErr("rejection", r && r.stack ? clip(String(r.stack).split("\n").slice(0, 2).join(" | "), 300) : String(r && r.message || r), ""); });
+            patch("fetch", "errors", (d) => { if (d.err) addErr("fetch failed", d.method + " " + clip(d.url, 160) + " (" + d.err + ")", fmt(d.ms)); else if (!d.ok && d.type !== "opaque" && d.status) addErr("fetch " + d.status, d.method + " " + clip(d.url, 160), fmt(d.ms)); }, installers.fetch);
+            patch("console", "errors", (d) => { if (d.level === "error" || d.level === "warn") addErr("console." + d.level, d.text, ""); }, installers.console);
+        },
+        stop() { unpatch("fetch", "errors"); unpatch("console", "errors"); errs.length = 0; errTotal = 0; errDirty = false; setHtml(S.errors.body.querySelector(".dbg-errs"), ""); },
+    };
+
+    DEFS.player = {
+        ms: 500,
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-sub2">connection attempts and retries (newest last)</div><pre class="dbg-mini" data-k="att"></pre>`,
+        start() { tracked.clear(); },
+        stop() { attempts.length = 0; tracked.clear(); },
+        tick() {
+            const rows = [], kv = (k, v) => rows.push("<span>" + k + "</span><span>" + v + "</span>"), grp = (t) => rows.push('<b class="dbg-g">' + t + "</b>");
+            const RS = ["nothing", "metadata", "current frame", "future data", "enough data"], NS = ["empty", "idle", "loading", "no source"];
+            const els = Array.from(document.querySelectorAll("audio, video"));
+            grp("media elements (" + els.length + ")");
+            if (!els.length) kv("none", "no audio or video element in the page right now");
+            els.forEach((el) => {
+                const state = el.ended ? "ended" : el.paused ? "paused" : el.readyState < 3 ? "waiting for data" : "playing";
+                const ahead = bufferedAheadSec(el);
+                const src = el.currentSrc ? (el.currentSrc.startsWith("blob:") ? "blob (own buffer)" : hostOf(el.currentSrc)) : "none";
+                kv(E(mediaName(el)), state + " \u00b7 " + (isFinite(el.currentTime) ? el.currentTime.toFixed(1) : "?") + " s of " + (isFinite(el.duration) ? el.duration.toFixed(1) + " s" : "live") + (el.seeking ? " \u00b7 seeking" : "") + " \u00b7 cached ahead " + (ahead >= 0 ? fmtBufferAhead(ahead) : "?") + " \u00b7 " + el.playbackRate + "x \u00b7 vol " + el.volume.toFixed(2) + (el.muted ? " muted" : "") + " \u00b7 ready: " + RS[el.readyState] + " \u00b7 net: " + NS[el.networkState] + (el.error ? " \u00b7 ERROR code " + el.error.code : "") + " \u00b7 " + E(src));
+            });
+            const s = playSession;
+            grp("stream connection");
+            if (!s) kv("session", streamStopped ? "stopped (Play reconnects)" : "none");
+            else {
+                const st = s.reconnecting ? "reconnecting " + s.retries + "/" + RECONNECT_MAX : !s.everPlayed ? "connecting" : s.el && s.el.paused ? "paused" : "playing";
+                kv("station", E(clip(s.item.title, 60)) + " (#" + (s.index + 1) + " of " + currentPlaylist.length + ")");
+                kv("status", st + " \u00b7 started in " + (s.startMs ? fmt(s.startMs) : "\u2014") + " \u00b7 " + s.drops + " drops \u00b7 retries " + s.retries + "/" + RECONNECT_MAX);
+                kv("address", (s.candIdx + 1) + " of " + s.cands.length + " \u00b7 " + (s.cors ? "cors" : "no-cors") + (s.corsFailed ? " (cors failed)" : "") + " \u00b7 " + E(hostOf((s.cands && s.cands[s.candIdx]) || s.item.url)));
+                kv("pipeline", [s.usesHls ? "hls" : "", s.nativeHls ? "native hls" : "", s.usesMse ? "own cache" : "plain element", s.mseFailed ? "own cache failed (" + E(s.mseWhy || "?") + ")" : ""].filter(Boolean).join(" \u00b7 "));
+                const h = streamHealth.get(s.item.url);
+                if (h) kv("health", E(h.s) + (h.ms != null ? " \u00b7 " + h.ms + " ms" : "") + (h.dr ? " \u00b7 " + h.dr + " dropouts" : ""));
+                track("stream", st);
+            }
+            grp("seek bar");
+            kv("style", "setting: " + E(waveChoice) + " \u00b7 showing now: " + E(waveMode) + (waveOn ? " (drawing)" : " (not drawing)"));
+            track("seek bar", waveChoice + "/" + waveMode);
+            grp("cache and recording");
+            if (s && s.el) {
+                const own = s.usesMse && currentOwnBuffer && currentOwnBuffer.alive ? currentOwnBuffer.queuedSec() : 0, ahead = bufferedAheadSec(s.el);
+                kv("cached ahead", (ahead >= 0 ? fmtBufferAhead(ahead) : "?") + (own ? " + " + fmtBufferAhead(own) + " in the own buffer" : ""));
+            } else kv("cached ahead", "\u2014");
+            const r = REC.st;
+            if (r) kv("recording", E(r.mode) + " \u00b7 " + E(clip(r.station || "", 50)) + " \u00b7 " + recFmt(Math.floor((Date.now() - r.t0) / 1000)) + " \u00b7 " + formatFileSize(r.bytes || 0) + " \u00b7 " + (r.count || 0) + " songs" + (r.skipped ? " \u00b7 " + r.skipped + " skipped" : "") + (r.gaps ? " \u00b7 " + r.gaps + " gaps" : "") + (r.wait ? " \u00b7 reconnecting" : "") + (r.capture ? " \u00b7 tab audio" : ""));
+            else kv("recording", "idle");
+            kv("saved recordings", REC.items.length + (REC.msg ? " \u00b7 " + E(clip(REC.msg, 80)) : ""));
+            track("recording", r ? "on (" + r.mode + ")" : "off");
+            grp("leveler and equalizer");
+            kv("leveler", E(levelMode || "\u2014") + " \u00b7 " + activeLevelers.size + " active");
+            if (eqState) kv("equalizer", E(eqState.preset) + " \u00b7 " + eqState.gains.map((g) => (g > 0 ? "+" : "") + g).join(" ") + " \u00b7 " + [eqState.mono ? "mono" : "", eqState.cross ? "crossfeed" : "", eqState.wide ? "widener" : "", eqState.deess ? "de-ess" : "", eqState.bal ? "balance " + eqState.bal : "", eqBypass ? "BYPASSED" : ""].filter(Boolean).join(", "));
+            else kv("equalizer", "not loaded yet");
+            kv("audio engine", audioCtx ? audioCtx.state + " \u00b7 " + audioCtx.sampleRate + " Hz \u00b7 latency " + Math.round((audioCtx.baseLatency || 0) * 1000) + " ms" + (audioLimiter ? " \u00b7 limiter " + audioLimiter.reduction.toFixed(1) + " dB" : "") : "not created yet");
+            kv("volume \u00b7 fade", "player " + currentVolume.toFixed(2) + " \u00b7 crossfade " + (xfadeSecs == null ? "\u2014" : xfadeSecs + " s"));
+            track("leveler", String(levelMode));
+            track("equalizer", eqState ? eqState.preset + (eqBypass ? " bypassed" : "") : "none");
+            setHtml(S.player.body.querySelector("[data-k=kv]"), rows.join(""));
+            const att = S.player.body.querySelector("[data-k=att]");
+            if (att) { const txt = attempts.length ? attempts.join("\n") : "nothing yet"; if (att._h !== txt) { att._h = txt; att.textContent = txt; } }
+            S.player.sum.textContent = s ? (s.reconnecting ? "reconnecting" : !s.everPlayed ? "connecting" : "live") : els.some((m) => !m.paused) ? "playing" : "idle";
+        },
+    };
+
+    DEFS.glyphs = {
+        ms: 500,
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-tools"><button type="button" data-gl="step">next glyph</button><button type="button" data-gl="clear">clear glyph cache + reload</button></div>
+<div class="dbg-sx"><table class="dbg-t"><thead><tr><th>glyph</th><th>state</th><th>frames</th><th>KB</th><th>total</th><th>capture</th><th>palette</th><th>encode</th></tr></thead><tbody data-k="rows"></tbody></table></div>
+<div class="dbg-sub2">glyph events (newest last)</div><pre class="dbg-mini" data-k="log"></pre>`,
+        start() {
+            const stats = PlayerGlyphs.stats();
+            G.st = PLAYER_GLYPHS.map((g, i) => { const miss = stats.missing.includes(i); return { name: g.n, state: miss ? "queued" : "gif", how: miss ? "" : "cached", frames: 0, of: 0, unique: 0, kb: 0, wall: 0, cap: 0, pal: 0, enc: 0, showing: "" }; });
+            G.cur = stats.pos; G.busy = null; G.buildMs = 0; G.built = 0; G.log.length = 0;
+            G.prev = PlayerGlyphs.onEvent;
+            G.handler = (type, d) => {
+                const s = d.idx != null ? G.st[d.idx] : null;
+                if (type === "cache-scan") { (d.idxs || []).forEach((i) => { G.st[i].state = "gif"; G.st[i].how = "cached"; }); gsay("cache scan: " + d.cached + " of " + d.total + " glyphs already stored in IndexedDB"); }
+                else if (type === "step") { G.cur = d.idx; gsay("track step \u2192 #" + (d.idx + 1) + " " + d.name + (d.cached ? " (GIF cached)" : " (no GIF yet)")); }
+                else if (type === "show-svg") { s.showing = "svg"; gsay(d.name + ": showing live SVG (cache miss, GIF is being built)"); }
+                else if (type === "build-start") { s.state = "build"; s.of = d.frames; G.busy = { idx: d.idx, t: performance.now() }; gsay(d.name + ": build started, " + d.frames + " frames, loop " + d.loop + " s, " + d.animations + " css animations retimed"); }
+                else if (type === "capture") { s.frames = d.done; }
+                else if (type === "build-abort") { s.state = "queued"; G.busy = null; gsay(d.name + ": build aborted at frame " + d.at + " (player closed)"); }
+                else if (type === "build-error") { s.state = "fail"; G.busy = null; gsay(d.name + ": FAILED " + d.message); }
+                else if (type === "cache-unavailable") { s.state = "fail"; G.busy = null; gsay(d.name + ": the browser refused storage, GIF dropped (" + d.kb.toFixed(0) + " KB)"); }
+                else if (type === "cache-corrupt-retained") gsay(d.name + ": stored GIF would not decode and could not be deleted");
+                else if (type === "stored") {
+                    s.state = "gif"; s.how = d.how; G.busy = null;
+                    if (d.how === "built") { Object.assign(s, { frames: d.frames, of: d.frames, unique: d.unique, kb: d.kb, wall: d.wallMs, cap: d.captureMs, pal: d.paletteMs, enc: d.encodeMs }); G.buildMs += d.wallMs; G.built++; gsay(d.name + ": GIF stored, " + d.kb.toFixed(0) + " KB, " + d.unique + " unique of " + d.frames + " frames, " + fmt(d.wallMs) + " (capture " + fmt(d.captureMs) + ", palette " + fmt(d.paletteMs) + ", encode " + fmt(d.encodeMs) + ")"); }
+                    else gsay(d.name + ": GIF found in cache, no build needed");
+                }
+                else if (type === "show-gif") { s.showing = "gif"; s.kb = s.kb || d.kb; gsay(d.name + ": GIF on screen (" + d.kb.toFixed(0) + " KB)" + (d.swapped ? ", swapped from svg at loop end after waiting " + fmt(d.waitedMs) + ", svg removed" : ", no svg involved")); }
+                if (S.glyphs.run && vis()) DEFS.glyphs.tick();
+            };
+            PlayerGlyphs.onEvent = G.handler;
+            gsay("glyph section on; glyph work starts when a player opens");
+        },
+        stop() { if (PlayerGlyphs.onEvent === G.handler) PlayerGlyphs.onEvent = G.prev || null; G.handler = null; G.st = []; G.log.length = 0; },
+        tick() {
+            if (!G.st.length) return;
+            const stats = PlayerGlyphs.stats(), N = G.st.length, ic = document.querySelector(".audio-icon");
+            const svgOn = ic && ic.querySelector("svg.gl") ? 1 : 0, gifOn = ic && ic.querySelector("img.gl") ? 1 : 0, live = document.querySelectorAll("svg.gl").length;
+            const sumKb = G.st.reduce((a, x) => a + x.kb, 0), busy = G.busy;
+            const kv = [
+                ["on tile now", gifOn ? "GIF (svg gone, 0 svg animations)" : svgOn ? "live SVG (css animations running)" : "nothing yet"],
+                ["svg elements in page", live + " (each runs css animations; the off-screen build copy lives only while its frames are timed)"],
+                ["converter", busy ? "building #" + (busy.idx + 1) + " " + G.st[busy.idx].name + ": frame " + G.st[busy.idx].frames + "/" + G.st[busy.idx].of + ", running " + fmt(performance.now() - busy.t) : "idle (" + (stats.queue ? "gap between glyphs" : stats.active ? "nothing left to build" : "waiting for a player") + ")"],
+                ["glyphs as GIF", stats.cached + " / " + N + " in cache (" + sumKb.toFixed(0) + " KB built this session)"],
+                ["still missing", stats.missing.length ? stats.missing.map((i) => "#" + (i + 1)).join(" ") + (stats.failed ? " (" + stats.failed + " failed, retried later)" : "") : "none, all glyphs are cached"],
+                ["conversion time", "total " + fmt(G.buildMs) + (G.built ? ", avg " + fmt(G.buildMs / G.built) + " per glyph (" + G.built + " built)" : "")],
+                ["track position", "#" + (stats.pos + 1) + " of " + N + " \u00b7 " + stats.views + " player view(s)"],
+            ];
+            setHtml(S.glyphs.body.querySelector("[data-k=kv]"), kv.map((r) => "<span>" + r[0] + "</span><span>" + E(r[1]) + "</span>").join(""));
+            const maxW = Math.max(1, ...G.st.map((x) => x.wall));
+            setHtml(S.glyphs.body.querySelector("[data-k=rows]"), G.st.map((x, i) => {
+                const label = x.state === "gif" ? (x.how === "found" || x.how === "cached" ? "cached" : "GIF") : x.state === "build" ? "build " + x.frames + "/" + x.of : x.state === "fail" ? "failed" : "queued";
+                const showing = x.showing && i === G.cur ? " \u25c0 " + x.showing : "";
+                return `<tr class="${i === G.cur ? "cur" : ""}"><td>${i + 1} ${E(x.name)}${showing}</td><td class="s-${x.state}">${label}</td><td>${x.unique ? x.unique + "/" + x.of : ""}</td><td>${x.kb ? x.kb.toFixed(0) : ""}</td><td>${x.wall ? fmt(x.wall) + ' <i class="dbg-bar" style="width:' + Math.round(x.wall / maxW * 40) + 'px"></i>' : ""}</td><td>${x.cap ? fmt(x.cap) : ""}</td><td>${x.pal ? fmt(x.pal) : ""}</td><td>${x.enc ? fmt(x.enc) : ""}</td></tr>`;
+            }).join(""));
+            const lg = S.glyphs.body.querySelector("[data-k=log]"), txt = G.log.join("\n");
+            if (lg._h !== txt) { const end = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 8; lg._h = txt; lg.textContent = txt; if (end) lg.scrollTop = lg.scrollHeight; }
+            S.glyphs.sum.textContent = stats.cached + "/" + N + " GIF" + (busy ? " \u00b7 building" : "");
+        },
+    };
+
+    DEFS.res = {
+        ms: 1000,
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-note">Timer, rAF and observer counts only include what was created after this section was switched on. Heap needs a Chromium browser.</div>`,
+        start() {
+            Object.assign(RES, { frames: 0, fps: [], last: { t: performance.now(), made: 0, madeI: 0, raf: 0 }, longN: 0, longMs: 0, longMax: 0, longLast: "", heapPeak: 0, est: "" });
+            RES.t.made = 0; RES.t.madeI = 0; RES.t.raf = 0; RES.t.pending.clear(); RES.t.ivl.clear(); RES.obs = {};
+            patch("counters", "res", () => {}, installers.counters);
+            try { RES.po = new NPO((l) => { for (const e of l.getEntries()) { RES.longN++; RES.longMs += e.duration; RES.longMax = Math.max(RES.longMax, e.duration); RES.longLast = stamp(Date.now()) + " " + Math.round(e.duration) + " ms"; if (e.duration >= 100) push("perf", "long task " + Math.round(e.duration) + " ms"); } }); RES.po.observe({ entryTypes: ["longtask"] }); } catch (e) { RES.po = null; }
+        },
+        stop() { unpatch("counters", "res"); if (RES.po) { try { RES.po.disconnect(); } catch (e) { swallow(e); } RES.po = null; } DEFS.res.vis(false); RES.t.pending.clear(); RES.t.ivl.clear(); },
+        // The frame counter only runs while the panel is open and visible.
+        vis(want) {
+            if (!want) RES.primed = false;
+            if (want && !RES.fpsRaf) { const loop = () => { RES.frames++; RES.fpsRaf = nRAF(loop); }; RES.fpsRaf = nRAF(loop); }
+            else if (!want && RES.fpsRaf) { cancelAnimationFrame(RES.fpsRaf); RES.fpsRaf = 0; }
+        },
+        tick() {
+            const now = performance.now(), L = RES.last, dt = Math.max(0.001, (now - L.t) / 1000), T = RES.t;
+            if (!RES.primed) { RES.primed = true; RES.frames = 0; Object.assign(L, { t: now, made: T.made, madeI: T.madeI, raf: T.raf }); setHtml(S.res.body.querySelector("[data-k=kv]"), "<span>frame rate</span><span>measuring\u2026</span>"); return; }
+            const fps = RES.frames / dt; RES.frames = 0; RES.fps.push(fps); if (RES.fps.length > 10) RES.fps.shift();
+            const perS = (a, b) => ((a - b) / dt).toFixed(1);
+            const mem = performance.memory;
+            if (mem) RES.heapPeak = Math.max(RES.heapPeak, mem.usedJSHeapSize);
+            if (!RES.estAt || now - RES.estAt > 5000) {
+                RES.estAt = now;
+                try { if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { RES.est = (e.usage / 1048576).toFixed(1) + " MB of " + (e.quota / 1048576 / 1024).toFixed(1) + " GB quota"; }).catch(() => {}); } catch (e) { swallow(e); }
+                let n = 0, ch = 0;
+                try { n = store.length; for (let i = 0; i < n; i++) { const k = store.key(i); ch += k.length + (store.getItem(k) || "").length; } } catch (e) { swallow(e); }
+                RES.lsInfo = n + " keys, ~" + (ch * 2 / 1024).toFixed(1) + " KB";
+                RES.dom = document.getElementsByTagName("*").length;
+                try { RES.anim = document.getAnimations ? document.getAnimations().length : "?"; } catch (e) { RES.anim = "?"; }
+            }
+            const rows = [], kv = (k, v) => rows.push("<span>" + k + "</span><span>" + v + "</span>");
+            kv("frame rate", fps.toFixed(0) + " fps now \u00b7 min " + Math.min(...RES.fps).toFixed(0) + " of the last " + RES.fps.length + " s \u00b7 page rAF calls " + perS(T.raf, L.raf) + "/s");
+            kv("long tasks", RES.longN + " (>50 ms), " + fmt(RES.longMs) + " total, longest " + fmt(RES.longMax) + (RES.longLast ? ", last " + RES.longLast : "") + (RES.po ? "" : " (not supported here)"));
+            kv("JS heap", mem ? (mem.usedJSHeapSize / 1048576).toFixed(1) + " MB used \u00b7 peak " + (RES.heapPeak / 1048576).toFixed(1) + " MB \u00b7 limit " + (mem.jsHeapSizeLimit / 1048576).toFixed(0) + " MB" : "n/a");
+            kv("storage", E(RES.est || "measuring\u2026") + " \u00b7 localStorage " + E(RES.lsInfo));
+            kv("DOM", (RES.dom || "?") + " nodes \u00b7 " + RES.anim + " running css/web animations");
+            kv("timers", T.pending.size + " pending timeouts \u00b7 " + T.ivl.size + " live intervals \u00b7 created " + perS(T.made, L.made) + " timeouts/s, " + T.madeI + " intervals total");
+            const ob = RES.obs;
+            kv("observers", Object.keys(ob).map((k) => k.replace("Observer", "") + " " + ob[k].live + " live (" + ob[k].made + " made)").join(" \u00b7 ") || "none seen");
+            Object.assign(L, { t: now, made: T.made, madeI: T.madeI, raf: T.raf });
+            setHtml(S.res.body.querySelector("[data-k=kv]"), rows.join(""));
+            S.res.sum.textContent = fps.toFixed(0) + " fps" + (RES.longN ? " \u00b7 " + RES.longN + " long" : "");
+        },
+    };
+
+    DEFS.page = {
+        ms: 1000,
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-sub2">localStorage (read-only; \u25cf = a setting the Reset button clears)</div><div class="dbg-sx"><table class="dbg-t"><thead><tr><th>key</th><th>size</th><th>value</th></tr></thead><tbody data-k="ls"></tbody></table></div>`,
+        start() {}, stop() {},
+        tick() {
+            const rows = [], kv = (k, v) => rows.push("<span>" + k + "</span><span>" + v + "</span>"), de = document.documentElement, mq = (q) => window.matchMedia && matchMedia(q).matches;
+            const g = (k) => { try { return store.getItem(k); } catch (e) { return null; } };
+            kv("theme", E(g("theme") || "auto") + " \u00b7 applied data-theme=" + E(de.getAttribute("data-theme") || "\u2014"));
+            kv("variant", "mode " + E(g("themeMode") || "default") + " \u00b7 data-variant=" + E(de.getAttribute("data-variant") || "\u2014") + " \u00b7 data-vivid=" + E(de.getAttribute("data-vivid") || "\u2014") + " \u00b7 data-depth=" + E(de.getAttribute("data-depth") || "\u2014"));
+            kv("custom color", E(g("themeCustomColor") || "none") + " \u00b7 intensity " + E(g("themeColorIntensity") || "default") + " \u00b7 muted " + E(g("themeMutedColors") || "\u2014") + " \u00b7 random per visit " + E(g("themeRandomColor") || "off"));
+            kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
+            kv("text size", currentFontSize + " px interface \u00b7 " + previewFontSize + " preview");
+            kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
+            kv("source", (LOCAL.active ? "local folder" : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
+            kv("twin panels", TWIN.on ? "on \u00b7 split " + Math.round(TWIN.r) + "% \u00b7 " + (TWIN.vert || document.body.classList.contains("twin-stacked") ? "stacked" : "side by side") + " \u00b7 active panel " + TWIN.active + (TWIN.panes ? " \u00b7 " + TWIN.panes.map((p) => "#" + p.id + " " + p.source + "/" + p.view + " /" + E((p.path || []).join("/"))).join(" | ") : "") : "off");
+            setHtml(S.page.body.querySelector("[data-k=kv]"), rows.join(""));
+            const resetSet = new Set(RESET_SETTING_KEYS), keys = [];
+            try { for (let i = 0; i < store.length; i++) keys.push(store.key(i)); } catch (e) { swallow(e); }
+            keys.sort((a, b) => (resetSet.has(b) ? 1 : 0) - (resetSet.has(a) ? 1 : 0) || a.localeCompare(b));
+            setHtml(S.page.body.querySelector("[data-k=ls]"), keys.map((k) => { const v = g(k) || ""; return `<tr><td>${resetSet.has(k) ? "\u25cf " : ""}${E(k)}</td><td>${v.length > 1024 ? (v.length / 1024).toFixed(1) + " K" : v.length + " B"}</td><td class="dbg-val">${E(clip(v.replace(/\s+/g, " "), 90))}</td></tr>`; }).join(""));
+            S.page.sum.textContent = currentView + (TWIN.on ? " \u00b7 twin" : "") + " \u00b7 " + keys.length + " keys";
+        },
+    };
+
+    // ---- start / stop one section
+    function syncTick(id) {
+        const s = S[id], d = DEFS[id];
+        const want = s.run && vis() && !cfg.fold[id];
+        if (d.tick) {
+            if (want && !s.ivl) { s.ivl = nSI(() => { if (!document.hidden) guard(() => d.tick()); }, d.ms); guard(() => d.tick()); }
+            else if (!want && s.ivl) { nCI(s.ivl); s.ivl = 0; }
+        }
+        if (d.vis) d.vis(want);
+    }
+    function startSec(id) {
+        const s = S[id];
+        if (s.run) return;
+        s.run = true;
+        guard(() => DEFS[id].start());
+        syncTick(id);
+        if (id === "events") { logDirty = true; schedule(); }
+        if (id === "errors") { errDirty = true; schedule(); }
+    }
+    function stopSec(id) {
+        const s = S[id];
+        if (!s.run) return;
+        s.run = false;
+        if (s.ivl) { nCI(s.ivl); s.ivl = 0; }
+        unlisten(s);
+        guard(() => DEFS[id].stop());
+        if (DEFS[id].vis) DEFS[id].vis(false);
+        s.sum.textContent = "off";
+    }
+    function applySecs() {
+        SECS.forEach(([id]) => {
+            const s = S[id], shown = !!cfg.shown[id], on = isOn(id);
+            s.sec.hidden = !shown;
+            s.sec.classList.toggle("off", !cfg.on[id]);
+            s.sec.classList.toggle("fold", !!cfg.fold[id]);
+            const sw = s.sec.querySelector("[data-on]"); if (sw) sw.checked = !!cfg.on[id];
+            const fb = s.sec.querySelector("[data-fold]"); if (fb) { fb.setAttribute("aria-expanded", String(!cfg.fold[id])); fb.textContent = cfg.fold[id] ? "\u25b8" : "\u25be"; }
+            if (on) startSec(id); else stopSec(id);
+        });
+    }
+
+    // ---- throttled UI work
+    function schedule() { if (!uiT) uiT = nST(flushUi, 250); }
+    function flushUi() {
+        uiT = 0;
+        if (!open) return;
+        updSum();
+        if (!vis()) return;
+        if (logDirty && !paused) renderLog();
+        if (errDirty) renderErrs();
+    }
+    function updSum() {
+        if (!sumEl) return;
+        const t = (S.events.run ? kept() + " ev" : "") + (S.errors.run ? (S.events.run ? " \u00b7 " : "") + errTotal + " err" : "");
+        if (sumEl._h !== t) { sumEl._h = t; sumEl.textContent = t; }
+        sumEl.classList.toggle("bad", errTotal > 0);
+        if (S.events.run) S.events.sum.textContent = kept() + " kept \u00b7 " + total + " total";
+        if (S.errors.run) S.errors.sum.textContent = errTotal ? errTotal + " seen" : "none";
+    }
+    const MAXV = 400;
+    function renderLog() {
+        logDirty = false;
+        const pre = S.events.body.querySelector(".dbg-log");
+        if (!pre) return;
+        const f = allLines().filter(matcher()), shown = f.slice(-MAXV);
+        const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 14, prev = pre.scrollTop;
+        const html = shown.map((e) => `<span class="c-${e.c}"><i>${stamp(e.t)}</i> <b>${e.c}</b> ${E(e.m)}</span>`).join("");
+        if (pre._h !== html) { pre._h = html; pre.innerHTML = html; pre.scrollTop = atEnd ? pre.scrollHeight : prev; }
+        const note = S.events.body.querySelector(".dbg-note");
+        if (note && !note._keep) note.textContent = f.length + " shown" + (f.length > MAXV ? " (last " + MAXV + ")" : "") + " of " + kept() + " kept \u00b7 " + total + " since on" + (paused ? " \u00b7 paused, " + newPaused + " new" : "");
+        const pb = S.events.body.querySelector("[data-ev=pause]");
+        if (pb) { pb.textContent = paused ? "Resume" + (newPaused ? " (+" + newPaused + ")" : "") : "Pause"; pb.setAttribute("aria-pressed", String(paused)); }
+    }
+    function renderErrs() {
+        errDirty = false;
+        const box = S.errors.body.querySelector(".dbg-errs");
+        setHtml(box, errs.length ? errs.slice(-100).reverse().map((e) => `<div class="dbg-er"><i>${stamp(e.t)}</i> <b>${E(e.k)}</b> ${E(e.m)}${e.s ? " <small>" + E(e.s) + "</small>" : ""}</div>`).join("") : '<div class="dbg-none">no errors since this section was switched on</div>');
+    }
+    const flash = (sec, msg) => { const n = S[sec].body.querySelector(".dbg-note"); if (!n) return; n.textContent = msg; n._keep = true; nST(() => { n._keep = false; if (sec === "events") { logDirty = true; schedule(); } else n.textContent = ""; }, 2500); };
+    const headerText = () => "file viewer debug log\n" + new Date().toString() + "\n" + location.href.replace(/#.*/, "") + "\n" + navigator.userAgent + "\n" + innerWidth + "x" + innerHeight + " @" + devicePixelRatio + "\n\n";
+    function copyText(text, sec, label) {
+        const done = () => flash(sec, "Copied " + label + ".");
+        const fallback = () => { try { const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;left:-999px;top:0;opacity:0"; root.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done(); } catch (e) { flash(sec, "Copy was refused by the browser."); } };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    }
+    function exportText() {
+        const lines = allLines().filter(matcher());
+        const blob = new Blob([headerText() + lines.map(line).join("\n") + "\n"], { type: "text/plain" }), a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        const d = new Date();
+        a.download = "file-viewer-debug-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + ".txt";
+        root.appendChild(a); a.click(); a.remove();
+        nST(() => URL.revokeObjectURL(a.href), 4000);
+        flash("events", "Exported " + lines.length + " lines.");
+    }
+
+    // ---- geometry
+    const VW = () => document.documentElement.clientWidth || window.innerWidth, VH = () => window.innerHeight;
+    function defaultGeom() {
+        const vw = VW(), vh = VH(), small = vw < 700;
+        cfg.w = small ? Math.min(vw - 16, 480) : Math.min(580, Math.round(vw * 0.45));
+        cfg.h = small ? Math.round(vh * 0.5) : Math.min(560, Math.round(vh * 0.62));
+        cfg.x = small ? Math.round((vw - cfg.w) / 2) : vw - cfg.w - 12;
+        cfg.y = vh - cfg.h - (small ? 8 : 12);
+        cfg.dock = "";
+    }
+    function applyGeom() {
+        const vw = VW(), vh = VH();
+        cfg.w = Math.max(Math.min(MIN_W, vw), Math.min(cfg.w, vw));
+        cfg.h = Math.max(Math.min(MIN_H, vh), Math.min(cfg.h, vh));
+        const hh = cfg.collapsed ? (root.offsetHeight || BAR_H) : cfg.h;
+        cfg.x = Math.max(0, Math.min(cfg.x, vw - cfg.w));
+        cfg.y = Math.max(0, Math.min(cfg.y, vh - hh));
+        root.style.left = Math.round(cfg.x) + "px"; root.style.top = Math.round(cfg.y) + "px"; root.style.width = Math.round(cfg.w) + "px";
+        root.style.height = cfg.collapsed ? "auto" : Math.round(cfg.h) + "px";
+        root.style.setProperty("--dbg-logh", Math.max(110, Math.round(cfg.h * 0.4)) + "px");
+    }
+    function dockTo(side) {
+        const vw = VW(), vh = VH();
+        if (side === "float") { cfg.dock = ""; defaultGeom(); }
+        else {
+            cfg.dock = side;
+            if (side === "left" || side === "right") { cfg.h = vh; cfg.y = 0; cfg.w = Math.min(cfg.w, Math.round(vw * 0.9)); cfg.x = side === "left" ? 0 : vw - cfg.w; }
+            else { cfg.w = vw; cfg.x = 0; cfg.h = Math.min(cfg.h, Math.round(vh * 0.8)); cfg.y = side === "top" ? 0 : vh - cfg.h; }
+        }
+        cfg.collapsed = false; root.classList.remove("min"); applyGeom(); syncAll(); save();
+    }
+    function setCollapsed(on) {
+        cfg.collapsed = !!on;
+        root.classList.toggle("min", cfg.collapsed);
+        const b = root.querySelector('[data-act="fold"]');
+        b.textContent = cfg.collapsed ? "\u25b4" : "\u25be"; b.setAttribute("aria-label", cfg.collapsed ? "Expand panel" : "Collapse panel"); b.setAttribute("aria-expanded", String(!cfg.collapsed));
+        applyGeom(); syncAll();
+        if (!cfg.collapsed) { logDirty = true; errDirty = true; flushUi(); }
+        save();
+    }
+    function syncAll() { SECS.forEach(([id]) => syncTick(id)); }
+    function drag(e, mode) {
+        if (e.button > 0) return;
+        if (mode === "move" && e.target.closest("button,input,select,label,a")) return;
+        e.preventDefault();
+        const h = e.currentTarget;
+        try { h.setPointerCapture(e.pointerId); } catch (x) { swallow(x); }
+        const sx = e.clientX, sy = e.clientY, g = { x: cfg.x, y: cfg.y, w: cfg.w, h: cfg.collapsed ? root.offsetHeight : cfg.h };
+        let raf = 0, last = e;
+        root.classList.add("drag");
+        const frame = () => {
+            raf = 0;
+            const dx = last.clientX - sx, dy = last.clientY - sy, vw = VW(), vh = VH(), snap = !last.altKey;
+            if (mode === "move") {
+                let x = Math.max(0, Math.min(g.x + dx, vw - g.w)), y = Math.max(0, Math.min(g.y + dy, vh - g.h));
+                if (snap) {
+                    if (x < SNAP) x = 0; else if (vw - (x + g.w) < SNAP) x = vw - g.w;
+                    if (y < SNAP) y = 0; else if (vh - (y + g.h) < SNAP) y = vh - g.h;
+                }
+                cfg.x = x; cfg.y = y;
+            } else {
+                let { x, y, w, h: hh } = g;
+                if (mode.includes("e")) w = Math.max(MIN_W, g.w + dx);
+                if (mode.includes("s")) hh = Math.max(MIN_H, g.h + dy);
+                if (mode.includes("w")) { w = Math.max(MIN_W, g.w - dx); x = g.x + g.w - w; }
+                if (mode.includes("n")) { hh = Math.max(MIN_H, g.h - dy); y = g.y + g.h - hh; }
+                if (x < 0) { if (mode.includes("w")) w += x; x = 0; }
+                if (y < 0) { if (mode.includes("n")) hh += y; y = 0; }
+                if (x + w > vw) w = vw - x;
+                if (y + hh > vh) hh = vh - y;
+                if (snap) {
+                    if (mode.includes("w") && x < SNAP) { w += x; x = 0; }
+                    if (mode.includes("e") && vw - (x + w) < SNAP) w = vw - x;
+                    if (mode.includes("n") && y < SNAP) { hh += y; y = 0; }
+                    if (mode.includes("s") && vh - (y + hh) < SNAP) hh = vh - y;
+                }
+                cfg.x = x; cfg.y = y; cfg.w = w; cfg.h = hh;
+            }
+            applyGeom();
+        };
+        const move = (ev) => { last = ev; if (!raf) raf = nRAF(frame); };
+        const end = () => {
+            h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", end); h.removeEventListener("pointercancel", end);
+            root.classList.remove("drag");
+            if (raf) { cancelAnimationFrame(raf); frame(); }
+            cfg.dock = ""; save();
+        };
+        h.addEventListener("pointermove", move); h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+    }
+    const onWinResize = () => { if (resizeRaf) return; resizeRaf = nRAF(() => { resizeRaf = 0; if (!root) return; if (cfg.dock) dockTo(cfg.dock); else applyGeom(); }); };
+
+    // ---- DOM and CSS (built on the first open only)
+    const CSS = `
+#dbgPanel{position:fixed;left:0;top:0;z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;min-height:0;max-width:100vw;max-height:100vh;margin:0;padding:0;overflow:hidden;background:#0b0b0f;color:#f4f4f6;border:2px solid #a2a2ae;border-radius:0;box-shadow:0 0 0 1px #000,0 8px 28px rgba(0,0,0,.65);font:var(--dbg-fs,12px)/1.45 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace;text-align:left;letter-spacing:normal;text-transform:none;text-shadow:none;filter:none;transform:none;opacity:1;visibility:visible;forced-color-adjust:none;color-scheme:dark;outline:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+#dbgPanel *,#dbgPanel *::before,#dbgPanel *::after{box-sizing:border-box;forced-color-adjust:none;border-radius:0;text-shadow:none;letter-spacing:normal;text-transform:none;transition:none;animation:none}
+#dbgPanel [hidden]{display:none!important}
+#dbgPanel.min{height:auto!important}
+#dbgPanel.min .dbg-b,#dbgPanel.min .dbg-set,#dbgPanel.min .dbg-r{display:none}
+#dbgPanel .dbg-h{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:3px 5px;background:#22222c;border-bottom:1px solid #a2a2ae;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}
+#dbgPanel.min .dbg-h{border-bottom:0}
+#dbgPanel .dbg-h:focus-visible{outline:2px solid #ffd84a;outline-offset:-2px}
+#dbgPanel .dbg-title{font-weight:700;color:#ffd84a;margin:0;padding:0}
+#dbgPanel .dbg-sum{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#c4c4d0}
+#dbgPanel .dbg-sum.bad{color:#ff9a9a;font-weight:700}
+#dbgPanel button{appearance:none;-webkit-appearance:none;font:inherit;line-height:1.3;color:#f4f4f6;background:#30303c;border:1px solid #9494a2;border-radius:0;padding:2px 8px;margin:0;min-height:24px;min-width:0;cursor:pointer;box-shadow:none;transform:none;text-decoration:none;white-space:nowrap}
+#dbgPanel button:hover{background:#44445a;color:#fff}
+#dbgPanel button:active{background:#58587a}
+#dbgPanel button[aria-pressed=true]{background:#ffd84a;color:#000;border-color:#ffd84a}
+#dbgPanel button:focus-visible,#dbgPanel input:focus-visible,#dbgPanel select:focus-visible,#dbgPanel .dbg-log:focus-visible,#dbgPanel .dbg-errs:focus-visible{outline:2px solid #ffd84a;outline-offset:1px}
+#dbgPanel input[type=search],#dbgPanel select{appearance:auto;-webkit-appearance:auto;font:inherit;color:#f4f4f6;background:#14141c;border:1px solid #9494a2;border-radius:0;padding:2px 4px;margin:0;min-height:24px;box-shadow:none;max-width:100%}
+#dbgPanel input[type=search]{flex:1 1 9em;min-width:7em}
+#dbgPanel input[type=checkbox]{appearance:auto;-webkit-appearance:auto;accent-color:#ffd84a;width:14px;height:14px;min-height:0;margin:0 4px 0 0;padding:0;vertical-align:-2px;cursor:pointer}
+#dbgPanel label{display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+#dbgPanel fieldset{border:0;margin:0;padding:0;min-width:0}
+#dbgPanel .dbg-set{flex:0 0 auto;padding:5px 6px;background:#16161e;border-bottom:1px solid #a2a2ae;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;max-height:45%;overflow:auto}
+#dbgPanel .dbg-set legend{padding:0;color:#c4c4d0;float:left;margin-right:6px}
+#dbgPanel .dbg-set fieldset{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+#dbgPanel .dbg-help{flex:1 1 100%;margin:0;color:#c4c4d0}
+#dbgPanel .dbg-b{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:5px 6px}
+#dbgPanel .dbg-s{margin:0 0 6px;border:1px solid #55556a;background:#0f0f15}
+#dbgPanel .dbg-sh{display:flex;align-items:center;gap:8px;padding:3px 6px;background:#1c1c26}
+#dbgPanel .dbg-sh label{font-weight:700;color:#fff}
+#dbgPanel .dbg-ss{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#c4c4d0;text-align:right}
+#dbgPanel .dbg-sc{padding:5px 6px}
+#dbgPanel .dbg-s.off .dbg-sc,#dbgPanel .dbg-s.fold .dbg-sc{display:none}
+#dbgPanel .dbg-tools{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 4px}
+#dbgPanel .dbg-chips{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 0 4px}
+#dbgPanel .dbg-log,#dbgPanel .dbg-mini,#dbgPanel .dbg-errs{margin:0;padding:3px 5px;font:inherit;color:#f4f4f6;background:#050508;border:1px solid #44445a;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere}
+#dbgPanel .dbg-log{height:var(--dbg-logh,14em);min-height:6em}
+#dbgPanel .dbg-mini,#dbgPanel .dbg-errs{max-height:11em;min-height:2.4em}
+#dbgPanel .dbg-log span{display:block}
+#dbgPanel .dbg-log i,#dbgPanel .dbg-er i{font-style:normal;color:#b4b4c2}
+#dbgPanel .dbg-log b,#dbgPanel .dbg-er b{font-weight:700}
+#dbgPanel .dbg-er{padding:1px 0;border-bottom:1px solid #26262e;color:#ffb0b0}
+#dbgPanel .dbg-er small{color:#c4c4d0}
+#dbgPanel .dbg-none{color:#c4c4d0}
+#dbgPanel .c-click{color:#9fd4ff}#dbgPanel .c-key{color:#d6b8ff}#dbgPanel .c-nav{color:#8ff0d0}#dbgPanel .c-media{color:#ffd84a}#dbgPanel .c-stream{color:#ffb454}#dbgPanel .c-net{color:#9fe8a0}#dbgPanel .c-console{color:#dcdcdc}#dbgPanel .c-error{color:#ff9a9a}#dbgPanel .c-perf{color:#ff9ad6}#dbgPanel .c-setting{color:#b6c8ff}#dbgPanel .c-glyph{color:#e0c08a}#dbgPanel .c-player{color:#8fdcff}#dbgPanel .c-swallowed{color:#b4b4c2}
+#dbgPanel .dbg-note{margin:3px 0 0;color:#c4c4d0}
+#dbgPanel .dbg-tools .dbg-note{margin:0}
+#dbgPanel .dbg-sub2{margin:6px 0 2px;color:#c4c4d0}
+#dbgPanel .dbg-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:1px 12px}
+#dbgPanel .dbg-kv>span:nth-child(odd){color:#c4c4d0}
+#dbgPanel .dbg-kv>span{overflow-wrap:anywhere}
+#dbgPanel .dbg-kv .dbg-g{grid-column:1/-1;margin-top:4px;color:#ffd84a;font-weight:700}
+#dbgPanel .dbg-sx{overflow-x:auto;overscroll-behavior:contain;margin:4px 0}
+#dbgPanel .dbg-t{width:100%;border-collapse:collapse;font:inherit;margin:0;border:0;background:none}
+#dbgPanel .dbg-t td,#dbgPanel .dbg-t th{padding:1px 5px;text-align:right;white-space:nowrap;border:0;background:none;color:#f4f4f6;font:inherit}
+#dbgPanel .dbg-t td:first-child,#dbgPanel .dbg-t th:first-child,#dbgPanel .dbg-t td.dbg-val{text-align:left}
+#dbgPanel .dbg-t td.dbg-val{white-space:normal;overflow-wrap:anywhere;color:#d0d0dc}
+#dbgPanel .dbg-t th{color:#c4c4d0;font-weight:700;border-bottom:1px solid #55556a}
+#dbgPanel .dbg-t tr.cur td{background:#2a2a48}
+#dbgPanel .s-gif{color:#8ff0a8}#dbgPanel .s-build{color:#ffd84a}#dbgPanel .s-queued{color:#b4b4c2}#dbgPanel .s-fail{color:#ff9a9a}
+#dbgPanel .dbg-bar{display:inline-block;height:8px;background:#ffd84a;vertical-align:middle}
+#dbgPanel .dbg-r{position:absolute;z-index:3;touch-action:none;background:transparent}
+#dbgPanel .dbg-r[data-e=n]{top:0;left:12px;right:12px;height:6px;cursor:ns-resize}
+#dbgPanel .dbg-r[data-e=s]{bottom:0;left:12px;right:12px;height:6px;cursor:ns-resize}
+#dbgPanel .dbg-r[data-e=e]{right:0;top:12px;bottom:12px;width:6px;cursor:ew-resize}
+#dbgPanel .dbg-r[data-e=w]{left:0;top:12px;bottom:12px;width:6px;cursor:ew-resize}
+#dbgPanel .dbg-r[data-e=ne]{top:0;right:0;width:14px;height:14px;cursor:nesw-resize}
+#dbgPanel .dbg-r[data-e=nw]{top:0;left:0;width:14px;height:14px;cursor:nwse-resize}
+#dbgPanel .dbg-r[data-e=se]{bottom:0;right:0;width:14px;height:14px;cursor:nwse-resize}
+#dbgPanel .dbg-r[data-e=sw]{bottom:0;left:0;width:14px;height:14px;cursor:nesw-resize}
+#dbgPanel .dbg-r[data-e=se]::after{content:"";position:absolute;right:2px;bottom:2px;width:8px;height:8px;border-right:2px solid #a2a2ae;border-bottom:2px solid #a2a2ae}
+#dbgPanel.drag{user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){#dbgPanel button,#dbgPanel input[type=search],#dbgPanel select{min-height:34px}#dbgPanel input[type=checkbox]{width:20px;height:20px}#dbgPanel .dbg-r[data-e=n],#dbgPanel .dbg-r[data-e=s]{height:14px}#dbgPanel .dbg-r[data-e=e],#dbgPanel .dbg-r[data-e=w]{width:14px}#dbgPanel .dbg-r[data-e=ne],#dbgPanel .dbg-r[data-e=nw],#dbgPanel .dbg-r[data-e=se],#dbgPanel .dbg-r[data-e=sw]{width:26px;height:26px}#dbgPanel .dbg-h{padding:4px 6px}}
+@media print{#dbgPanel{display:none!important}}`;
+
+    function buildDom() {
+        styleEl = document.createElement("style");
+        styleEl.id = "dbgStyle"; styleEl.textContent = CSS;
+        root = document.createElement("div");
+        root.id = "dbgPanel"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Debug panel"); root.setAttribute("aria-modal", "false"); root.tabIndex = -1;
+        const edges = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+        root.innerHTML = `<div class="dbg-h" tabindex="0" role="group" aria-label="Debug panel header. Arrow keys move the panel, Alt plus arrow keys resize it, Enter collapses or expands.">
+<span class="dbg-title">debug</span><span class="dbg-sum" aria-live="off"></span>
+<button type="button" data-act="set" aria-expanded="false" aria-label="Panel settings" title="Settings">Set</button>
+<button type="button" data-act="fold" aria-expanded="true" aria-label="Collapse panel" title="Collapse (Esc)">\u25be</button>
+<button type="button" data-act="off" aria-label="Turn the debug panel off" title="Off">\u00d7</button></div>
+<div class="dbg-set" hidden>
+<fieldset><legend>Sections</legend>${SECS.map(([id, t]) => `<label><input type="checkbox" data-shown="${id}"> ${t}</label>`).join("")}</fieldset>
+<label>Font <select data-set="font" aria-label="Font size">${[10, 11, 12, 13, 14, 16, 18].map((n) => `<option value="${n}">${n} px</option>`).join("")}</select></label>
+<label>Log length <select data-set="logMax" aria-label="Log length in lines">${[100, 200, 500, 1000, 2000].map((n) => `<option value="${n}">${n} lines</option>`).join("")}</select></label>
+<label><input type="checkbox" data-set="top"> Stay on top of dialogs</label>
+<span>Dock <button type="button" data-dock="left">Left</button> <button type="button" data-dock="right">Right</button> <button type="button" data-dock="top">Top</button> <button type="button" data-dock="bottom">Bottom</button> <button type="button" data-dock="float">Float</button></span>
+<p class="dbg-help">Esc collapses \u00b7 drag the header or focus it and use arrows (Shift = bigger steps) \u00b7 Alt+arrows resize \u00b7 edges snap to the window edges (hold Alt while dragging to turn that off)</p></div>
+<div class="dbg-b">${SECS.map(([id, t]) => `<section class="dbg-s" data-sec="${id}"><div class="dbg-sh"><label><input type="checkbox" data-on="${id}"> ${t}</label><span class="dbg-ss">off</span><button type="button" data-fold="${id}" aria-expanded="true" aria-label="Fold ${t}">\u25be</button></div><div class="dbg-sc">${DEFS[id].html}</div></section>`).join("")}</div>
+${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
+        sumEl = root.querySelector(".dbg-sum");
+        SECS.forEach(([id]) => { const s = S[id]; s.sec = root.querySelector(`[data-sec="${id}"]`); s.body = s.sec.querySelector(".dbg-sc"); s.sum = s.sec.querySelector(".dbg-ss"); });
+        // keep clicks, keys and presses inside the panel away from the page's own handlers
+        ["click", "dblclick", "pointerdown", "keydown", "keyup"].forEach((t) => root.addEventListener(t, (e) => e.stopPropagation()));
+        root.querySelector(".dbg-h").addEventListener("pointerdown", (e) => drag(e, "move"));
+        root.querySelector(".dbg-h").addEventListener("dblclick", (e) => { if (!e.target.closest("button")) setCollapsed(!cfg.collapsed); });
+        root.querySelectorAll(".dbg-r").forEach((r) => r.addEventListener("pointerdown", (e) => drag(e, r.dataset.e)));
+        root.addEventListener("click", onClick);
+        root.addEventListener("change", onChange);
+        root.addEventListener("input", (e) => { if (e.target.matches('[data-ev="filter"]')) { filterText = e.target.value; logDirty = true; schedule(); } });
+        root.addEventListener("keydown", onKey);
+        root.querySelector(".dbg-log").addEventListener("scroll", (e) => { const p = e.currentTarget; follow = p.scrollTop + p.clientHeight >= p.scrollHeight - 14; }, { passive: true });
+        // reflect the saved settings in the controls
+        root.querySelectorAll("[data-shown]").forEach((i) => { i.checked = !!cfg.shown[i.dataset.shown]; });
+        root.querySelector('[data-set="font"]').value = String(cfg.font);
+        root.querySelector('[data-set="logMax"]').value = String(cfg.logMax);
+        root.querySelector('[data-set="top"]').checked = cfg.top;
+        root.querySelectorAll("[data-cat]").forEach((i) => { i.checked = !cfg.catOff.includes(i.dataset.cat); });
+        root.classList.toggle("min", cfg.collapsed);
+        applyFont();
+    }
+    function applyFont() { root.style.setProperty("--dbg-fs", cfg.font + "px"); root.style.zIndex = cfg.top ? "2147483000" : "900"; }
+
+    function onClick(e) {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const act = b.dataset.act, ev = b.dataset.ev, er = b.dataset.er, gl = b.dataset.gl;
+        if (act === "off") { dbgOpen(false); return; }
+        if (act === "fold") { setCollapsed(!cfg.collapsed); return; }
+        if (act === "set") { const st = root.querySelector(".dbg-set"); st.hidden = !st.hidden; b.setAttribute("aria-expanded", String(!st.hidden)); return; }
+        if (b.dataset.dock) { dockTo(b.dataset.dock); return; }
+        if (b.dataset.fold) { const id = b.dataset.fold; cfg.fold[id] = cfg.fold[id] ? 0 : 1; applySecsKeepRun(); syncTick(id); if (id === "events") { logDirty = true; flushUi(); } if (id === "errors") { errDirty = true; flushUi(); } save(); return; }
+        if (ev === "pause") { paused = !paused; if (!paused) { newPaused = 0; logDirty = true; } renderLog(); return; }
+        if (ev === "clear") { total = 0; buf = new Array(cap); newPaused = 0; logDirty = true; renderLog(); return; }
+        if (ev === "copy") { const l = allLines().filter(matcher()); copyText(headerText() + l.map(line).join("\n"), "events", l.length + " lines"); return; }
+        if (ev === "export") { exportText(); return; }
+        if (er === "clear") { errs.length = 0; errTotal = 0; errDirty = true; flushUi(); return; }
+        if (er === "copy") { copyText(headerText() + errs.map((x) => stamp(x.t) + "  " + x.k + ": " + x.m + (x.s ? " (" + x.s + ")" : "")).join("\n"), "errors", errs.length + " errors"); return; }
+        if (gl === "step") { const ic = document.querySelector(".audio-icon"); if (ic) PlayerGlyphs.show(ic); return; }
+        if (gl === "clear") { try { store.removeItem("glyphPos"); } catch (x) { swallow(x); } const r = indexedDB.deleteDatabase("player-glyph-gif"); r.onsuccess = r.onerror = r.onblocked = () => location.reload(); }
+    }
+    const applySecsKeepRun = () => { SECS.forEach(([id]) => { const s = S[id]; s.sec.classList.toggle("fold", !!cfg.fold[id]); const fb = s.sec.querySelector("[data-fold]"); fb.setAttribute("aria-expanded", String(!cfg.fold[id])); fb.textContent = cfg.fold[id] ? "\u25b8" : "\u25be"; }); };
+    function onChange(e) {
+        const t = e.target;
+        if (t.dataset.on) { cfg.on[t.dataset.on] = t.checked ? 1 : 0; applySecs(); save(); return; }
+        if (t.dataset.shown) { cfg.shown[t.dataset.shown] = t.checked ? 1 : 0; applySecs(); save(); return; }
+        if (t.dataset.cat) { cfg.catOff = CATS.filter((c) => { const i = root.querySelector(`[data-cat="${c}"]`); return i && !i.checked; }); logDirty = true; renderLog(); save(); return; }
+        if (t.dataset.set === "font") { cfg.font = +t.value; applyFont(); save(); return; }
+        if (t.dataset.set === "logMax") { cfg.logMax = +t.value; setCap(cfg.logMax); logDirty = true; renderLog(); updSum(); save(); return; }
+        if (t.dataset.set === "top") { cfg.top = t.checked; applyFont(); save(); }
+    }
+    function onKey(e) {
+        if (e.key === "Escape") {
+            e.preventDefault();
+            if (!cfg.collapsed) { setCollapsed(true); const b = root.querySelector('[data-act="fold"]'); if (b) b.focus(); }
+            return;
+        }
+        if (e.target !== root.querySelector(".dbg-h")) return;
+        const step = e.shiftKey ? 50 : 10;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setCollapsed(!cfg.collapsed); return; }
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0, dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        if (!dx && !dy) return;
+        e.preventDefault();
+        if (e.altKey) { cfg.w += dx; if (!cfg.collapsed) cfg.h += dy; } else { cfg.x += dx; cfg.y += dy; }
+        cfg.dock = ""; applyGeom(); save();
+    }
+
+    // ---- open / close
+    function openPanel(persist) {
+        if (open) return;
+        if (!root) buildDom();
+        open = true;
+        document.head.appendChild(styleEl);
+        document.body.appendChild(root);
+        if (cfg.x == null || cfg.y == null || cfg.w < MIN_W || cfg.h < MIN_H) defaultGeom();
+        applyGeom();
+        setCollapsed(cfg.collapsed);
+        applySecs();
+        dbgSink = sink;
+        window.addEventListener("resize", onWinResize);
+        document.addEventListener("visibilitychange", syncAll);
+        if (persist) try { store.setItem(DBG_ON_KEY, "1"); } catch (e) { swallow(e); }
+        syncAll();
+        if (persist && !cfg.collapsed) root.focus({ preventScroll: true });
+    }
+    function closePanel(persist) {
+        if (!open) return;
+        flushCfg(); nCT(saveT); saveT = 0;
+        SECS.forEach(([id]) => stopSec(id));
+        open = false;
+        dbgSink = null;
+        window.removeEventListener("resize", onWinResize);
+        document.removeEventListener("visibilitychange", syncAll);
+        nCT(uiT); uiT = 0;
+        root.remove(); styleEl.remove();
+        buf = []; total = 0; paused = false; newPaused = 0; filterText = ""; attempts.length = 0; tracked.clear();
+        const f = root.querySelector('[data-ev="filter"]'); if (f) f.value = "";
+        if (persist) try { store.removeItem(DBG_ON_KEY); } catch (e) { swallow(e); }
+    }
+    return { open: openPanel, close: closePanel, isOpen: () => open };
+}
+
 init();
+dbgBoot();
     </script>
     <script type="text/plain" id="hlsSrc">
     /* Lean HLS engine (RFC 8216). Written for this page: no dependencies, no license to carry.
