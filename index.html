@@ -5814,16 +5814,26 @@ function ensureAudioGraph() {
 }
 // Routes a media element through the leveler / equalizer / limiter chain.
 function setupAudioNormalization(mediaElement) {
-    // An element can connect to only one MediaElementSourceNode; skip if already wired (elements are reused).
-    if (normalizedElements.has(mediaElement)) return;
     try {
         mediaElement.crossOrigin = "anonymous";
         ensureAudioGraph();
         // Try during setup, then retry from the media play event if autoplay policy kept it suspended.
         if (audioCtx.state === "suspended") audioCtx.resume().catch((err) => swallow(err));
-        const source = audioCtx.createMediaElementSource(mediaElement);
-        normalizedElements.add(mediaElement);
-        mediaSources.set(mediaElement, source);
+        // An element can have only one MediaElementAudioSourceNode in its lifetime, so once wired the node is
+        // kept in mediaSources and reused. It cannot be recreated (the browser refuses), and leaving it
+        // disconnected keeps the element silent, since its audio reaches the speakers only through it.
+        let source = mediaSources.get(mediaElement);
+        if (!source) {
+            source = audioCtx.createMediaElementSource(mediaElement);
+            normalizedElements.add(mediaElement);
+            mediaSources.set(mediaElement, source);
+        } else if (levelers.get(mediaElement)) {
+            return; // already routed through a live leveler: rebuilding it would reset a playing stream
+        }
+        // The leveler is per wiring, not per element: releaseMediaElement stops it, so a reused element gets a
+        // fresh one around the same source node. Clear the node's outputs first (a setup that failed midway may
+        // have left it wired straight to audioPost).
+        try { source.disconnect(); } catch (e) { swallow(e); }
         // From here the element is heard only through the graph, so a failure below must not leave it unplugged.
         try {
             const lvNew = buildLeveler(audioCtx, source, mediaElement);
@@ -13056,7 +13066,9 @@ function releaseMediaElement(el) {
         const source = mediaSources.get(el);
         if (source) {
             try { source.disconnect(); } catch (e) { swallow(e); }
-            mediaSources.delete(el);
+            // The node itself stays in mediaSources: the element can never be given a second
+            // MediaElementAudioSourceNode, so a later reuse re-connects this one (see setupAudioNormalization).
+            // For an element that is discarded here, the WeakMap entry goes away with it.
         }
         el.onplaying = el.onwaiting = el.onerror = el.onended = el.onpause = el.onplay = el.ontimeupdate = el.onloadeddata = null;
         el.pause();
@@ -13148,6 +13160,11 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
             }
             updateMediaSessionTitle(title);
         }
+        // A reused element carries no per-open state: restore the audio graph (releaseMediaElement stops its
+        // leveler but keeps the element's source node) and, for audio, the glyph wiring if closing the player
+        // disposed it. Both no-op while the element is still fully wired, so reconnect attempts change nothing.
+        if (cors) setupAudioNormalization(el);
+        if (kind === "audio" && !autoSwapRegistry.has(el)) wirePlayerIconTap(n);
     }
     return el;
 }
