@@ -648,7 +648,7 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 }
 .lbl-short { display: none; }
 .bico-x { display: none; }
-/* Button style option (Settings > Appearance): icons (default) | mixed = icon + label | labels = text instead of icons | full = icon + label everywhere. Only the playlist bar's Test / Playlist / Songs / Quality / Record buttons and the recording panel follow it here; playback controls never carry labels. */
+/* Button style (Settings > Appearance): icons (default) | mixed = icon + label | labels = text instead of icons | full = icon + label everywhere. Here only the playlist bar's Test / Playlist / Songs / Quality / Record buttons and the recording panel follow it; playback controls never carry labels. */
 body[data-btn-style="labels"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="labels"] .rec-panel .playlist-btn svg { display: none !important; }
 body[data-btn-style="full"] .rec-panel .playlist-btn svg { display: block !important; }
 body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt, body[data-btn-style="icons"] .rec-panel .playlist-btn .blabel,
@@ -702,7 +702,7 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture; the lit one holds the same picture clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. Exactly as tall as the plain bar (--seek-h), so switching moves nothing. */
+/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture, the lit one the same picture clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. As tall as the plain bar (--seek-h), so switching moves nothing. */
 :root { --seek-h: 22px; }
 .player-seek-row .player-wave { position: absolute; display: none; pointer-events: none; z-index: 0; color: var(--seek-fill, var(--stat-fill, var(--accent))); }
 .player-seek-row.wave-on .player-wave { display: block; }
@@ -931,7 +931,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 }
 /* Recording panel: same bar language as the playlist bar above it. Left = what is happening, right = what you can press. */
 .rec-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.75rem; padding: 0.45rem 0.75rem; min-height: var(--rec-h, 2.55rem); box-sizing: border-box; background: var(--bg-tertiary); border-top: var(--bw) solid var(--border-color); flex-shrink: 0; }
-/* Player window (station list): the details bar and recording row take space only while open. The window stays centred in the page (and in a twin panel), so a bar opening or closing grows or shrinks it evenly. On phones the recording row overlays the empty space under the controls (see the max-width: 640px rules). */
+/* Player window (station list): the details bar and recording row take space only while open. The window stays centred (page or twin panel), so they grow and shrink it evenly. On phones the recording row overlays the empty space under the controls (see the max-width: 640px rules). */
 .rec-panel.rec-on { box-shadow: inset 3px 0 0 var(--danger); }
 /* File details bar: two lines at a fixed height on every screen, so opening it or stepping to the next file never moves the window. Facts fill it two to a column and the rest scrolls sideways; a soft edge shadow shows there is more. */
 .meta-bar { display: flex; flex-flow: row nowrap; align-items: center; gap: 0.1rem 1.1rem; height: calc(var(--ml, 2) * 1.45 * var(--data-size) + 0.8rem + var(--bw)); box-sizing: border-box; padding: 0.4rem 0.75rem; overflow: hidden; scrollbar-width: none; flex-shrink: 0; border-top: var(--bw) solid var(--border-color); font-size: var(--data-size); line-height: 1.45;
@@ -1050,7 +1050,7 @@ mark.search-highlight { background: color-mix(in srgb, var(--accent) 30%, transp
 .file-grid .file-card > .file-thumbnail { grid-area: 1 / 1; width: 100%; height: 0; min-height: 100%; aspect-ratio: auto; }
 .file-grid .file-card:has(> .file-thumbnail.loaded) > .file-icon { display: none; }
 .file-grid .file-card > .file-info { grid-area: 3 / 1; align-self: start; justify-self: stretch; min-width: 0; margin-top: 0.3rem; }
-/* The size / item count is a caption directly under the icon or preview (never on top, so badges and artwork stay visible), in the same place on every card. Grid cards stay one flat shade: stripes mean nothing without rows. (Search results keep the size in the text, since they also show the folder path.) */
+/* The size / item count is a caption directly under the icon or preview (never on top, so badges and artwork stay visible), in the same place on every card. Grid cards stay one flat shade: stripes mean nothing without rows. Search results keep the size in the text, since they also show the folder path. */
 .file-grid { --zebra-up: 0%; --zebra-down: 0%; }
 .file-grid .file-card > .file-info:not(:has(.file-path)) { display: contents; }
 .file-grid .file-card > .file-info:not(:has(.file-path)) > .file-name { grid-area: 3 / 1; align-self: start; justify-self: stretch; min-width: 0; margin-top: 0.15rem; }
@@ -1177,7 +1177,6 @@ body.is-recording .preview-audio-container .audio-icon[data-hint]::before { left
     .preview-audio-container .np-stack { transition: margin-top 0.18s ease; }
     .preview-audio-container .np-stack:has(.np-song:not(:empty)) { margin-top: 0.4rem; }
 }
-@media (prefers-reduced-motion: reduce) { .preview-audio-container .np-song, .preview-audio-container .np-stack, .preview-audio-container .np-stack .playlist-now-playing { transition: none; } }
 .preview-audio-container .audio-icon { order: 0; }
 .preview-audio-container .preview-audio { order: 3; }
 .preview-audio-container .player-bar { order: 4; margin-top: 0.9rem; }
@@ -1311,7 +1310,8 @@ html[data-theme="concrete"] .tw-selbar { background: var(--yellow); color: var(-
 @media (min-width: 641px) { #modalContent > .modal-header { padding-top: 0.25rem; padding-bottom: 0.25rem; } }
 @media (pointer: coarse) { #modalContent .modal-actions .modal-btn#closeBtn::after, .modal-btn.play-playlist-btn::after, .playlist-btn.player-play-btn::after { content: ""; position: absolute; inset: -6px; } #modalContent .modal-actions .modal-btn#closeBtn, .modal-btn.play-playlist-btn, .playlist-btn.player-play-btn { position: relative; } }
 
-/* --- Button style (Settings > Appearance). Labels of the preview header and page toolbars are CSS (data-lbl), so swapping a glyph never loses its label. --- icons = glyphs only (default); mixed = glyph + label only on buttons marked data-need; labels = text instead of glyphs; full = glyph + label on every page button. The player's own controls are always glyphs only. */
+/* --- Button style (Settings > Appearance). Labels of the preview header and page toolbars are CSS (data-lbl), so swapping a glyph never loses its label. ---
+   icons = glyphs only (default); mixed = glyph + label only on buttons marked data-need; labels = text instead of glyphs; full = glyph + label on every page button. The player's own controls are always glyphs only. */
 #modalContent > .modal-header .modal-actions .modal-btn[data-lbl]::before { content: attr(data-lbl); display: none; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
 #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl]::before { display: inline; }
 #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl] { width: auto; padding: 0 0.55rem; gap: 0.35rem; }
@@ -1582,7 +1582,8 @@ body:not([data-source]) .mode-chip { display: none; }
 .op-bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
 .op-toast button { flex: none; padding: 0.2rem 0.6rem; font-size: 0.75rem; }
 
-/* === CONCRETE SIGNAL: extra theme (Settings > Theme). With a custom color it becomes "Concrete+" (tinted page / panel / line / accent). === Neo-brutalist: signal-yellow banner on dark concrete, 4px borders, hard zero-blur shadows, black text on role-colored buttons, mono type. Scoped to html[data-theme="concrete"]; other themes are untouched. */
+/* === CONCRETE SIGNAL: extra theme (Settings > Theme); with a custom color it becomes "Concrete+" (tinted page / panel / line / accent). ===
+   Neo-brutalist: signal-yellow banner on dark concrete, 4px borders, hard zero-blur shadows, black text on role-colored buttons, mono type. Scoped to html[data-theme="concrete"]; other themes are untouched. */
 html[data-theme="concrete"] {
     --cc-page: #2b2b2b; --cc-panel: #1a1a1a; --cc-line: #e6e6e6; --cc-accent: #ffd100; --cc-text: #ffffff; --cc-muted: #bdbdbd;
     --concrete: var(--cc-page); --panel: var(--cc-panel); --line: var(--cc-line); --ink: #000000;
@@ -1991,7 +1992,9 @@ html[data-theme="concrete"] #playlistRec .ico-c { color: var(--red); }
 html[data-theme="concrete"] #playlistRec:hover:not(:disabled) { background: var(--panel) !important; filter: none; }
 }
 
-/* ---- Scrolling titles (Marquee in the script) ---- A title wider than its line scrolls (left for LTR, right for Arabic/Farsi/Hebrew), rests at the start of every lap, loops with a gap and stops under the pointer or a held finger. The loop's second copy is generated content, so the element's text stays exactly the title. */
+/* ---- Scrolling titles (Marquee in the script) ----
+   A title wider than its line scrolls (left for LTR, right for Arabic/Farsi/Hebrew), rests at the start of every lap, loops with a gap and stops under the pointer or a held finger.
+   The loop's second copy is generated content, so the element's text stays exactly the title. */
 .mq-on { text-overflow: clip; text-align: left; --mq-fade: 0.9em;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--mq-fade), #000 calc(100% - var(--mq-fade)), transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 var(--mq-fade), #000 calc(100% - var(--mq-fade)), transparent 100%); }
@@ -2088,7 +2091,8 @@ body.twin-on .header-actions { margin-left: auto; }
     body.twin-on .header-content { row-gap: 0.25rem; }
 }
 
-/* Vivid under Windows high contrast ("forced colors"): like Concrete, Vivid keeps its own picked-color palette instead of the Windows one (which turned the flat color black and hid the controls). Its colors are already contrast-checked; in forced-colors mode edges get a stronger 2px width and the focus ring uses the text color, since the flat accent equals the background. */
+/* Vivid under Windows high contrast ("forced colors"): like Concrete, Vivid keeps its own contrast-checked palette instead of the Windows one (which turned the flat color black and hid the controls).
+   Edges get a stronger 2px width and the focus ring uses the text color, since the flat accent equals the background. */
 html[data-vivid],
 html[data-vivid] *,
 html[data-vivid] *::before,
@@ -2238,7 +2242,9 @@ body.tw-boxes-in-heads .header-actions { flex: 0 0 auto; margin-left: auto; }
 .tw-head .tw-path { min-width: 6rem; }
 .tw-head .search-input { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 
-/* --- Buttons that move when hovered or pressed keep a hit area that does not move --- Concrete lifts a button 1px on hover and sinks it 2px on press; at a button's edge that slid it out from under the pointer, so hover flickered (the shadow flashed) and a press near the top or left edge could lose its click. An invisible 3px margin that moves with the button keeps the pointer inside. */
+/* --- Buttons that move when hovered or pressed keep a hit area that does not move ---
+   Concrete lifts a button 1px on hover and sinks it 2px on press; at a button's edge that slid it out from under the pointer, so hover flickered and a press near the top or left edge could lose its click.
+   An invisible 3px margin that moves with the button keeps the pointer inside. */
 @media (hover: hover) and (pointer: fine) {
     html[data-theme="concrete"] :is(.modal-btn, .playlist-btn, .settings-menu-close, .settings-control button, .theme-reset-btn, .md-toggle, .load-more-btn, .download-btn, .tree-hdr-btn, .op-toast button) { position: relative; }
     html[data-theme="concrete"] :is(.settings-btn, .view-btn, .goto-step-btn, .card-star-btn, .modal-btn, .playlist-btn, .settings-menu-close, .settings-control button, .theme-reset-btn, .md-toggle, .load-more-btn, .download-btn, .tree-hdr-btn, .op-toast button)::after { content: ""; position: absolute; inset: -3px; }
@@ -2286,7 +2292,9 @@ html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]
     #searchBox0:focus-within { flex: 1 1 100%; }
 }
 
-/* === STRUCTURAL THEMES: Phosphor, Dial-Up, Dither, Pivot, Neon Chalk (Settings > Theme). All dark and square-cornered. === Each is a stock palette (the same tokens as dark / light, so the color engine tints them with the picked hue, lightness kept) plus a few scoped rules for what a palette can't change. Nothing here touches other themes. getActivePaletteKey() lists them as dark for Vivid. */
+/* === STRUCTURAL THEMES: Phosphor, Dial-Up, Dither, Pivot, Neon Chalk (Settings > Theme). All dark and square-cornered. ===
+   Each is a stock palette (the same tokens as dark / light, so the color engine tints them with the picked hue, lightness kept) plus a few scoped rules for what a palette can't change.
+   Nothing here touches other themes. getActivePaletteKey() lists them as dark for Vivid. */
 
 /* PHOSPHOR: green phosphor on black, mono type, "> " prompt marks on list rows, [bracketed] text buttons, blinking cursor after the logo */
 html[data-theme="phosphor"] {
@@ -2564,7 +2572,8 @@ html[data-theme="pivot"] .search-input { border-color:var(--border-strong); }
 /* Dither is strictly black and white: the Vivid button's icon follows the text color until a color is picked */
 html[data-theme="dither"] .theme-toggle:not(.custom-color-active) .theme-btn-custom svg { color:currentColor; }
 
-/* The five structural themes under Windows high contrast ("forced colors"): like Concrete and Vivid, they keep their own contrast-checked palette instead of the Windows one (which flattened bevels, stripes, swashes and the grid into plain boxes). All five are dark; light themes stay on the Windows palette. */
+/* The five structural themes under Windows high contrast ("forced colors"): like Concrete and Vivid, they keep their own contrast-checked palette instead of the Windows one (which flattened bevels, stripes, swashes and the grid into plain boxes).
+   All five are dark; light themes stay on the Windows palette. */
 html[data-theme="phosphor"],
 html[data-theme="dialup"],
 html[data-theme="dither"],
@@ -2598,7 +2607,9 @@ html[data-theme="neonchalk"] *::after { forced-color-adjust: none !important; }
     html[data-theme="neonchalk"] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
 }
 
-/* === LIGHT VARIANTS of the dark-only themes: Concrete, Phosphor, Dial-Up, Dither, Pivot, Neon Chalk === Picked in the theme menu ("Concrete Lt" etc., stored as "concrete-light") and applied as html[data-theme="concrete"][data-variant="light"]: the same structure with an inverted palette, whatever the system setting. Every pair keeps the dark look's contrast (text and accent text 4.5:1, white-on-accent buttons 4.5:1). Under Windows high contrast the light twins follow the Windows palette. */
+/* === LIGHT VARIANTS of the dark-only themes: Concrete, Phosphor, Dial-Up, Dither, Pivot, Neon Chalk ===
+   Picked in the theme menu ("Concrete Lt" etc., stored as "concrete-light") and applied as html[data-theme="concrete"][data-variant="light"]: the same structure with an inverted palette, whatever the system setting.
+   Every pair keeps the dark look's contrast (text and accent text 4.5:1, white-on-accent buttons 4.5:1). Under Windows high contrast the light twins follow the Windows palette. */
     /* PHOSPHOR, light: dark green ink on pale green-bar paper */
     html[data-theme="phosphor"][data-variant="light"] {
         --bg-primary:#f4faf0; --bg-secondary:#e9f3e3; --bg-tertiary:#dcebd4; --bg-hover:#cfe3c4; --border-color:#9cc08e; --border-strong:#3e7a35;
@@ -3499,9 +3510,8 @@ const emptyStateIllustrations = {
             </svg>`,
 };
 
-// Player glyphs: 34 animated stop-motion SVGs shown as a fixed track (one step per minute, per tap, per station change).
-// Each glyph is converted to a GIF lazily, in the order of play, and kept in IndexedDB; until its GIF exists the live SVG shows.
-// Every glyph carries its own fixed colors and an opaque square background, so SVG and GIF overlay exactly.
+// Player glyphs: 34 animated stop-motion SVGs, one step per minute, tap or station change. Each converts lazily to a GIF (cached in IndexedDB);
+// the live SVG shows until its GIF exists. Fixed colors and an opaque square background make the two overlay exactly.
 const PLAYER_GLYPHS = [
     {n:"Cassette",bg:"#19232d",loop:4.8,svg:`<svg class="gl" viewBox="0 0 200 200" style="--stage:#19232d;--ink:#0e1116;--n1:#f2ede0;--n2:#b8bcc2;--n3:#474c56;--n4:#1c1f24;--a1:#d9402f;--a2:#f0b429;--a3:#8a5a36" aria-hidden="true"><rect width="200" height="200" fill="var(--stage)"/><g transform="translate(100 100) scale(.78) translate(-100 -100)"><g class="glt"><rect class="f1" style="fill-opacity:.07" x="14" y="46" width="172" height="108" rx="5"/><path class="f3" d="M31 53 H169 Q175 53 175 59 V141 Q175 147 169 147 H31 Q25 147 25 141 V59 Q25 53 31 53Z"/><rect class="f1" style="fill-opacity:.12" x="27" y="54" width="146" height="3" rx="1.5"/><rect class="f1" x="36" y="60" width="128" height="34" rx="2"/><rect class="fa" x="36" y="60" width="128" height="8" rx="2"/><path class="nf" style="stroke:var(--n2);stroke-width:1" d="M44 78H152M44 84H152M44 90H152"/><path class="nf" style="stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round" d="M46 76 q3 -4 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0"/><circle class="fb" cx="150" cy="77" r="6.5"/><path class="nf" style="stroke:var(--ink);stroke-width:1.4;stroke-linecap:round" d="M147.2 80 L150 73.6 L152.8 80 M148.3 78 H151.7"/><rect class="fs" x="48" y="98" width="104" height="30" rx="4"/><path class="f2" d="M56 148 L66 128 H134 L144 148Z"/><path class="nf" style="stroke:var(--ink);stroke-width:1;stroke-opacity:.5" d="M66 128 H134"/><circle class="fs" cx="78" cy="139" r="2.4"/><circle class="fs" cx="122" cy="139" r="2.4"/><rect class="fs" x="93" y="132" width="14" height="8" rx="1.5"/><path class="nf" style="stroke:var(--a3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round" d="M74 120 L87 132 H113 L126 120"/><path class="td" d="M74 120 L87 132 H113 L126 120"/><circle class="f1" cx="87" cy="132" r="2.4"/><circle class="f1" cx="113" cy="132" r="2.4"/><circle class="fc tb pkA" cx="74" cy="113" r="14"/><circle class="fc tb pkB" cx="126" cy="113" r="14"/><g transform="translate(74 113)"><g class="tb s8"><circle class="f1" r="7.5"/><circle class="fs" r="4.4"/><path class="nf" style="stroke:var(--n1);stroke-width:1.3;stroke-linecap:round" d="M-4 0H4M-2 -3.5L2 3.5M2 -3.5L-2 3.5"/></g></g><g transform="translate(126 113)"><g class="tb s8"><circle class="f1" r="7.5"/><circle class="fs" r="4.4"/><path class="nf" style="stroke:var(--n1);stroke-width:1.3;stroke-linecap:round" d="M-4 0H4M-2 -3.5L2 3.5M2 -3.5L-2 3.5"/></g></g><g><circle class="f2" cx="33" cy="61" r="3"/><path class="nf" style="stroke:var(--ink);stroke-width:1" d="M31 61h4"/></g><g><circle class="f2" cx="167" cy="61" r="3"/><path class="nf" style="stroke:var(--ink);stroke-width:1" d="M165 61h4"/></g><g><circle class="f2" cx="33" cy="139" r="3"/><path class="nf" style="stroke:var(--ink);stroke-width:1" d="M31 139h4"/></g><g><circle class="f2" cx="167" cy="139" r="3"/><path class="nf" style="stroke:var(--ink);stroke-width:1" d="M165 139h4"/></g><rect class="f1" style="fill-opacity:.05;stroke:var(--n1);stroke-opacity:.5;stroke-width:1.3" x="14" y="46" width="172" height="108" rx="5"/><rect class="f1" style="fill-opacity:.08;stroke:var(--n1);stroke-opacity:.5;stroke-width:1.3" x="14" y="46" width="11" height="108" rx="3"/><path class="f1" style="fill-opacity:.1" d="M58 47 L84 47 L52 153 L36 153Z"/><g class="glare"><path d="M96 47 L102 47 L70 153 L64 153Z"/></g></g></g></svg>`},
     {n:"Boombox",bg:"#17111d",loop:4.8,svg:`<svg class="gl" viewBox="0 0 200 200" style="--stage:#17111d;--ink:#140c0b;--n1:#f0ebeb;--n2:#f06656;--n3:#967773;--n4:#574442;--a1:#f2c636;--a2:#4feed8;--a3:#da2f85" aria-hidden="true"><rect width="200" height="200" fill="var(--stage)"/><g transform="translate(100 100) scale(.78) translate(-100 -100)"><g class="glt"><g class="boil" style="animation-duration:.4s"><g class="em" style="--d:-1"><path class="pp" d="M24 98 Q18 114 24 130"/></g><g class="em" style="--d:-1;animation-delay:-.4s"><path class="pp" d="M15 92 Q7 114 15 136"/></g><g class="em" style="--d:1"><path class="pp" d="M176 98 Q182 114 176 130"/></g><g class="em" style="--d:1;animation-delay:-.4s"><path class="pp" d="M185 92 Q193 114 185 136"/></g><g class="bb"><rect class="sh" x="40" y="78" width="132" height="80" rx="8"/><path class="nf" style="stroke:var(--n3);stroke-width:3.5;stroke-linecap:round" d="M56 72 V56 Q56 48 64 48 H136 Q144 48 144 56 V72"/><path class="nf" d="M152 72 L170 24" style="stroke:var(--n3);stroke-width:2.4;stroke-linecap:round"/><circle class="fa" cx="170" cy="24" r="3.6"/><rect class="f2" x="34" y="72" width="132" height="80" rx="8"/><rect class="f1" style="fill-opacity:.5" x="40" y="76" width="120" height="4"/><g transform="translate(64 114)"><circle class="f4" r="22"/><circle class="nf" r="18.5" style="stroke:var(--n3);stroke-width:1.2"/><g class="tb pump"><circle class="f3" r="14"/><circle class="fa" r="5.5"/></g></g><g transform="translate(136 114)"><circle class="f4" r="22"/><circle class="nf" r="18.5" style="stroke:var(--n3);stroke-width:1.2"/><g class="tb pump"><circle class="f3" r="14"/><circle class="fa" r="5.5"/></g></g><rect class="o3 f1" x="88" y="80" width="24" height="20" rx="2"/><rect class="o2 fs" x="91" y="83" width="18" height="11"/><g transform="translate(96 88.5)"><g class="tb s8"><circle class="o2 f1" r="3"/><path class="o2 nf" style="stroke-width:1.5" d="M0 -3V0"/></g></g><g transform="translate(104 88.5)"><g class="tb s8"><circle class="o2 f1" r="3"/><path class="o2 nf" style="stroke-width:1.5" d="M0 -3V0"/></g></g><rect class="fa" x="90" y="104" width="20" height="9"/><path class="nf" style="stroke:var(--ink);stroke-width:1.2" d="M93 112v-3M97 112v-2M101 112v-3M105 112v-2"/><g transform="translate(93 0)"><path class="dn" d="M0 105V112"/></g><g transform="translate(94 125)"><g class="tb kt"><circle class="o2 fb" r="4.2"/><path class="o2 nf" d="M0-1V-4"/></g></g><g transform="translate(106 125)"><g class="tb kt" style="animation-delay:-.8s"><circle class="o2 fb" r="4.2"/><path class="o2 nf" d="M0-1V-4"/></g></g><rect class="o2 f1" x="89" y="134" width="4" height="7"/><rect class="o2 fa" x="95" y="135.5" width="4" height="7"/><rect class="o2 f1" x="101" y="134" width="4" height="7"/><rect class="o2 f1" x="107" y="134" width="4" height="7"/></g><g transform="translate(70 40)"><g class="fly" style="--dx:-4;--dy:-7"><ellipse class="fa" rx="5" ry="3.6" transform="rotate(-20)"/><path class="nstem" d="M4.4 -1.5V-15 Q10 -13 9 -7"/></g></g><g transform="translate(120 40)"><g class="fly" style="--dx:4;--dy:-7;animation-delay:-.6s"><ellipse class="f1" rx="5" ry="3.6" transform="rotate(-20)"/><path class="nstem" d="M4.4 -1.5V-15 Q10 -13 9 -7"/></g></g></g></g></g></svg>`},
@@ -4310,18 +4320,22 @@ const PlayerGlyphs = (() => {
         note("show-gif", { idx, name, kb: bytes.byteLength / 1024, swapped: hadSvg, waitedMs: hadSvg ? performance.now() - w0 : 0 });
     }
     // Moves the track one step and shows that glyph on the tile (creating the view on first use).
-    api.show = (iconEl) => {
+    api.show = (iconEl, keep, why) => {
         if (!iconEl) return;
         setActive(true);
         let v = viewOf.get(iconEl);
         if (!v) { v = { el: iconEl, idx: -1, tok: 0, els: [], svg: null, anim: null, gifFor: -1 }; viewOf.set(iconEl, v); views.add(v); }
-        pos = (pos + 1) % N;
-        try { store.setItem(POS_KEY, String(pos)); } catch (e) { swallow(e); }
+        // keep = a rebuilt or reopened tile shows the glyph the track is on; only a click, a played station being replaced, or a minute of real playing moves the track
+        const kept = !!(keep && pos >= 0);
+        if (!kept) {
+            pos = (pos + 1) % N;
+            try { store.setItem(POS_KEY, String(pos)); } catch (e) { swallow(e); }
+        }
         const idx = pos, tok = ++v.tok;
         v.idx = idx; v.gifFor = -1; v.svg = null;
         iconEl.style.background = PLAYER_GLYPHS[idx].bg; // the tile already has the glyph's color, so nothing flashes while it loads
         ensureCss();
-        note("step", { idx, name: PLAYER_GLYPHS[idx].n, cached: ready.has(idx) });
+        note("step", { idx, name: PLAYER_GLYPHS[idx].n, cached: ready.has(idx), kept, why: why || "" });
         const decide = () => {
             if (v.tok !== tok || !iconEl.isConnected) return;
             if (!reduced() && ready.has(idx)) putGif(v, tok); else mountSvg(v, tok);
@@ -4330,6 +4344,7 @@ const PlayerGlyphs = (() => {
         if (scanned) decide(); else readyP.then(decide);
     };
     api.setActive = setActive;
+    api.note = note; // lets the page's step rules report to the debug menu
     api.releaseWithin = (scope) => {
         for (const v of [...views]) {
             if (!scope || scope.contains(v.el)) {
@@ -4364,8 +4379,10 @@ const PlayerGlyphs = (() => {
     return api;
 })();
 
-// One timer per playing <audio>: every minute the glyph steps to the next one in the track. It ticks only while the page is visible and the audio plays.
-const GLYPH_STEP_MS = 60000;
+// The glyph steps only (1) on a tile click while audio is on, (2) when a station that really played is replaced, (3) after one minute of real playing time
+// (stalls and pauses don't count). Rebuilds, reconnects, retries and stations that never got going never step it.
+const GLYPH_STEP_MS = 60000, GLYPH_REAL_MS = 3000;
+let glyphHeard = false; // the current station has really played (a few seconds without stalling), so replacing it steps the glyph once
 const autoSwapRegistry = new Map();
 let autoSwapVisibilityWired = false;
 function ensureAutoSwapVisibilityListener() {
@@ -4374,58 +4391,79 @@ function ensureAutoSwapVisibilityListener() {
     document.addEventListener("visibilitychange", () => {
         autoSwapRegistry.forEach((_entry, audioEl) => {
             if (document.hidden) stopAutoSwap(audioEl);
-            else if (!audioEl.paused) startAutoSwap(audioEl);
+            else startAutoSwap(audioEl);
         });
     });
 }
 function startAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
-    if (!entry || entry.timer || document.hidden || audioEl.paused) return;
-    entry.timer = setTimeout(() => { entry.timer = null; PlayerGlyphs.show(entry.iconEl); startAutoSwap(audioEl); }, GLYPH_STEP_MS);
+    if (!entry || entry.timer || !entry.live || document.hidden || audioEl.paused) return;
+    entry.t0 = Date.now();
+    entry.timer = setTimeout(() => {
+        entry.timer = null;
+        entry.acc = 0;
+        PlayerGlyphs.show(entry.iconEl, false, "one minute of real playing");
+        startAutoSwap(audioEl);
+    }, Math.max(0, GLYPH_STEP_MS - entry.acc));
 }
 function stopAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
-    if (entry && entry.timer) { clearTimeout(entry.timer); entry.timer = null; }
+    if (entry && entry.timer) { clearTimeout(entry.timer); entry.timer = null; entry.acc += Date.now() - entry.t0; }
 }
 function disposeAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
     if (!entry) return;
     stopAutoSwap(audioEl);
+    clearTimeout(entry.realT);
     (entry.offs || []).forEach((off) => off());
     if (entry.iconEl && entry.iconClick) entry.iconEl.removeEventListener("click", entry.iconClick);
     autoSwapRegistry.delete(audioEl);
 }
 function disposeAutoSwaps(scope) {
     for (const audioEl of [...autoSwapRegistry.keys()]) if (!scope || scope.contains(audioEl)) disposeAutoSwap(audioEl);
+    glyphHeard = false;
 }
-// Next glyph on the track now (tap or station change); the minute restarts from here.
-function stepPlayerGlyph(audioEl, iconEl) {
-    PlayerGlyphs.show(iconEl);
-    if (audioEl && autoSwapRegistry.has(audioEl)) { stopAutoSwap(audioEl); startAutoSwap(audioEl); }
+// Next glyph on the track now (tap); the minute of playing time restarts from here.
+function stepPlayerGlyph(audioEl, iconEl, why) {
+    PlayerGlyphs.show(iconEl, false, why || "click on the glyph");
+    const entry = audioEl && autoSwapRegistry.get(audioEl);
+    if (entry) { stopAutoSwap(audioEl); entry.acc = 0; startAutoSwap(audioEl); }
 }
-// Shows the first glyph of a new player and wires tap-to-step (only while audio plays).
+// For the debug menu: playing-time state of the tile on screen.
+function glyphStepInfo() {
+    for (const [audioEl, e] of autoSwapRegistry) if (e.iconEl && e.iconEl.isConnected) return { live: e.live, ms: e.acc + (e.timer ? Date.now() - e.t0 : 0), running: !!e.timer, heard: glyphHeard, hidden: document.hidden, paused: audioEl.paused };
+    return null;
+}
+// A new station replaces one that really played: step once on the tile that is on screen (or the one it is being rebuilt into).
+function stepGlyphAfterStationChange() {
+    const iconEl = document.querySelector("#modalBody .audio-icon");
+    if (!iconEl) return;
+    const audioEl = iconEl.parentElement && iconEl.parentElement.querySelector("audio");
+    stepPlayerGlyph(audioEl, iconEl, "a played station was replaced");
+}
+// Shows the glyph the track is on for a new tile (no step) and wires tap-to-step (only while audio plays).
 function wirePlayerIconTap(scope) {
     const iconEl = scope.querySelector(".audio-icon");
     const audioEl = scope.querySelector("audio");
     if (!iconEl || !audioEl) return;
-    PlayerGlyphs.show(iconEl);
+    PlayerGlyphs.show(iconEl, true, "new tile, same glyph");
     iconEl.style.cursor = "pointer";
     let entry = autoSwapRegistry.get(audioEl);
     if (!entry) {
-        entry = { iconEl, timer: null, offs: [], iconClick: null };
+        entry = { iconEl, timer: null, realT: null, acc: 0, t0: 0, live: !audioEl.paused && audioEl.readyState >= 3, offs: [], iconClick: null };
         autoSwapRegistry.set(audioEl, entry);
         ensureAutoSwapVisibilityListener();
         const on = (ev, fn) => { audioEl.addEventListener(ev, fn); entry.offs.push(() => audioEl.removeEventListener(ev, fn)); };
+        const notLive = (ev) => { if (entry.live || entry.realT) PlayerGlyphs.note("live", { on: false, why: ev.type, acc: entry.acc }); entry.live = false; clearTimeout(entry.realT); entry.realT = null; stopAutoSwap(audioEl); };
         on("playing", () => {
-            if (!audioEl._glyphPending) return;
-            audioEl._glyphPending = false;
-            const current = autoSwapRegistry.get(audioEl);
-            if (current) stepPlayerGlyph(audioEl, current.iconEl);
+            if (!entry.live) PlayerGlyphs.note("live", { on: true, acc: entry.acc });
+            entry.live = true;
+            clearTimeout(entry.realT);
+            entry.realT = setTimeout(() => { if (entry.live && !audioEl.paused) { if (!glyphHeard) PlayerGlyphs.note("real", {}); glyphHeard = true; } }, GLYPH_REAL_MS);
+            startAutoSwap(audioEl);
         });
-        on("play", () => startAutoSwap(audioEl));
-        on("pause", () => stopAutoSwap(audioEl));
-        on("ended", () => stopAutoSwap(audioEl));
-        on("emptied", () => { stopAutoSwap(audioEl); if (!audioEl.isConnected) disposeAutoSwap(audioEl); });
+        ["waiting", "stalled", "error", "pause", "ended", "emptied"].forEach((ev) => on(ev, notLive));
+        on("emptied", () => { if (!audioEl.isConnected) disposeAutoSwap(audioEl); });
     } else if (entry.iconEl !== iconEl) {
         if (entry.iconEl && entry.iconClick) entry.iconEl.removeEventListener("click", entry.iconClick);
         entry.iconEl = iconEl;
@@ -4433,7 +4471,7 @@ function wirePlayerIconTap(scope) {
     if (entry.iconClick) iconEl.removeEventListener("click", entry.iconClick);
     entry.iconClick = () => { if (!audioEl.paused) stepPlayerGlyph(audioEl, iconEl); };
     iconEl.addEventListener("click", entry.iconClick);
-    if (!audioEl.paused) startAutoSwap(audioEl);
+    startAutoSwap(audioEl);
 }
 function disposePlayerResources(scope) {
     disposeWaveforms(scope);
@@ -4573,9 +4611,8 @@ const MUTED_COLORS_KEY = "themeMutedColors";
 const COLOR_INTENSITY_KEY = "themeColorIntensity";
 const DEFAULT_COLOR_INTENSITY = 60;
 const DEPTH_KEY = "uiDepth";
-// Color per visit (Theme & Color menu, off by default): one step per page load, in order.
-// No pick: default look, then yellow, green, cyan, blue, magenta, red, repeat.
-// Pick made: default look, the pick rotated 45, 90 ... 315 degrees, the pick itself, repeat. The pick is never overwritten.
+// Color per visit (Theme & Color menu, off by default): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
+// Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
 const RANDOM_COLOR_KEY = "themeRandomColor", RANDOM_LAST_KEY = "themeRandomLast";
 const RANDOM_COLORS = [null, "#ffd500", "#22c55e", "#06d6e0", "#2f6bff", "#e61fd0", "#ff2d2d"]; // null = default (no tint)
 const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP; // steps 1..8 turn the picked color by 45..360 degrees; step 0 is the default look
@@ -5547,8 +5584,8 @@ function showRecentlyChanged() {
 
 // Ranks `items` for `q`: filters first, then fuzzy score, with a bonus for the viewed folder. A filters-only query lists every match, folders first, by name.
 const SEARCH_COLLATOR = new Intl.Collator(undefined, { numeric: true });
-// A longer plain-text query can only narrow the matches, so a refinement rescans the previous matches instead of every item (item order kept, ties rank as in a full scan).
-// Not used with newer:/older: (relative to "now") or when the text has anything but letters, digits and spaces.
+// A longer plain query can only narrow the matches, so a refinement rescans the previous matches (same order and ranking as a full scan).
+// Not used with newer:/older: or when the text has anything but letters, digits and spaces.
 let rankCache = null;
 function rankSearch(items, q, here) {
     const { text, tests, sort, fsig } = parseSearch(q);
@@ -5583,9 +5620,8 @@ function searchFiles(query) {
 }
 
 // ---- Loudness leveler (on by default) ----
-// Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers.
-// The level gain tracks loudness measured per EBU R128 / BS.1770 (K-weighting, 3 s window, silence ignored) and moves slowly toward the target.
-// Only the limiter catches peaks, so dynamics stay unless Smooth or Night is chosen. The element's own volume is applied before Web Audio, so the meter divides it back out.
+// Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers. The level gain follows loudness measured per EBU R128 / BS.1770
+// (K-weighting, 3 s window, silence ignored); only the limiter catches peaks. The element's own volume is applied before Web Audio, so the meter divides it back out.
 const LEVEL_TARGET_LUFS = 16;   // stream loudness at the level gain's output, as -LUFS (-16 LUFS)
 const LEVEL_POST_DB = 14;       // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
@@ -5665,7 +5701,7 @@ function levelUpdate(lv, e, now) {
 function newLevelState(now) {
     return { blocks: [], gainDb: LEVEL_START_DB, lufs: null, lastUpdate: now, fastUntil: now + 6000 };
 }
-// Fades: each element's chain ends in a fade gain, silent while loading/buffering/paused and ramping up on (re)start, so nothing clicks.
+// Fades: each element's chain ends in a fade gain, silent while loading/buffering/paused and ramping up on start, so nothing clicks.
 // A pause from the player's controls (softPause) fades out first; a station change cuts the old audio and fades the new one in.
 const FADE_IN_S = 0.2, FADE_OUT_S = 0.08;
 function fadeTo(lv, target, secs) {
@@ -5826,9 +5862,8 @@ function setupAudioNormalization(mediaElement) {
         ensureAudioGraph();
         // Try during setup, then retry from the media play event if autoplay policy kept it suspended.
         if (audioCtx.state === "suspended") audioCtx.resume().catch((err) => swallow(err));
-        // An element can have only one MediaElementAudioSourceNode in its lifetime, so once wired the node is
-        // kept in mediaSources and reused. It cannot be recreated (the browser refuses), and leaving it
-        // disconnected keeps the element silent, since its audio reaches the speakers only through it.
+        // An element gets only one MediaElementAudioSourceNode in its lifetime, so the node is kept in mediaSources and reused;
+        // left disconnected it keeps the element silent, since its audio reaches the speakers only through it.
         let source = mediaSources.get(mediaElement);
         if (!source) {
             source = audioCtx.createMediaElementSource(mediaElement);
@@ -5837,9 +5872,8 @@ function setupAudioNormalization(mediaElement) {
         } else if (levelers.get(mediaElement)) {
             return; // already routed through a live leveler: rebuilding it would reset a playing stream
         }
-        // The leveler is per wiring, not per element: releaseMediaElement stops it, so a reused element gets a
-        // fresh one around the same source node. Clear the node's outputs first (a setup that failed midway may
-        // have left it wired straight to audioPost).
+        // The leveler is per wiring, not per element: releaseMediaElement stops it and a reused element gets a fresh one around the same source node.
+        // Clear the node's outputs first (a setup that failed midway may have left it wired straight to audioPost).
         try { source.disconnect(); } catch (e) { swallow(e); }
         // From here the element is heard only through the graph, so a failure below must not leave it unplugged.
         try {
@@ -5858,8 +5892,7 @@ function setupAudioNormalization(mediaElement) {
 }
 
 // ---- Equalizer ----
-// 10 bands (low shelf, 8 peaking, high shelf), presets and a mono switch on the leveler's chain; applies only to streams/files routed through it (CORS-enabled).
-// The preamp drops by the largest boost so boosting never clips.
+// 10 bands (low shelf, 8 peaking, high shelf), presets and mono on the leveler's chain (CORS-enabled sources only); the preamp drops by the largest boost so it never clips.
 const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const EQ_LABELS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 const EQ_MIN = -12, EQ_MAX = 12, EQ_KEY = "eqState";
@@ -6293,15 +6326,10 @@ function formatTime(seconds) {
 }
 
 // ---- Waveform on the seek bar ----
-// A bar shows how loud that stretch is (stretched between this track's quiet and loud ends, then expanded so peaks stand tall) and how busy it is
-// (rapid loudness jumps). Busy stretches draw taller; bars are smoothed in time.
-// Data sources:
-//  - music files: the whole file is decoded once (8 kHz, then dropped; limits 40 MB and 20 min);
-//  - live radio through the page's own buffer: each downloaded chunk is decoded as it arrives, so cached audio ahead of the playhead is drawn too and survives un-pausing;
-//  - anything else (hls.js, plain element with Web Audio): the loudness the leveler measures during playback.
-//    A station whose server refuses CORS cannot be measured: its bar shows flat ticks for the cached stretch, never an invented picture.
-// Live axis: the minute either side of the playhead is drawn 1:1; older and newer cached audio is condensed (fewer, wider bars, log scale). Seeking re-centres it;
-// data is ~2 bytes per half second, so clicking far back shows that part in full detail. The bar style is the user's choice only; it never switches by itself.
+// Each bar shows how loud that stretch is (stretched between the track's quiet and loud ends, peaks expanded) and how busy it is (rapid jumps draw taller); bars are smoothed in time.
+// Data: music files are decoded once (8 kHz, then dropped; 40 MB / 20 min limit); live radio on the page's own buffer is decoded chunk by chunk, so cached audio ahead of the playhead is drawn and survives un-pausing;
+// anything else uses the loudness the leveler measures during playback. A station refusing CORS can't be measured: flat ticks for the cached stretch, never an invented picture.
+// Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The bar style is the user's choice and never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
 const WAVE_SPS = 2;       // live: slots per second
@@ -6309,8 +6337,7 @@ const WAVE_NEAR = 60;     // seconds either side of the playhead drawn 1:1
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
 // Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
 const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
-// waveChoice is the setting (bar, wave, viz or random, stored 0 / 1 / 2 / 3); waveMode is the style showing now. Random picks a new style, never the same one twice
-// in a row, every time a player is built (a new file, or the next track or station of a playlist).
+// waveChoice is the setting (bar, wave, viz, random; stored 0-3); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
 let waveChoice = "bar", waveMode = "bar", waveOn = false;
 const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
 function rollWave() {
@@ -6358,8 +6385,8 @@ function wavePct(hist, total, p) {
 }
 const waveFar = (d) => WAVE_FAR_C * Math.log(1 + d / WAVE_FAR_C);
 const waveFarInv = (v) => WAVE_FAR_C * (Math.exp(v / WAVE_FAR_C) - 1);
-// The bar's time axis over the cached window [rs, re] around the playhead t0: toPos (time -> 0..1 along the bar), toTime (the reverse), and where the 1:1 part
-// starts and ends (x1, x2, as bar fractions). With under a minute of cache on each side of the playhead the axis is plain linear.
+// Time axis over the cached window [rs, re] around the playhead t0: toPos (time -> 0..1 along the bar), toTime (reverse), and where the 1:1 part starts and ends (x1, x2).
+// With under a minute of cache each side the axis is linear.
 function waveAxis(rs, re, t0) {
     t0 = Math.min(re, Math.max(rs, t0));
     const b1 = Math.max(rs, t0 - WAVE_NEAR), b2 = Math.min(re, t0 + WAVE_NEAR);
@@ -6384,8 +6411,7 @@ function waveAxis(rs, re, t0) {
         },
     };
 }
-// The player's optional tools (waveform switch, A-B repeat, speed) sit in the playlist bar when one is showing, next to Test / Playlist / Songs;
-// otherwise at the end of the controls row. Built fresh on each wiring so no stale handler is left behind.
+// Optional tools (waveform switch, A-B repeat, speed) sit in the playlist bar when one shows (next to Test / Playlist / Songs), else at the end of the controls row. Rebuilt on each wiring so no stale handler remains.
 function mountPlayerTool(id, cls, svg, label, val, ctlRow) {
     const old = document.getElementById(id);
     if (old) old.remove();
@@ -6699,11 +6725,9 @@ function wireWaveform(mediaEl, seek, getRange) {
         while (S.pruned < lim) { S.L[S.pruned] = 0; S.F[S.pruned] = 0; S.pruned++; }
     }
     // ---- Visualizer: the third seek-bar style ----
-    // Cheap on purpose. A 1024-point analyser is attached to the element's source node only while this style shows (nothing is added to the audio graph otherwise)
-    // and read about 20 times a second; the spectrum is folded into a few dozen log-spaced bars and smoothed (quick up, slower down), so it looks alive between
-    // readings. A picture is only painted when a bar's height really changed (whole pixel steps, even heights), the same path is filled into both layers (no full-canvas
-    // copy), and the loop stops by itself once the bars have settled after a pause. Hidden tab, closed player or a style change stop it; sound that never arrives (no
-    // analysis possible, a muted context) slows it to a few checks a second. Volume is divided out, so the slider does not shrink the bars.
+    // Cheap on purpose: a 1024-point analyser is attached to the source node only while this style shows and read ~20 times a second; the spectrum is folded into a few dozen
+    // log-spaced, smoothed bars (quick up, slower down). A frame is painted only when a bar's height really changed (whole-pixel steps, one path filled into both layers), and the loop stops once the bars settle.
+    // Hidden tab, closed player or a style change stop it; silence or a muted context slows it to a few checks a second. Volume is divided out, so the slider doesn't shrink the bars.
     function vizAttach() {
         if (V.an) return V.an;
         if (V.bad || !audioCtx) return null;
@@ -6986,9 +7010,8 @@ function wireWaveform(mediaEl, seek, getRange) {
 }
 
 // ---- Crossfade between tracks and stations ----
-// With a length set, switching keeps the playing stream alive ("ghost": element parked outside the player), connects the new one, and once it really plays
-// fades old out and new in together (equal-power curves, one gain node per stream). A file also advances that many seconds before its end so the tail overlaps.
-// A stream that was not playing (or has no Web Audio) switches as before.
+// With a length set, a switch keeps the playing stream alive ("ghost": element parked outside the player), connects the new one and, once it really plays, fades old out and new in together (equal-power, one gain node per stream).
+// A file also advances that many seconds before its end so the tail overlaps. A stream that was not playing (or has no Web Audio) switches as before.
 const XFADE_CHOICES = [0, 2, 4, 6, 8, 12];
 let xfadeSecs = null;
 function getXfade() {
@@ -7159,8 +7182,8 @@ function wireMediaControls(mediaEl) {
     shuffleBtn.addEventListener("click", toggleShuffle);
 
     let seeking = false;
-    // Live/unknown-length streams: seekable is the rewindable window. Some HLS live streams report seekable.end() far past the live edge, so currentTime is the live edge
-    // and only seekable.start() is trusted (furthest rewind point). The cached window is the buffered range around the playhead: movable range for streams, lighter part of the bar for files.
+    // Live/unknown-length streams: seekable is the rewindable window. Some HLS live streams report seekable.end() past the live edge, so currentTime is the live edge and only seekable.start() is trusted.
+    // The cached window is the buffered range around the playhead: movable range for streams, lighter part of the bar for files.
     function getCacheRange() {
         try {
             const b = mediaEl.buffered, t = mediaEl.currentTime;
@@ -7350,10 +7373,8 @@ function stopTransport(mediaEl) {
     announce("Stopped");
 }
 // ---- Playback speed and A-B repeat ----
-// Two buttons next to the waveform switch (playlist bar when showing, else end of the controls row). Shown for files with a known length, files read through the page's own buffer,
-// and live streams with a cached window to move in (over 3 s): speed and A-B work inside what is cached.
-// Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered; near the live edge it eases to 1x and returns once a few seconds behind.
-// A-B repeat: press for A, again for B to loop; a third press clears it (also when the cache moves past A).
+// Two buttons next to the waveform switch, shown for files with a known length, files read through the page's own buffer and live streams with over 3 s cached; both work inside what is cached.
+// Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered (near the live edge it eases to 1x). A-B: press for A, again for B to loop, a third press clears it (also when the cache moves past A).
 const SPEED_STEPS = [1, 1.25, 1.5, 2, 0.5, 0.75], SPEED_KEY = "playSpeed";
 let fileToolsResizeObserver = null;
 function wireFileTools(mediaEl) {
@@ -7580,8 +7601,8 @@ function wireUiOnce() {
     initControlsFit();
     TWIN.init();
 }
-// The index comes in two files: the tiny lean one (root names only) shows the top level at once; the full one (every folder's contents, sizes, dates)
-// is requested as soon as the lean one arrives and replaces it. Until then an opened folder shows a placeholder.
+// The index comes in two files: the lean one (root names only) shows the top level at once; the full one (every folder's contents, sizes, dates) is requested as soon as it arrives and replaces it.
+// Until then an opened folder shows a placeholder.
 const LEAN_INDEX_URL = "./file_index_lean.json";
 const FULL_INDEX_URL = "./file_index.json";
 // The head script already started both downloads, so the first request for each just collects it (later ones, e.g. retries, fetch again).
@@ -7618,8 +7639,7 @@ function applyFullIndex(full) {
     const saved = { fileIndex, allFiles, filesByPath };
     if (parked) { fileIndex = parked.fileIndex; allFiles = parked.allFiles; filesByPath = parked.filesByPath; }
     if (!fileIndex || !fileIndex.partial) { fileIndex = saved.fileIndex; allFiles = saved.allFiles; filesByPath = saved.filesByPath; return; }
-    // The lean index only holds the top level, so the full one simply
-    // takes its place.
+    // The lean index only holds the top level; the full one simply takes its place.
     fileIndex = full;
     allFiles = [];
     filesByPath = new Map();
@@ -8258,9 +8278,8 @@ function safeJsonParse(str, fallback) {
     }
 }
 // ---- Multi-select (main list and grid; twin panels keep their own copy inside TWIN) ----
-// Ctrl/Cmd+click toggles, Shift+click selects a range, long press does the same on touch, X toggles the focused item, Shift+Up/Down extends,
-// Ctrl/Cmd+A selects all, Ctrl/Cmd+I inverts, Esc clears. While anything is selected a plain click toggles instead of opening.
-// Actions (star, copy, share, download, play) take a plain list of entries, so the main view and every panel share them.
+// Ctrl/Cmd+click toggles, Shift+click selects a range, long press does the same on touch, X toggles the focused item, Shift+Up/Down extends, Ctrl/Cmd+A selects all, Ctrl/Cmd+I inverts, Esc clears.
+// While anything is selected a plain click toggles instead of opening. Actions (star, copy, share, download, play) take a plain list of entries, shared by the main view and every panel.
 const SEL = { map: new Map(), anchor: null, folder: "", suppress: false, bar: null };
 function selKeyOf(card) {
     if (!card || card.classList.contains("parent-dir")) return null;
@@ -8466,8 +8485,7 @@ async function selPlayList(list) {
     }
 }
 // ---- Export as .m3u ----
-// One playlist from the selection: playlists are read and their stations merged (duplicates once, logos and tags kept); sounds and videos become one entry each.
-// Entries that exist only inside a local folder (blob: links) cannot be saved.
+// One playlist from the selection: playlists are read and their stations merged (duplicates once, logos and tags kept); sounds and videos become one entry each. Local-folder entries (blob: links) can't be saved.
 let m3uExportBusy = false;
 async function exportM3u(paths, name) {
     if (m3uExportBusy) return;
@@ -8510,9 +8528,8 @@ async function exportM3u(paths, name) {
     }
 }
 // ---- Shuffle play and Random play ----
-// Buttons in every view's bar (stats line, each twin panel's head): "Shuffle play" = this folder, "Random play" = the whole library (or opened local folder).
-// The player opens at once with shuffle on. A playlist plays its own stations; a random sound or video becomes a queue of up to RANDOM_QUEUE_MAX.
-// The "everything" (external) files are left out.
+// Buttons in every view's bar (stats line, each twin panel's head): "Shuffle play" = this folder, "Random play" = the whole library (or opened local folder). The player opens at once with shuffle on.
+// A playlist plays its own stations; a random sound or video becomes a queue of up to RANDOM_QUEUE_MAX. The "everything" (external) files are left out.
 let randomStart = false; // read once by startPlaylistMode: begin at a random item instead of the first
 let shuffleBusy = false;
 const PLAY_CATS = new Set(["audio", "video", "playlist"]);
@@ -11980,8 +11997,7 @@ function recSave(blob, name) {
 }
 
 // ---- Recording safety net: everything recorded is also written to IndexedDB as it arrives ----
-// Finished files stay until "Clear"; a recording cut short (tab closed, crash, power loss) is reassembled on the next page open.
-// All writes go through one queue, so a delete never overtakes a write.
+// Finished files stay until "Clear"; a recording cut short (tab closed, crash, power loss) is reassembled on the next open. One write queue, so a delete never overtakes a write.
 const RECDB = { db: null, ok: false, dead: false, fails: 0, q: Promise.resolve(), tab: Math.random().toString(36).slice(2) };
 RECDB.lockName = "m3u-rec-owner-" + RECDB.tab;
 // True when the recording may not be safe in browser storage (could not be opened, or recent writes failed).
@@ -12968,8 +12984,7 @@ function streamNotice(text) {
     opDone(text, 5000);
 }
 // While recording, the player never leaves its station on its own: a dead connection is retried on the same stream (the recorder has its own connection).
-// Asked in place, since a native confirm() would freeze the live stream and recording.
-// Returns true when it is fine to go on at once; otherwise false and, if the person agrees to stop the recording, runs `again` (the interrupted action).
+// Asked in place, since a native confirm() would freeze the live stream and recording. Returns true to go on at once; otherwise false and, if the person agrees to stop the recording, runs `again`.
 let recLeaveGrant = false;
 function recLeaveOk(again) {
     if (recLeaveGrant) { recLeaveGrant = false; return true; }
@@ -13074,9 +13089,8 @@ function releaseMediaElement(el) {
         const source = mediaSources.get(el);
         if (source) {
             try { source.disconnect(); } catch (e) { swallow(e); }
-            // The node itself stays in mediaSources: the element can never be given a second
-            // MediaElementAudioSourceNode, so a later reuse re-connects this one (see setupAudioNormalization).
-            // For an element that is discarded here, the WeakMap entry goes away with it.
+            // The node stays in mediaSources: an element can never get a second MediaElementAudioSourceNode, so a later reuse re-connects this one (see setupAudioNormalization).
+            // A discarded element's WeakMap entry goes away with it.
         }
         el.onplaying = el.onwaiting = el.onerror = el.onended = el.onpause = el.onplay = el.ontimeupdate = el.onloadeddata = null;
         el.pause();
@@ -13163,14 +13177,11 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
                     songEl.textContent = "";
                     songEl.removeAttribute("title");
                 }
-                const iconEl = n.querySelector(".audio-icon");
-                if (iconEl) el._glyphPending = true; // the glyph steps once the stream really plays, not on every connection attempt
             }
             updateMediaSessionTitle(title);
         }
-        // A reused element carries no per-open state: restore the audio graph (releaseMediaElement stops its
-        // leveler but keeps the element's source node) and, for audio, the glyph wiring if closing the player
-        // disposed it. Both no-op while the element is still fully wired, so reconnect attempts change nothing.
+        // A reused element carries no per-open state: restore the audio graph (releaseMediaElement stops its leveler but keeps the source node) and, for audio, the glyph wiring if closing the player disposed it.
+        // Both no-op while the element is still fully wired, so reconnect attempts change nothing.
         if (cors) setupAudioNormalization(el);
         if (kind === "audio" && !autoSwapRegistry.has(el)) wirePlayerIconTap(n);
     }
@@ -13355,8 +13366,7 @@ function bindSessionEvents(session, el) {
     };
 }
 // ---- Own buffer: the page downloads the stream itself and feeds the player through MediaSource ----
-// Browsers stop reading a paused stream, so the cache never grew while paused. Here the download never waits for playback: pausing stops only the playhead,
-// and the cache keeps growing (up to OWN_BUFFER_AHEAD_S ahead; the last OWN_BUFFER_BEHIND_S played stay rewindable).
+// Browsers stop reading a paused stream, so the cache never grew while paused. Here pausing stops only the playhead; the cache keeps growing (up to OWN_BUFFER_AHEAD_S ahead, the last OWN_BUFFER_BEHIND_S stay rewindable).
 const OWN_BUFFER_AHEAD_S = 1800;
 const OWN_BUFFER_BEHIND_S = 600;
 // A MediaSource holds about 12 MB of audio (less on some phones), and near that Chromium evicts things the page wouldn't choose.
@@ -13856,6 +13866,9 @@ async function playPlaylistTrack(e) {
         lastT: -1,
         el: null,
     };
+    const stepGlyphOnSwitch = glyphHeard; // the station being replaced really played, so the glyph steps once for this change
+    glyphHeard = false;
+    PlayerGlyphs.note("switch", { stepped: stepGlyphOnSwitch, title: item.title });
     playSession = session;
     if (dbgSink) dbgSink("stream", { k: "session", s: session });
     xfArm(xfGhost, session);
@@ -13880,6 +13893,7 @@ async function playPlaylistTrack(e) {
     }
     session.cands = buildCandidates(finalUrl);
     startAttempt(session, false);
+    if (stepGlyphOnSwitch) stepGlyphAfterStationChange();
 }
 
 // ---- Gallery rail ----
@@ -13915,8 +13929,7 @@ function hideGallery() {
     delete modal.dataset.gallery;
 }
 // Shows or updates the rail for the file being opened; true when a rail shows. Rebuilt only when the folder or kind changes, so scroll position survives stepping.
-// Image "fit to view": a lone picture keeps its size by default (fit on = img-fit); with a rail it fills by default (fit off = img-actual).
-// The saved choice is "1" (fit), "0" (normal size) or unset (each case's default). Twin panels share it.
+// Image "fit to view": a lone picture keeps its size by default (fit on = img-fit), with a rail it fills (fit off = img-actual). Saved as "1" (fit), "0" (normal size) or unset (each case's default); twin panels share it.
 const IMG_FIT_KEY = "imageFitView", IMG_ACTUAL_KEY = "imageActualSize";
 function imgFitOn() {
     const m = document.getElementById("modalContent");
@@ -14023,9 +14036,8 @@ function wireGalleryStep() {
 }
 
 // ---- File details bar ----
-// Size, dates, picture/video/audio facts and tags in a bar at the bottom of the preview (pictures, videos, music, playlist stations), hosted and local alike.
-// Only the first 256 KB is read, and only once the bar is opened; its fixed height keeps the window still while stepping.
-// While a station plays, the button shows that station: playlist tags, server self-description, live format and bitrate, song and connection (no extra requests).
+// Size, dates, picture/video/audio facts and tags in a bar at the bottom of the preview (pictures, videos, music, playlist stations), hosted and local. Reads only the first 256 KB, only once opened; its fixed height keeps the window still while stepping.
+// While a station plays the button shows that station: playlist tags, server self-description, live format and bitrate, song and connection (no extra requests).
 const META_KEY = "metaBar", META_HEAD = 262144;
 const META_ORDER = {
     image: ["dims", "color", "camera", "taken", "exposure", "size", "modified", "type", "source"],
@@ -15463,8 +15475,7 @@ function opDone(msg, ms) {
 }
 
 // ---- Markdown / reStructuredText preview ----
-// A small CommonMark-ish parser instead of a library: headings, emphasis, links, images, code, lists (nested, task), tables, blockquotes, rules,
-// link references and sanitized inline HTML. Not supported: footnotes, math, emoji shortcodes. reStructuredText is converted to Markdown first.
+// A small CommonMark-ish parser, no library: headings, emphasis, links, images, code, lists (nested, task), tables, blockquotes, rules, link references and sanitized inline HTML. No footnotes, math or emoji shortcodes; reStructuredText is converted to Markdown first.
 // Raw HTML never reaches the page as-is: it is parsed in an inert document and rebuilt from an allow-list of tags and attributes.
 const MD_NAME_RE = /\.(md|markdown|mdown|mkd|rst)$/i;
 function isMarkdownName(name) { return MD_NAME_RE.test(name) || /^readme$/i.test(name); }
@@ -16763,9 +16774,8 @@ function checkPreviewFull(data) {
     if (data.root.some((r) => Array.isArray(r))) throw new Error("That is the lean index. Use the full file_index.json link.");
     return data;
 }
-// The lean index (top level) is requested first so the repo shows at once; the full one replaces it when it arrives (see previewFinishFull).
-// "user/repo" suffices: file_index.json is read from the repo's GitHub Pages site (https://user.github.io/repo/file_index.json), else its main or master branch.
-// "user/repo@branch" reads that branch directly. Anything longer (raw link, github.com page) is used as written.
+// The lean index (top level) is requested first so the repo shows at once; the full one replaces it on arrival (see previewFinishFull).
+// "user/repo" suffices: file_index.json is read from the repo's GitHub Pages site (https://user.github.io/repo/file_index.json), else its main or master branch. "user/repo@branch" reads that branch; anything longer is used as written.
 function previewShortSpec(input) {
     const m = /^\s*([A-Za-z0-9][A-Za-z0-9-]*)\/([\w.-]+?)(?:@(\S+))?\s*$/.exec(String(input || ""));
     if (!m || /\.json$/i.test(m[2])) return null;
@@ -17593,9 +17603,8 @@ const Marquee = (() => {
     return { refresh: queueAll, fitBar };
 })();
 // ---- Twin panels ----
-// Two independent file panels side by side (stacked on phones), like orthodox file managers. Each has its own source (hosted repo or local folder), folder, view type and sort.
-// One panel is active at a time (Tab switches; clicking activates). Files open in the normal preview window, which holds a single player, so two players never play together.
-// Panel state is remembered; a local folder is not (nothing about it survives a reload).
+// Two independent file panels side by side (stacked on phones), like orthodox file managers, each with its own source (hosted repo or local folder), folder, view type and sort. One is active (Tab switches; clicking activates).
+// Files open in the normal preview window, which holds a single player, so two players never play together. Panel state is remembered; a local folder is not.
 const TWIN_KEY = "twinState";
 // Keep 640px equal to the narrow-screen breakpoint in the style sheet.
 const TWIN_STACK_MQ = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
@@ -17748,8 +17757,7 @@ const TWIN = (() => {
     }
     function emptyHtml(msg, extra) { return `<div class="tw-empty">${msg}${extra || ""}</div>`; }
     // ---- Multi-select in a panel: each panel keeps its own selection and bar ----
-    // Same gestures as the main view. It lives only in a panel's folder view: a new folder, the favorites tab or a search drops it.
-    // Names start with tws to avoid clashing with page-wide sel*.
+    // Same gestures as the main view; it lives only in a panel's folder view (a new folder, the favorites tab or a search drops it). Names start with tws to avoid clashing with page-wide sel*.
     const twsOf = (p) => p.sel || (p.sel = { map: new Map(), anchor: null, folder: "", suppress: false });
     const twsSize = (p) => (p.sel ? p.sel.map.size : 0);
     const twsFolder = (p) => p.source + ":" + p.path.join("/");
@@ -19239,9 +19247,8 @@ const TWIN = (() => {
 })();
 
 /* ===== Debug panel =====
-   Hidden tool, opened with 5 taps on the cassette icon (it reopens at load if it was left on).
-   Everything below is only a set of function definitions until the first open: the panel, its CSS and its samplers are built then.
-   While it is off nothing is wrapped, observed or sampled; the page only keeps the null check `dbgSink`. */
+Hidden tool, opened with 5 taps on the cassette icon (reopens at load if left on). Everything below is only function definitions until the first open:
+the panel, its CSS and its samplers are built then. While it is off nothing is wrapped, observed or sampled; the page only keeps the null check `dbgSink`. */
 const DBG_KEY = "debugPanel", DBG_ON_KEY = "debugOn";
 function dbgOpen(on, persist = true) {
     if (on === false) { if (dbgPanel) dbgPanel.close(persist); return; }
@@ -19406,7 +19413,7 @@ function dbgBuild() {
     };
 
     // ---- events log: a ring buffer, rendered at most four times a second
-    let buf = [], total = 0, cap = cfg.logMax, paused = false, newPaused = 0, logDirty = false, errDirty = false, filterText = "", follow = true;
+    let buf = [], total = 0, cap = cfg.logMax, paused = false, newPaused = 0, logDirty = false, errDirty = false, filterText = "";
     const push = (cat, msg) => {
         if (!S.events.run) return;
         buf[total % cap] = { t: Date.now(), c: cat, m: clip(msg, 600) };
@@ -19615,7 +19622,10 @@ function dbgBuild() {
             G.handler = (type, d) => {
                 const s = d.idx != null ? G.st[d.idx] : null;
                 if (type === "cache-scan") { (d.idxs || []).forEach((i) => { G.st[i].state = "gif"; G.st[i].how = "cached"; }); gsay("cache scan: " + d.cached + " of " + d.total + " glyphs already stored in IndexedDB"); }
-                else if (type === "step") { G.cur = d.idx; gsay("track step \u2192 #" + (d.idx + 1) + " " + d.name + (d.cached ? " (GIF cached)" : " (no GIF yet)")); }
+                else if (type === "step") { G.cur = d.idx; gsay((d.kept ? "kept #" : "track step \u2192 #") + (d.idx + 1) + " " + d.name + (d.cached ? " (GIF cached)" : " (no GIF yet)") + " [" + (d.kept ? "no step" : "stepped") + ": " + (d.why || "?") + "]"); }
+                else if (type === "live") gsay(d.on ? "audio really playing: playing-time counter runs (" + fmt(d.acc) + " counted so far)" : "playing-time counter paused by '" + d.why + "' (" + fmt(d.acc) + " counted so far)");
+                else if (type === "real") gsay("station counts as played (3 s without a stall): replacing it will step the glyph once");
+                else if (type === "switch") gsay("station change to '" + d.title + "': " + (d.stepped ? "previous station had really played, glyph steps" : "previous station never really played, glyph stays"));
                 else if (type === "show-svg") { s.showing = "svg"; gsay(d.name + ": showing live SVG (cache miss, GIF is being built)"); }
                 else if (type === "build-start") { s.state = "build"; s.of = d.frames; G.busy = { idx: d.idx, t: performance.now() }; gsay(d.name + ": build started, " + d.frames + " frames, loop " + d.loop + " s, " + d.animations + " css animations retimed"); }
                 else if (type === "capture") { s.frames = d.done; }
@@ -19647,6 +19657,9 @@ function dbgBuild() {
                 ["glyphs as GIF", stats.cached + " / " + N + " in cache (" + sumKb.toFixed(0) + " KB built this session)"],
                 ["still missing", stats.missing.length ? stats.missing.map((i) => "#" + (i + 1)).join(" ") + (stats.failed ? " (" + stats.failed + " failed, retried later)" : "") : "none, all glyphs are cached"],
                 ["conversion time", "total " + fmt(G.buildMs) + (G.built ? ", avg " + fmt(G.buildMs / G.built) + " per glyph (" + G.built + " built)" : "")],
+                ["step rules", "only: click on glyph / a played station replaced / 60 s of real playing"],
+                ["playing time", (si => si ? fmt(si.ms) + " of 60 s \u00b7 " + (si.running ? "counting" : si.hidden ? "stopped (tab hidden)" : si.paused ? "stopped (paused)" : si.live ? "stopped" : "stopped (connecting or buffering)") : "no player")(glyphStepInfo())],
+                ["station counted as played", (si => si ? (si.heard ? "yes, replacing it steps the glyph" : "no, replacing it keeps the glyph") : "no player")(glyphStepInfo())],
                 ["track position", "#" + (stats.pos + 1) + " of " + N + " \u00b7 " + stats.views + " player view(s)"],
             ];
             setHtml(S.glyphs.body.querySelector("[data-k=kv]"), kv.map((r) => "<span>" + r[0] + "</span><span>" + E(r[1]) + "</span>").join(""));
@@ -19956,7 +19969,7 @@ function dbgBuild() {
 #dbgPanel .dbg-s.off .dbg-sc,#dbgPanel .dbg-s.fold .dbg-sc{display:none}
 #dbgPanel .dbg-tools{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 4px}
 #dbgPanel .dbg-chips{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 0 4px}
-#dbgPanel .dbg-log,#dbgPanel .dbg-mini,#dbgPanel .dbg-errs{margin:0;padding:3px 5px;font:inherit;color:#f4f4f6;background:#050508;border:1px solid #44445a;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere}
+#dbgPanel .dbg-log,#dbgPanel .dbg-mini,#dbgPanel .dbg-errs{margin:0;padding:3px 5px;font:inherit;color:#f4f4f6;background:#050508;border:1px solid #44445a;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 #dbgPanel .dbg-log{height:var(--dbg-logh,14em);min-height:6em}
 #dbgPanel .dbg-mini,#dbgPanel .dbg-errs{max-height:11em;min-height:2.4em}
 #dbgPanel .dbg-log span{display:block}
@@ -19973,7 +19986,7 @@ function dbgBuild() {
 #dbgPanel .dbg-kv>span:nth-child(odd){color:#c4c4d0}
 #dbgPanel .dbg-kv>span{overflow-wrap:anywhere}
 #dbgPanel .dbg-kv .dbg-g{grid-column:1/-1;margin-top:4px;color:#ffd84a;font-weight:700}
-#dbgPanel .dbg-sx{overflow-x:auto;overscroll-behavior:contain;margin:4px 0}
+#dbgPanel .dbg-sx{overflow-x:auto;margin:4px 0}
 #dbgPanel .dbg-t{width:100%;border-collapse:collapse;font:inherit;margin:0;border:0;background:none}
 #dbgPanel .dbg-t td,#dbgPanel .dbg-t th{padding:1px 5px;text-align:right;white-space:nowrap;border:0;background:none;color:#f4f4f6;font:inherit}
 #dbgPanel .dbg-t td:first-child,#dbgPanel .dbg-t th:first-child,#dbgPanel .dbg-t td.dbg-val{text-align:left}
@@ -20027,7 +20040,7 @@ ${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
         root.addEventListener("change", onChange);
         root.addEventListener("input", (e) => { if (e.target.matches('[data-ev="filter"]')) { filterText = e.target.value; logDirty = true; schedule(); } });
         root.addEventListener("keydown", onKey);
-        root.querySelector(".dbg-log").addEventListener("scroll", (e) => { const p = e.currentTarget; follow = p.scrollTop + p.clientHeight >= p.scrollHeight - 14; }, { passive: true });
+        root.addEventListener("wheel", onWheel, { passive: false });
         // reflect the saved settings in the controls
         root.querySelectorAll("[data-shown]").forEach((i) => { i.checked = !!cfg.shown[i.dataset.shown]; });
         root.querySelector('[data-set="font"]').value = String(cfg.font);
@@ -20054,7 +20067,7 @@ ${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
         if (ev === "export") { exportText(); return; }
         if (er === "clear") { errs.length = 0; errTotal = 0; errDirty = true; flushUi(); return; }
         if (er === "copy") { copyText(headerText() + errs.map((x) => stamp(x.t) + "  " + x.k + ": " + x.m + (x.s ? " (" + x.s + ")" : "")).join("\n"), "errors", errs.length + " errors"); return; }
-        if (gl === "step") { const ic = document.querySelector(".audio-icon"); if (ic) PlayerGlyphs.show(ic); return; }
+        if (gl === "step") { const ic = document.querySelector(".audio-icon"); if (ic) PlayerGlyphs.show(ic, false, "debug button"); return; }
         if (gl === "clear") { try { store.removeItem("glyphPos"); } catch (x) { swallow(x); } const r = indexedDB.deleteDatabase("player-glyph-gif"); r.onsuccess = r.onerror = r.onblocked = () => location.reload(); }
     }
     const applySecsKeepRun = () => { SECS.forEach(([id]) => { const s = S[id]; s.sec.classList.toggle("fold", !!cfg.fold[id]); const fb = s.sec.querySelector("[data-fold]"); fb.setAttribute("aria-expanded", String(!cfg.fold[id])); fb.textContent = cfg.fold[id] ? "\u25b8" : "\u25be"; }); };
@@ -20066,6 +20079,24 @@ ${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
         if (t.dataset.set === "font") { cfg.font = +t.value; applyFont(); save(); return; }
         if (t.dataset.set === "logMax") { cfg.logMax = +t.value; setCap(cfg.logMax); logDirty = true; renderLog(); updSum(); save(); return; }
         if (t.dataset.set === "top") { cfg.top = t.checked; applyFont(); save(); }
+    }
+    // The wheel scrolls whatever can scroll under the pointer, from the innermost box outwards, and never the page behind
+    // (inputs, buttons, the header and a log that reached its end all pass the wheel on to the panel body).
+    function canScroll(n, dx, dy) {
+        const cs = getComputedStyle(n);
+        if (dy && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 && (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return true;
+        return !!(dx && /auto|scroll/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1 && (dx < 0 ? n.scrollLeft > 0 : n.scrollLeft + n.clientWidth < n.scrollWidth - 1));
+    }
+    function onWheel(e) {
+        if (e.ctrlKey) return; // pinch and ctrl+wheel zoom stay with the browser
+        const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientHeight : 1;
+        let dx = e.deltaX * k, dy = e.deltaY * k;
+        if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+        let box = null;
+        for (let n = e.target instanceof Element ? e.target : root; n && root.contains(n); n = n.parentElement) if (canScroll(n, dx, dy)) { box = n; break; }
+        if (!box) { const body = root.querySelector(".dbg-b"); if (canScroll(body, dx, dy)) box = body; } // header and settings strip sit outside the body
+        if (box) { if (dy) box.scrollTop += dy; if (dx) box.scrollLeft += dx; }
+        e.preventDefault();
     }
     function onKey(e) {
         if (e.key === "Escape") {
