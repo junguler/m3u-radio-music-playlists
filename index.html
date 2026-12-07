@@ -2891,6 +2891,10 @@ body.dropping #dropHint { display: flex; }
                                         <select class="sort-select" id="waveStyleSel" aria-label="What the player's seek bar shows: a waveform (the whole file, or a growing picture for live radio), a plain bar, a live visualizer, or a different one each time the player opens"><option value="bar">Plain bar</option><option value="wave">Waveform</option><option value="viz">Visualizer</option><option value="random">Random</option></select>
                                     </div>
                                     <div class="settings-row">
+                                        <span class="settings-label">Performance</span>
+                                        <select class="sort-select" id="perfModeSel" aria-label="How much work the seek bar's waveform and visualizer do: Auto uses the lighter Lite settings on weak devices, Full always uses the detailed ones, Lite always uses the cheaper ones"><option value="auto">Auto</option><option value="full">Full detail</option><option value="lite">Lite (saves CPU)</option></select>
+                                    </div>
+                                    <div class="settings-row">
                                         <span class="settings-label">Crossfade</span>
                                         <select class="sort-select" id="crossfadeSel" aria-label="Overlap the end of one track or station with the start of the next"><option value="0">Off</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
                                     </div>
@@ -3666,8 +3670,6 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 
 .gl .bb{animation-duration:1.1s}
 
-
-
 .gl .shake{animation-duration:.4s}
 
 @keyframes cwig{0%{transform:translate(0,0)}22%{transform:translate(1px,.6px)}47%{transform:translate(-.8px,.9px)}81%{transform:translate(.6px,-.6px)}}
@@ -4343,7 +4345,14 @@ const PlayerGlyphs = (() => {
         };
         if (scanned) decide(); else readyP.then(decide);
     };
+    api.advance = (why) => {
+        setActive(true);
+        pos = (pos + 1) % N;
+        try { store.setItem(POS_KEY, String(pos)); } catch (e) { swallow(e); }
+        note("step", { idx: pos, name: PLAYER_GLYPHS[pos].n, cached: ready.has(pos), kept: false, why: why || "" });
+    };
     api.setActive = setActive;
+    api.showing = (iconEl) => { const v = viewOf.get(iconEl); return !!(v && v.idx === pos && pos >= 0 && iconEl.isConnected && v.els.length); };
     api.note = note; // lets the page's step rules report to the debug menu
     api.releaseWithin = (scope) => {
         for (const v of [...views]) {
@@ -4382,9 +4391,14 @@ const PlayerGlyphs = (() => {
 // The glyph steps only (1) on a tile click while audio is on, (2) when a station that really played is replaced, (3) after one minute of real playing time
 // (stalls and pauses don't count). Rebuilds, reconnects, retries and stations that never got going never step it.
 const GLYPH_STEP_MS = 60000, GLYPH_REAL_MS = 3000;
-let glyphHeard = false; // the current station has really played (a few seconds without stalling), so replacing it steps the glyph once
 const autoSwapRegistry = new Map();
 let autoSwapVisibilityWired = false;
+function glyphEntryIsCurrent(audioEl, entry) {
+    if (!entry || autoSwapRegistry.get(audioEl) !== entry) return false;
+    const owner = entry.ownerSession;
+    if (owner) return playSession === owner && owner.el === audioEl;
+    return audioEl.isConnected && !audioEl.classList.contains("xf-ghost");
+}
 function ensureAutoSwapVisibilityListener() {
     if (autoSwapVisibilityWired) return;
     autoSwapVisibilityWired = true;
@@ -4397,69 +4411,112 @@ function ensureAutoSwapVisibilityListener() {
 }
 function startAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
-    if (!entry || entry.timer || !entry.live || document.hidden || audioEl.paused) return;
+    if (!entry || entry.timer || !entry.live || document.hidden || audioEl.paused || !glyphEntryIsCurrent(audioEl, entry)) return;
     entry.t0 = Date.now();
     entry.timer = setTimeout(() => {
         entry.timer = null;
+        if (!glyphEntryIsCurrent(audioEl, entry) || !entry.live || audioEl.paused) return;
         entry.acc = 0;
+        if (entry.ownerSession) entry.ownerSession.glyphAcc = 0;
         PlayerGlyphs.show(entry.iconEl, false, "one minute of real playing");
         startAutoSwap(audioEl);
     }, Math.max(0, GLYPH_STEP_MS - entry.acc));
 }
 function stopAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
-    if (entry && entry.timer) { clearTimeout(entry.timer); entry.timer = null; entry.acc += Date.now() - entry.t0; }
+    if (entry && entry.timer) {
+        clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.acc += Date.now() - entry.t0;
+        if (entry.ownerSession) entry.ownerSession.glyphAcc = entry.acc;
+    }
 }
 function disposeAutoSwap(audioEl) {
     const entry = autoSwapRegistry.get(audioEl);
     if (!entry) return;
     stopAutoSwap(audioEl);
     clearTimeout(entry.realT);
+    entry.realT = null;
+    entry.live = false;
     (entry.offs || []).forEach((off) => off());
     if (entry.iconEl && entry.iconClick) entry.iconEl.removeEventListener("click", entry.iconClick);
     autoSwapRegistry.delete(audioEl);
 }
+function revokeGlyphSession(session) {
+    if (!session) return false;
+    const el = session.el;
+    const entry = el && autoSwapRegistry.get(el);
+    if (entry && entry.ownerSession === session) {
+        session.glyphHeard = !!session.glyphHeard || !!entry.heard;
+        disposeAutoSwap(el);
+    }
+    return !!session.glyphHeard;
+}
 function disposeAutoSwaps(scope) {
     for (const audioEl of [...autoSwapRegistry.keys()]) if (!scope || scope.contains(audioEl)) disposeAutoSwap(audioEl);
-    glyphHeard = false;
 }
 // Next glyph on the track now (tap); the minute of playing time restarts from here.
 function stepPlayerGlyph(audioEl, iconEl, why) {
     PlayerGlyphs.show(iconEl, false, why || "click on the glyph");
     const entry = audioEl && autoSwapRegistry.get(audioEl);
-    if (entry) { stopAutoSwap(audioEl); entry.acc = 0; startAutoSwap(audioEl); }
+    if (entry) {
+        stopAutoSwap(audioEl);
+        entry.acc = 0;
+        if (entry.ownerSession) entry.ownerSession.glyphAcc = 0;
+        startAutoSwap(audioEl);
+    }
 }
 // For the debug menu: playing-time state of the tile on screen.
 function glyphStepInfo() {
-    for (const [audioEl, e] of autoSwapRegistry) if (e.iconEl && e.iconEl.isConnected) return { live: e.live, ms: e.acc + (e.timer ? Date.now() - e.t0 : 0), running: !!e.timer, heard: glyphHeard, hidden: document.hidden, paused: audioEl.paused };
+    for (const [audioEl, e] of autoSwapRegistry) if (e.iconEl && e.iconEl.isConnected) return { live: e.live, ms: e.acc + (e.timer ? Date.now() - e.t0 : 0), running: !!e.timer, heard: !!e.heard, hidden: document.hidden, paused: audioEl.paused };
     return null;
 }
 // A new station replaces one that really played: step once on the tile that is on screen (or the one it is being rebuilt into).
 function stepGlyphAfterStationChange() {
-    const iconEl = document.querySelector("#modalBody .audio-icon");
-    if (!iconEl) return;
-    const audioEl = iconEl.parentElement && iconEl.parentElement.querySelector("audio");
-    stepPlayerGlyph(audioEl, iconEl, "a played station was replaced");
+    PlayerGlyphs.advance("a played station was replaced");
 }
 // Shows the glyph the track is on for a new tile (no step) and wires tap-to-step (only while audio plays).
-function wirePlayerIconTap(scope) {
+function wirePlayerIconTap(scope, ownerSession = null) {
     const iconEl = scope.querySelector(".audio-icon");
     const audioEl = scope.querySelector("audio");
     if (!iconEl || !audioEl) return;
-    PlayerGlyphs.show(iconEl, true, "new tile, same glyph");
+    if (!PlayerGlyphs.showing(iconEl)) PlayerGlyphs.show(iconEl, true, "new tile, same glyph");
     iconEl.style.cursor = "pointer";
     let entry = autoSwapRegistry.get(audioEl);
+    if (entry && entry.ownerSession !== ownerSession) {
+        disposeAutoSwap(audioEl);
+        entry = null;
+    }
     if (!entry) {
-        entry = { iconEl, timer: null, realT: null, acc: 0, t0: 0, live: !audioEl.paused && audioEl.readyState >= 3, offs: [], iconClick: null };
+        entry = {
+            iconEl, ownerSession, timer: null, realT: null, t0: 0,
+            live: !ownerSession && !audioEl.paused && audioEl.readyState >= 3,
+            acc: ownerSession ? ownerSession.glyphAcc || 0 : 0,
+            heard: !!(ownerSession && ownerSession.glyphHeard), offs: [], iconClick: null
+        };
         autoSwapRegistry.set(audioEl, entry);
         ensureAutoSwapVisibilityListener();
         const on = (ev, fn) => { audioEl.addEventListener(ev, fn); entry.offs.push(() => audioEl.removeEventListener(ev, fn)); };
-        const notLive = (ev) => { if (entry.live || entry.realT) PlayerGlyphs.note("live", { on: false, why: ev.type, acc: entry.acc }); entry.live = false; clearTimeout(entry.realT); entry.realT = null; stopAutoSwap(audioEl); };
+        const notLive = (ev) => {
+            if (entry.live || entry.realT) PlayerGlyphs.note("live", { on: false, why: ev.type, acc: entry.acc });
+            entry.live = false;
+            clearTimeout(entry.realT);
+            entry.realT = null;
+            stopAutoSwap(audioEl);
+        };
         on("playing", () => {
+            if (!glyphEntryIsCurrent(audioEl, entry)) return;
             if (!entry.live) PlayerGlyphs.note("live", { on: true, acc: entry.acc });
             entry.live = true;
             clearTimeout(entry.realT);
-            entry.realT = setTimeout(() => { if (entry.live && !audioEl.paused) { if (!glyphHeard) PlayerGlyphs.note("real", {}); glyphHeard = true; } }, GLYPH_REAL_MS);
+            entry.realT = setTimeout(() => {
+                entry.realT = null;
+                if (glyphEntryIsCurrent(audioEl, entry) && entry.live && !audioEl.paused && audioEl.readyState >= 3) {
+                    if (!entry.heard) PlayerGlyphs.note("real", {});
+                    entry.heard = true;
+                    if (entry.ownerSession) entry.ownerSession.glyphHeard = true;
+                }
+            }, GLYPH_REAL_MS);
             startAutoSwap(audioEl);
         });
         ["waiting", "stalled", "error", "pause", "ended", "emptied"].forEach((ev) => on(ev, notLive));
@@ -4469,7 +4526,9 @@ function wirePlayerIconTap(scope) {
         entry.iconEl = iconEl;
     }
     if (entry.iconClick) iconEl.removeEventListener("click", entry.iconClick);
-    entry.iconClick = () => { if (!audioEl.paused) stepPlayerGlyph(audioEl, iconEl); };
+    entry.iconClick = () => {
+        if (glyphEntryIsCurrent(audioEl, entry) && !audioEl.paused) stepPlayerGlyph(audioEl, iconEl);
+    };
     iconEl.addEventListener("click", entry.iconClick);
     startAutoSwap(audioEl);
 }
@@ -4519,6 +4578,8 @@ function loadSettings() {
     if (plToPlayerToggle) plToPlayerToggle.checked = playlistToPlayer;
     const waveStyleEl = document.getElementById("waveStyleSel");
     if (waveStyleEl) waveStyleEl.value = waveChoice;
+    const perfModeEl = document.getElementById("perfModeSel");
+    if (perfModeEl) perfModeEl.value = PERF.mode;
     const crossfadeSelEl = document.getElementById("crossfadeSel");
     if (crossfadeSelEl) crossfadeSelEl.value = String(getXfade());
     const compactDensity = store.getItem("compactDensity") === "1";
@@ -5141,7 +5202,7 @@ const RESET_SETTING_KEYS = [
     "themeRandomColor", "themeRandomLast", "previewFontSize", "levelMode2", "eqState",
     "playSpeed", "videoFocusView", "videoFitView", "recOpts", "imageFitView",
     "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
-    "previewFilesFrom", "waveform", "crossfadeSec", "glyphPos", "debugOn", "debugPanel"
+    "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel"
 ];
 function wireResetAll() {
     const btn = document.getElementById("resetAllBtn");
@@ -6331,21 +6392,18 @@ function formatTime(seconds) {
 // anything else uses the loudness the leveler measures during playback. A station refusing CORS can't be measured: flat ticks for the cached stretch, never an invented picture.
 // Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The bar style is the user's choice and never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
-const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
-const WAVE_SPS = 2;       // live: slots per second
-const WAVE_NEAR = 60;     // seconds either side of the playhead drawn 1:1
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
 // Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
 const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
-// waveChoice is the setting (bar, wave, viz, random; stored 0-3); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
-let waveChoice = "bar", waveMode = "bar", waveOn = false;
+// waveChoice is the setting (bar, wave, viz, random; stored 0-3; visualizer when nothing is stored); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
+let waveChoice = "viz", waveMode = "viz", waveOn = false;
 const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
 function rollWave() {
     const others = ["bar", "wave", "viz"].filter((x) => x !== waveMode);
     waveMode = others[Math.floor(Math.random() * others.length)];
     waveOn = waveMode === "wave";
 }
-try { const v = store.getItem(WAVE_KEY); waveChoice = v === "1" ? "wave" : v === "2" ? "viz" : v === "3" ? "random" : "bar"; } catch (e) { swallow(e); }
+try { const v = store.getItem(WAVE_KEY); waveChoice = v === "0" ? "bar" : v === "1" ? "wave" : v === "3" ? "random" : "viz"; } catch (e) { swallow(e); }
 if (waveChoice !== "random") { waveMode = waveChoice; waveOn = waveMode === "wave"; }
 const waveInstances = new Set();
 function disposeWaveforms(scope) {
@@ -6364,11 +6422,61 @@ function setWaveMode(m) {
 }
 // The button and the palette step through the three real styles (and so leave Random); Random is picked in Settings.
 const cycleWaveMode = () => setWaveMode(waveMode === "bar" ? "viz" : waveMode === "viz" ? "wave" : "bar");
-// Visualizer tuning: one small analyser, about 20 pictures a second, a few dozen bars.
-const VIZ_FFT = 1024;        // points of the analyser: about 23 ms of sound per reading, 43 Hz per bin
-const VIZ_MS = 50, VIZ_MS_CALM = 125; // time between pictures (calm: when the system asks for reduced motion)
-const VIZ_MAX_BARS = 48;     // about one bar per 7 px of seek bar, at most this many
+// ---- Performance profile (Settings > Player > Performance) ----
+// Auto picks Lite on weak devices (4 or fewer cores, 4 GB or less memory, data saver) and falls back to it when visualizer frames run slow; Full and Lite force one.
+// The debug menu's Performance section edits every value live. Slots per second and the decode limits apply from the next player or file; the rest from the next frame.
+const PERF_KEY = "perfMode";
+const PERF_PROFILES = {
+    full: { vizMs: 50, vizBars: 48, vizFft: 1024, waveDrawEvery: 2, waveSps: 2, waveNear: 60, waveMaxMb: 40, waveMaxMin: 20, dprCap: 3 },
+    lite: { vizMs: 100, vizBars: 28, vizFft: 512, waveDrawEvery: 4, waveSps: 1, waveNear: 30, waveMaxMb: 16, waveMaxMin: 8, dprCap: 1.5 },
+};
+const VIZ_MS_CALM = 125;     // visualizer interval when the system asks for reduced motion
 const VIZ_TILT = 100;        // lifts the treble (in analyser steps, 4.25 per dB) so it is not drowned by the bass
+const PERF = {
+    mode: "auto", eff: "full", why: "", custom: false, weak: [], onEvent: null,
+    v: { ...PERF_PROFILES.full },
+    stat: { vizN: 0, vizAvg: 0, vizMax: 0, vizPaints: 0, waveN: 0, waveAvg: 0, waveMax: 0, decodeMs: 0, decodeSecs: 0 },
+    detect() {
+        const n = navigator, c = n.connection || {}, w = [];
+        if (n.hardwareConcurrency && n.hardwareConcurrency <= 4) w.push(n.hardwareConcurrency + " cores");
+        if (n.deviceMemory && n.deviceMemory <= 4) w.push(n.deviceMemory + " GB memory");
+        if (c.saveData) w.push("data saver");
+        return w;
+    },
+    apply(name, why) {
+        this.eff = name; this.why = why || ""; this.custom = false;
+        this.v = { ...PERF_PROFILES[name] };
+        if (this.onEvent) this.onEvent("profile " + name + (why ? " (" + why + ")" : ""));
+        waveInstances.forEach((w) => w.sync());
+    },
+    init() {
+        let m = "auto";
+        try { const x = store.getItem(PERF_KEY); if (x === "full" || x === "lite") m = x; } catch (e) { swallow(e); }
+        this.mode = m;
+        this.weak = this.detect();
+        if (m === "auto") this.apply(this.weak.length ? "lite" : "full", this.weak.length ? "weak device: " + this.weak.join(", ") : "");
+        else this.apply(m, "chosen in Settings");
+    },
+    setMode(m) {
+        try { if (m === "auto") store.removeItem(PERF_KEY); else store.setItem(PERF_KEY, m); } catch (e) { swallow(e); }
+        this.stat.vizN = 0; this.stat.vizAvg = 0; this.stat.vizMax = 0;
+        this.init();
+        const t = document.getElementById("perfModeSel");
+        if (t && t.value !== this.mode) t.value = this.mode;
+        announce("Performance: " + (this.mode === "auto" ? "Auto, now " + this.eff : this.mode));
+    },
+    // Moving averages of what the seek bar costs; Auto switches to Lite when the visualizer averages over 4 ms a frame.
+    sample(kind, ms) {
+        const st = this.stat;
+        if (kind === "viz") {
+            st.vizN++; st.vizAvg += (ms - st.vizAvg) * (st.vizN < 10 ? 0.5 : 0.1); if (ms > st.vizMax) st.vizMax = ms;
+            if (this.mode === "auto" && this.eff === "full" && !this.custom && st.vizN >= 40 && st.vizAvg > 4) this.apply("lite", "visualizer frames averaged " + st.vizAvg.toFixed(1) + " ms");
+        } else {
+            st.waveN++; st.waveAvg += (ms - st.waveAvg) * (st.waveN < 10 ? 0.5 : 0.1); if (ms > st.waveMax) st.waveMax = ms;
+        }
+    },
+};
+PERF.init();
 if (typeof MutationObserver === "function") {
     new MutationObserver(() => waveInstances.forEach((w) => w.refresh())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-variant", "data-vivid", "style", "class"] });
 }
@@ -6389,7 +6497,7 @@ const waveFarInv = (v) => WAVE_FAR_C * (Math.exp(v / WAVE_FAR_C) - 1);
 // With under a minute of cache each side the axis is linear.
 function waveAxis(rs, re, t0) {
     t0 = Math.min(re, Math.max(rs, t0));
-    const b1 = Math.max(rs, t0 - WAVE_NEAR), b2 = Math.min(re, t0 + WAVE_NEAR);
+    const b1 = Math.max(rs, t0 - PERF.v.waveNear), b2 = Math.min(re, t0 + PERF.v.waveNear);
     const v1 = waveFar(b1 - rs), v2 = waveFar(re - b2), P3 = v1 + (b2 - b1), tot = P3 + v2;
     const clamp = (t) => (t < rs ? rs : t > re ? re : t);
     return {
@@ -6475,7 +6583,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         const ico = waveMode === "viz" ? "viz" : "wave";
         if (btn.dataset.ico !== ico) { btn.dataset.ico = ico; const old = btn.querySelector("svg"); if (old) old.outerHTML = ico === "viz" ? icons.vizCtl : icons.waveCtl; }
     }
-    const S = { mode: 0, spr: WAVE_SPS, n: 0, L: new Uint8Array(4096), F: new Uint8Array(4096), hL: new Uint32Array(201), hF: new Uint32Array(256), cnt: 0, pruned: 0,
+    const S = { mode: 0, spr: PERF.v.waveSps, n: 0, L: new Uint8Array(4096), F: new Uint8Array(4096), hL: new Uint32Array(201), hF: new Uint32Array(256), cnt: 0, pruned: 0,
         full: false, key: "", ctl: null, usable: false, waveActive: false, dead: false, dpr: 1, timer: 0, lastIdx: -1, scaled: false, scaleCnt: -1,
         lo: -40, hi: -10, flo: 0, fhi: 1, color: "", clip: "", idle: null, rf: 0, dirty: true, tickN: 0,
         m: null, tapOn: false, tapBad: false, tapOk: 0, tapFail: 0, tb: { parts: [], n: 0, t0: 0 }, chain: Promise.resolve(), gen: 0, dctx: null,
@@ -6500,7 +6608,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         S.cnt = 0; S.pruned = 0; S.lastIdx = -1; S.full = false; S.scaled = false; S.scaleCnt = -1; S.gen++;
     }
     function initLive() {
-        S.mode = 2; S.n = 0; S.spr = WAVE_SPS;
+        S.mode = 2; S.n = 0; S.spr = PERF.v.waveSps;
         if (S.L.length < 4096) { S.L = new Uint8Array(4096); S.F = new Uint8Array(4096); }
         clearData();
     }
@@ -6520,7 +6628,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         else { if (lc > S.L[k]) S.L[k] = lc; if (fc > S.F[k]) S.F[k] = fc; } // two readings in one slot: keep the louder
     }
     function layout() {
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = Math.min(window.devicePixelRatio || 1, PERF.v.dprCap);
         const w = seek.offsetWidth, h = seek.offsetHeight;
         for (const c of [cv, lit]) {
             c.style.left = seek.offsetLeft + "px";
@@ -6557,6 +6665,11 @@ function wireWaveform(mediaEl, seek, getRange) {
     }
     mediaEl._waveAxis = (range) => (S.usable && !fileDur() && range && range.end > range.start ? (S.drag && S.frozen ? S.frozen : waveAxis(range.start, range.end, mediaEl.currentTime)) : null);
     function draw() {
+        const t0 = performance.now();
+        drawNow();
+        if (!S.viz) PERF.sample("wave", performance.now() - t0);
+    }
+    function drawNow() {
         if (!S.usable || !cv.width || cv.offsetParent === null || !S.cx) return;
         S.dirty = false;
         if (S.viz) { V.sig = null; vizFrame(!mediaEl.paused); return; } // redraw requests (resize, theme, seek) repaint the visualizer
@@ -6736,7 +6849,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (!lv || !lv.source) return null;                       // not wired (yet): the bars stay at rest, nothing is invented
         try {
             const a = audioCtx.createAnalyser();
-            a.fftSize = VIZ_FFT; a.smoothingTimeConstant = 0.35; a.minDecibels = -88; a.maxDecibels = -28;
+            a.fftSize = PERF.v.vizFft; a.smoothingTimeConstant = 0.35; a.minDecibels = -88; a.maxDecibels = -28;
             lv.source.connect(a);
             V.an = a; V.src = lv.source; V.buf = new Uint8Array(a.frequencyBinCount);
         } catch (e) { swallow(e); V.bad = true; }
@@ -6762,9 +6875,10 @@ function wireWaveform(mediaEl, seek, getRange) {
     function vizFrame(playing) {
         const w = cv.width, h = cv.height;
         if (!w || !h || cv.offsetParent === null) return playing ? 500 : 0; // not laid out for a moment (a layout pass): look again instead of ending the loop
-        const dpr = S.dpr, gap = Math.max(1, Math.round(1.5 * dpr)), n = Math.max(10, Math.min(VIZ_MAX_BARS, Math.floor(w / Math.round(7 * dpr))));
+        const dpr = S.dpr, gap = Math.max(1, Math.round(1.5 * dpr)), n = Math.max(10, Math.min(PERF.v.vizBars, Math.floor(w / Math.round(7 * dpr))));
         if (n !== V.n) { V.n = n; V.s = new Float32Array(n); V.bh = new Int16Array(n); V.tv = new Float32Array(n); V.e = null; V.sig = null; }
         const a = playing ? vizAttach() : null, tv = V.tv;
+        if (a && a.fftSize !== PERF.v.vizFft) { a.fftSize = PERF.v.vizFft; V.buf = new Uint8Array(a.frequencyBinCount); V.e = null; } // changed live from the debug menu
         let raw = 0;
         if (a) {
             a.getByteFrequencyData(V.buf);
@@ -6796,6 +6910,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         }
         if (sig !== V.sig) {
             V.sig = sig;
+            PERF.stat.vizPaints++;
             if (!S.color) S.color = getComputedStyle(cv).color;
             const path = new Path2D(), slot = w / n;
             for (let i = 0; i < n; i++) {
@@ -6806,7 +6921,7 @@ function wireWaveform(mediaEl, seek, getRange) {
             gl.clearRect(0, 0, w, h); gl.fillStyle = S.color; gl.fill(path);
         }
         V.zero = raw ? 0 : V.zero + 1;
-        const ms = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? VIZ_MS_CALM : VIZ_MS;
+        const ms = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.max(PERF.v.vizMs, VIZ_MS_CALM) : PERF.v.vizMs;
         if (playing) return !a ? 500 : V.zero > 20 ? 250 : ms;     // no analysis yet: look again twice a second; silence: a few checks a second
         return hot > 0.02 ? ms : 0;
     }
@@ -6817,6 +6932,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (document.hidden) return;                               // started again by visibilitychange
         const t0 = performance.now(), playing = !mediaEl.paused && !mediaEl.ended && mediaEl.readyState >= 2;
         const next = vizFrame(playing);
+        if (playing) PERF.sample("viz", performance.now() - t0);
         if (next) V.timer = setTimeout(vizTick, Math.max(10, next - (performance.now() - t0)));
     }
     function vizStart() { if (S.viz && S.usable && !S.dead && !V.timer) V.timer = setTimeout(vizTick, 0); }
@@ -6839,18 +6955,18 @@ function wireWaveform(mediaEl, seek, getRange) {
         S.tickN++;
         if (document.hidden || S.drag) return;
         if (S.viz) { progress(); return; }                       // the visualizer paints on its own timer; the data above keeps collecting
-        if (S.dirty || (!d && !mediaEl.paused && (S.tickN & 1) === 0)) draw(); // live: the window moves while playing, so redraw twice a second (not while paused)
+        if (S.dirty || (!d && !mediaEl.paused && S.tickN % PERF.v.waveDrawEvery === 0)) draw(); // live: the window moves while playing, so it is redrawn every few ticks (not while paused)
         progress();
     }
     async function decode(url, dur) {
         const ctl = new AbortController();
         S.ctl = ctl;
-        const key = url;
+        const key = url, dT0 = performance.now();
         try {
-            if (dur > WAVE_MAX_SECS) return;
+            if (dur > PERF.v.waveMaxMin * 60) return;
             const r = await fetch(url, { signal: ctl.signal, cache: "force-cache", credentials: "omit" });
             if (!r.ok) return;
-            if (parseInt(r.headers.get("content-length") || "0", 10) > WAVE_MAX_BYTES) return;
+            if (parseInt(r.headers.get("content-length") || "0", 10) > PERF.v.waveMaxMb * 1048576) return;
             let ab;
             if (r.body && r.body.getReader) {
                 const rd = r.body.getReader(), chunks = [];
@@ -6859,7 +6975,7 @@ function wireWaveform(mediaEl, seek, getRange) {
                     const { done, value } = await rd.read();
                     if (done) break;
                     got += value.length;
-                    if (got > WAVE_MAX_BYTES) { ctl.abort(); return; }
+                    if (got > PERF.v.waveMaxMb * 1048576) { ctl.abort(); return; }
                     chunks.push(value);
                 }
                 const all = new Uint8Array(got);
@@ -6883,6 +6999,7 @@ function wireWaveform(mediaEl, seek, getRange) {
             if (S.key !== key || S.dead) return;
             S.L = nl; S.F = nf; S.hL = hL; S.hF = hF; S.cnt = cnt;
             S.full = true; S.scaled = false; S.scaleCnt = -1; S.dirty = true;
+            PERF.stat.decodeMs = performance.now() - dT0; PERF.stat.decodeSecs = dur;
             sync();
         } catch (e) { swallow(e); }
     }
@@ -6901,7 +7018,7 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (S.ctl) { S.ctl.abort(); S.ctl = null; }
         if (S.m && S.m.tap === onBytes) S.m.tap = null;
         S.m = null; S.tapOn = false; S.tapBad = false; S.tapOk = 0; S.tapFail = 0;
-        S.mode = 0; S.key = ""; S.n = 0; S.spr = WAVE_SPS;
+        S.mode = 0; S.key = ""; S.n = 0; S.spr = PERF.v.waveSps;
         S.L = new Uint8Array(4096); S.F = new Uint8Array(4096);
         S.hL.fill(0); S.hF.fill(0);
         S.dctx = null; S.chain = Promise.resolve();
@@ -8060,6 +8177,7 @@ function setupEventListeners() {
         if (e.detail > 0) e.currentTarget.blur();
     });
     document.getElementById("waveStyleSel").addEventListener("change", (e) => setWaveMode(e.target.value));
+    document.getElementById("perfModeSel").addEventListener("change", (e) => PERF.setMode(e.target.value));
     document.getElementById("crossfadeSel").addEventListener("change", (e) => setXfade(parseInt(e.target.value, 10)));
     document.getElementById("closeOutsideToggle").addEventListener("change", (e) => {
         closeOnOutsideClick = e.target.checked;
@@ -13069,6 +13187,7 @@ function endPlaySession(keepGhost) {
     syncSongsBtn();
     recOnEnd();
     if (s) {
+        revokeGlyphSession(s);
         npDebug.state = "stopped";
         clearStall(s);
         clearTimeout(s.reloadTimer);
@@ -13163,7 +13282,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
         wireMediaControls(el);
         document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
         if (kind === "audio") {
-            wirePlayerIconTap(n);
+            wirePlayerIconTap(n, session);
         }
     } else {
         destroyHls();
@@ -13183,7 +13302,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
         // A reused element carries no per-open state: restore the audio graph (releaseMediaElement stops its leveler but keeps the source node) and, for audio, the glyph wiring if closing the player disposed it.
         // Both no-op while the element is still fully wired, so reconnect attempts change nothing.
         if (cors) setupAudioNormalization(el);
-        if (kind === "audio" && !autoSwapRegistry.has(el)) wirePlayerIconTap(n);
+        if (kind === "audio") wirePlayerIconTap(n, session);
     }
     return el;
 }
@@ -13833,7 +13952,10 @@ function loadHlsEngine() {
 async function playPlaylistTrack(e) {
     if (e < 0 || e >= currentPlaylist.length) return;
     if (!recLeaveOk(() => playPlaylistTrack(e))) return;
-    const xfGhost = xfDetach(playSession); // with crossfade on, a playing stream is kept alive and faded out
+    const previousSession = playSession;
+    const stepGlyphOnSwitch = revokeGlyphSession(previousSession);
+    if (stepGlyphOnSwitch) stepGlyphAfterStationChange();
+    const xfGhost = xfDetach(previousSession); // with crossfade on, a playing stream is kept alive and faded out
     streamStopped = false;
     endPlaySession(true);
     // Moving to another stream discards the old one completely; otherwise the element keeps playing the old cached audio (up to half an hour) until the new one connects.
@@ -13853,6 +13975,8 @@ async function playPlaylistTrack(e) {
         nativeHls: false, // HLS handed to the browser's own player (no permission needed)
         video: false, // the stream has pictures (HLS with a video level): played in a <video>, not the sound-only player
         everPlayed: false,
+        glyphHeard: false,
+        glyphAcc: 0,
         retries: 0,
         drops: 0,
         reconnecting: false,
@@ -13866,8 +13990,6 @@ async function playPlaylistTrack(e) {
         lastT: -1,
         el: null,
     };
-    const stepGlyphOnSwitch = glyphHeard; // the station being replaced really played, so the glyph steps once for this change
-    glyphHeard = false;
     PlayerGlyphs.note("switch", { stepped: stepGlyphOnSwitch, title: item.title });
     playSession = session;
     if (dbgSink) dbgSink("stream", { k: "session", s: session });
@@ -13893,7 +14015,6 @@ async function playPlaylistTrack(e) {
     }
     session.cands = buildCandidates(finalUrl);
     startAttempt(session, false);
-    if (stepGlyphOnSwitch) stepGlyphAfterStationChange();
 }
 
 // ---- Gallery rail ----
@@ -19270,7 +19391,7 @@ function dbgBuild() {
     // Native timer functions, taken before anything is wrapped, so the panel's own timers are never counted.
     const nST = window.setTimeout.bind(window), nCT = window.clearTimeout.bind(window), nSI = window.setInterval.bind(window), nCI = window.clearInterval.bind(window);
     const nRAF = window.requestAnimationFrame.bind(window), NPO = window.PerformanceObserver;
-    const SECS = [["events", "Events log"], ["player", "Player"], ["glyphs", "Glyphs"], ["res", "Resources"], ["page", "Page state"], ["errors", "Errors"]];
+    const SECS = [["events", "Events log"], ["player", "Player"], ["perf", "Performance"], ["glyphs", "Glyphs"], ["res", "Resources"], ["page", "Page state"], ["errors", "Errors"]];
     const CATS = ["click", "key", "nav", "media", "stream", "net", "console", "error", "perf", "setting", "glyph", "player", "swallowed"];
     const MIN_W = 260, MIN_H = 110, SNAP = 18, BAR_H = 34;
     const E = (s) => escapeHtml(String(s));
@@ -19283,7 +19404,7 @@ function dbgBuild() {
 
     // ---- settings (kept in one key; the on/off flag has its own)
     const DEF = () => ({ x: null, y: null, w: 0, h: 0, collapsed: false, font: 12, logMax: 500, top: true, dock: "",
-        shown: { events: 1, player: 1, glyphs: 1, res: 1, page: 1, errors: 1 }, on: { events: 1, errors: 1, player: 0, glyphs: 0, res: 0, page: 0 }, fold: {}, catOff: [] });
+        shown: { events: 1, player: 1, perf: 1, glyphs: 1, res: 1, page: 1, errors: 1 }, on: { events: 1, errors: 1, player: 0, perf: 0, glyphs: 0, res: 0, page: 0 }, fold: {}, catOff: [] });
     const cfg = DEF();
     (() => {
         let o = null;
@@ -19719,6 +19840,73 @@ function dbgBuild() {
             Object.assign(L, { t: now, made: T.made, madeI: T.madeI, raf: T.raf });
             setHtml(S.res.body.querySelector("[data-k=kv]"), rows.join(""));
             S.res.sum.textContent = fps.toFixed(0) + " fps" + (RES.longN ? " \u00b7 " + RES.longN + " long" : "");
+        },
+    };
+
+    // ---- Performance: live tuning of the seek bar's waveform and visualizer. Edits are temporary (a reload returns to the Settings choice); the readouts show what each costs on this device.
+    const PTUNE = [
+        ["vizMs", "visualizer: ms between pictures", 30, 250, 5],
+        ["vizBars", "visualizer: most bars", 8, 64, 2],
+        ["vizFft", "visualizer: analyser size", 0, 0, 0, [256, 512, 1024, 2048]],
+        ["waveDrawEvery", "live waveform: redraw every N ticks of 250 ms", 1, 8, 1],
+        ["waveSps", "live waveform: slots per second (next player)", 1, 4, 1],
+        ["waveNear", "live waveform: 1:1 window, seconds each side", 10, 120, 5],
+        ["waveMaxMb", "file waveform: decode limit in MB (next file)", 4, 80, 2],
+        ["waveMaxMin", "file waveform: decode limit in minutes (next file)", 2, 30, 1],
+        ["dprCap", "canvas pixel ratio cap", 1, 3, 0.5],
+    ];
+    const ptRow = ([k, name, lo, hi, step, opts]) => `<tr><td>${name}</td><td>${opts ? `<select data-pv="${k}">${opts.map((o) => `<option>${o}</option>`).join("")}</select>` : `<input type="range" data-pv="${k}" min="${lo}" max="${hi}" step="${step}" style="width:100%;min-width:80px">`}</td><td data-n="${k}"></td><td>${PERF_PROFILES.full[k]}</td><td>${PERF_PROFILES.lite[k]}</td></tr>`;
+    const PF = { t: 0, paints: 0 };
+    const pfSync = () => {
+        if (!S.perf.body) return;
+        for (const [k] of PTUNE) { const el = S.perf.body.querySelector(`[data-pv="${k}"]`); if (el && el.value !== String(PERF.v[k])) el.value = String(PERF.v[k]); }
+    };
+    DEFS.perf = {
+        ms: 500,
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-tools"><button type="button" data-pf="full">load Full values</button><button type="button" data-pf="lite">load Lite values</button><button type="button" data-pf="auto">back to Settings choice</button><button type="button" data-pf="stats">reset readouts</button></div>
+<div class="dbg-sx"><table class="dbg-t"><thead><tr><th>value</th><th>slider</th><th>now</th><th>Full</th><th>Lite</th></tr></thead><tbody>${PTUNE.map(ptRow).join("")}</tbody></table></div>
+<div class="dbg-note">Open a player with the visualizer or waveform style and move a slider: the seek bar changes at once. Edits last until reload; the Performance row in Settings is what is saved. Costs are main-thread time only (drawing and reading the analyser), not the browser's own compositing.</div>`,
+        start() {
+            PF.t = performance.now(); PF.paints = PERF.stat.vizPaints;
+            PERF.onEvent = (m) => { guard(() => push("perf", m)); pfSync(); };
+            listen(S.perf, S.perf.body, "input", (e) => {
+                const el = e.target.closest ? e.target.closest("[data-pv]") : null;
+                if (!el) return;
+                const v = Number(el.value);
+                if (!isFinite(v)) return;
+                PERF.v[el.dataset.pv] = v; PERF.custom = true;
+                waveInstances.forEach((w) => w.sync());
+                DEFS.perf.tick();
+            });
+            listen(S.perf, S.perf.body, "click", (e) => {
+                const b = e.target.closest ? e.target.closest("[data-pf]") : null;
+                if (!b) return;
+                const a = b.dataset.pf;
+                if (a === "full" || a === "lite") PERF.apply(a, "debug button");
+                else if (a === "auto") PERF.init();
+                else Object.assign(PERF.stat, { vizN: 0, vizAvg: 0, vizMax: 0, waveN: 0, waveAvg: 0, waveMax: 0 });
+                pfSync(); DEFS.perf.tick();
+            });
+            pfSync();
+        },
+        stop() { PERF.onEvent = null; },
+        tick() {
+            const st = PERF.stat, now = performance.now(), dt = Math.max(0.001, (now - PF.t) / 1000);
+            const fps = (st.vizPaints - PF.paints) / dt;
+            PF.t = now; PF.paints = st.vizPaints;
+            const nav = navigator, ms = (x) => x.toFixed(2) + " ms";
+            const kv = [
+                ["device", (nav.hardwareConcurrency || "?") + " cores \u00b7 " + (nav.deviceMemory ? nav.deviceMemory + " GB" : "memory unknown") + " \u00b7 pixel ratio " + (window.devicePixelRatio || 1) + (nav.connection && nav.connection.saveData ? " \u00b7 data saver" : "")],
+                ["setting", PERF.mode + " \u00b7 running " + PERF.eff + (PERF.custom ? " + your edits" : "") + (PERF.why ? " (" + PERF.why + ")" : "")],
+                ["auto detection", PERF.weak.length ? "weak: " + PERF.weak.join(", ") : "nothing weak found"],
+                ["visualizer", st.vizN ? ms(st.vizAvg) + " per picture (worst " + ms(st.vizMax) + ", " + st.vizN + " measured) \u00b7 " + fps.toFixed(1) + " pictures/s painted \u00b7 about " + (st.vizAvg * (1000 / PERF.v.vizMs) / 10).toFixed(2) + " % of one core" : "not measured (play with the Visualizer style)"],
+                ["live waveform", st.waveN ? ms(st.waveAvg) + " per redraw (worst " + ms(st.waveMax) + ", " + st.waveN + " measured) \u00b7 about " + (st.waveAvg * (4 / PERF.v.waveDrawEvery) / 10).toFixed(2) + " % of one core" : "not measured (play with the Waveform style)"],
+                ["file decode", st.decodeMs ? fmt(st.decodeMs) + " for " + Math.round(st.decodeSecs) + " s of audio (limits " + PERF.v.waveMaxMb + " MB / " + PERF.v.waveMaxMin + " min)" : "no file decoded yet"],
+                ["auto fallback", PERF.mode === "auto" ? (PERF.eff === "full" ? "armed: switches to Lite if visualizer pictures average over 4 ms" : "already on Lite") : "off (a profile is forced in Settings)"],
+            ];
+            setHtml(S.perf.body.querySelector("[data-k=kv]"), kv.map((r) => "<span>" + r[0] + "</span><span>" + E(r[1]) + "</span>").join(""));
+            for (const [k] of PTUNE) { const c = S.perf.body.querySelector(`[data-n="${k}"]`); if (c) c.textContent = String(PERF.v[k]); }
+            S.perf.sum.textContent = PERF.eff + (PERF.custom ? " *" : "");
         },
     };
 
