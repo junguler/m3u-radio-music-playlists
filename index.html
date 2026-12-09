@@ -876,6 +876,13 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .breadcrumb { overflow-x: auto; scrollbar-width: thin; flex-wrap: nowrap; }
 .breadcrumb::-webkit-scrollbar { height: 4px; }
 .sort-select { background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.75rem; padding: 0.25rem 0.375rem; }
+.lp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.375rem 0.5rem; margin: 0.5rem 0; font-size: 0.8rem; color: var(--text-secondary); }
+.lp-bar .lp-btn { display: inline-block; margin: 0; min-width: 2.25rem; }
+.lp-bar .lp-btn:disabled { opacity: 0.45; cursor: default; }
+.lp-pos { display: inline-flex; align-items: center; gap: 0.35rem; }
+.lp-in { box-sizing: content-box; text-align: center; padding: 0.3rem 0.35rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--text-primary); font: inherit; }
+.lp-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lp-range { white-space: nowrap; }
 .load-more-btn { display: block; margin: 0.75rem auto 0; padding: 0.375rem 1rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius); color: var(--text-primary); cursor: pointer; font-size: 0.8rem; }
 @media (hover: hover) {
 .load-more-btn:hover { border-color: var(--accent); }
@@ -1112,11 +1119,9 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 #playlistQuality[data-manual="1"] { border-color: var(--accent); }
 .pv-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
 
-/* Thumbnail size (S / M / L) in the main grid's stats line and in the head of a twin panel showing a grid */
+/* Thumbnail size (S / M / L) in the main grid's stats line only; a twin panel does it with its Thumbs button (see TWIN.setView) */
 .stats-bar .ts-ctl { margin-left: auto; align-items: center; }
 .ts-ctl button { padding: 0.1rem 0.45rem; line-height: 1.4; }
-.tw-tools .ts-ctl { gap: 0.15rem; }
-.tw-tools .ts-ctl button { padding: 0.15rem 0.35rem; }
 
 .file-card { transition: border-color var(--transition), background-color var(--transition); }
 
@@ -1275,7 +1280,7 @@ html[data-theme="concrete"] .tw-selbar { background: var(--yellow); color: var(-
     html, body { height: auto !important; overflow: visible !important; display: block !important; font-size: 11pt; }
     html, body, .app-container, .main, .modal, .modal-body, .modal-header { background: #fff !important; color: #000 !important; }
     .sel-bar, .tw-selbar, .header, #treePanel, #twin, .skip-link, .tree-resize, .modal-actions, .playlist-bar, .player-bar, .player-info-btn, .settings-menu, .op-toast, .card-star-btn,
-    .modal-overlay:not(.active), #loadMoreBtn, .load-more-btn { display: none !important; }
+    .modal-overlay:not(.active), #loadMoreBtn, .load-more-btn, .lp-bar { display: none !important; }
     .app-container, .main { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
     body:has(#modal.active) .header, body:has(#modal.active) .app-container { display: none !important; }
     .modal-overlay.active { position: static !important; display: block !important; opacity: 1 !important; visibility: visible !important; background: none !important; padding: 0 !important; }
@@ -2034,10 +2039,9 @@ body.twin-on .header-actions { margin-left: auto; }
 .tw-sep { color: var(--text-muted); flex-shrink: 0; }
 .tw-tools { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
 .tw-tools .tw-zip { padding: 0.25rem; }
-.tw-tools .tw-sort { width: auto; max-width: 9rem; }
 .tw-tools .tw-favtab, .tw-tools .tw-rectab, .tw-tools .tw-shuf, .tw-tools .tw-rand { padding: 0.25rem; }
 .tw-tools .tw-favtab[aria-pressed="true"], .tw-tools .tw-rectab[aria-pressed="true"] { color: var(--accent-text, var(--accent)); border-color: var(--accent-text, var(--accent)); }
-/* The Favorites tab replaces one panel's file list; the view/sort/zip tools mean nothing there, so only the tab button stays. */
+/* The Favorites tab replaces one panel's file list; the view and zip tools mean nothing there, so only the tab button stays. */
 .tw-pane[data-tab="fav"] .tw-tools > :not(.tw-favtab):not(.tw-rectab), .tw-pane[data-tab="recent"] .tw-tools > :not(.tw-favtab):not(.tw-rectab) { display: none; }
 .tw-fav-head { padding: 0.5rem 0.5rem 0.25rem; font-size: var(--label-size); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track); }
 .tw-fav-list .card-star-btn { position: relative; top: 0; right: auto; opacity: 1; flex-shrink: 0; width: 24px; height: 24px; background: none; border: none; color: var(--accent-text, var(--accent)); }
@@ -2068,7 +2072,7 @@ body.twin-on .header-actions { margin-left: auto; }
 @container twp (max-width: 40em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 56px 84px 96px; } .tw-pane .col-time { display: none; } }
 @container twp (max-width: 32em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 56px 84px; } .tw-pane .col-time, .tw-pane .col-date { display: none; } }
 @container twp (max-width: 24em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 80px; } .tw-pane .col-time, .tw-pane .col-date, .tw-pane .col-ext { display: none; } .tw-src-text { display: none; } }
-@container twp (max-width: 30em) { .tw-tools .tw-sort, .tw-tools .tw-zip { display: none; } }
+@container twp (max-width: 30em) { .tw-tools .tw-zip { display: none; } }
 .tw-split { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tw-split.dragging, .tw-split:focus-visible { background: var(--accent); outline: none; }
 @media (hover: hover) {
@@ -2218,13 +2222,9 @@ html[data-theme="concrete"] .vb-copy { --c: var(--pink); }
 html[data-theme="concrete"] .vb-fav { --c: var(--yellow); }
 html[data-theme="concrete"] .vb-fav.favorited { --c: var(--orange); }
 
-@media (min-width: 641px) {
-    body.twin-on .search-second { display: block; }
-    /* The gap between the two boxes sits over the divider: the page sets the first box's width from the divider position (see TWIN.alignBoxes), the second fills the rest. */
-    body.twin-on #searchBox0, body.twin-on #searchBox1 { flex: 1 1 0; min-width: 0; }
-    body.twin-on .search-container.sb-off { display: none; }
-    body.twin-on .header-tools { margin-left: 0; }
-}
+/* Twin mode keeps one search box per panel head at every width (see TWIN.placeBoxes); the top-bar row belongs to the main view only.
+   The boxes size from .search-container here: a panel head has no row-splitting rules of its own. */
+body.twin-on .search-second { display: block; }
 .tw-res .file-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-res.file-list .file-path { display: inline; margin: 0 0 0 0.6em; word-break: normal; }
 .tw-res.file-grid .file-path { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2239,9 +2239,26 @@ html[data-theme="concrete"] .vb-fav.favorited { --c: var(--orange); }
 }
 .tw-more { margin-top: 0.5rem; }
 body.tw-boxes-in-heads .header-actions { flex: 0 0 auto; margin-left: auto; }
-.tw-head .search-container { display: block; flex: 8 1 12rem; max-width: none; min-width: 5rem; }
+.tw-head .search-container { display: block; }
 .tw-head .tw-path { min-width: 6rem; }
 .tw-head .search-input { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+/* A panel too narrow for a search bar does what a narrow screen does to the top bar: the box waits as a little
+   square (icon only, one per panel) and opens over the row when used; the path gives its room back while it is open,
+   and keeps only a sliver when idle (it scrolls, pinned to the tail, so the current folder stays readable).
+   The too-narrow mark is set in JS (see TWIN.alignBoxes), not a container query: container-gated rules did not
+   restyle when focus or typing flipped their pseudo-classes, only when the panel was resized.
+   Tier "2" (below 24em) also drops the shuffle and random-play buttons, the same tier where the ext column goes. */
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:focus-within { flex: 1 1 12rem; min-width: 7rem; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .tw-head:has(.search-container:focus-within) .tw-path { min-width: 0; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .tw-head:has(.search-container.has-text) .tw-path { min-width: 0; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .tw-head .tw-path { min-width: 2rem; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search="2"] .tw-shuf, body.tw-boxes-in-heads .tw-pane[data-narrow-search="2"] .tw-rand { display: none; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:not(:focus-within):not(.has-text) { flex: 0 0 2rem; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:not(:focus-within):not(.has-text) .search-input { padding: 0; height: 1.6rem; box-sizing: border-box; color: transparent; cursor: pointer; text-indent: -999px; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:not(:focus-within):not(.has-text) .search-input::placeholder { color: transparent; }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:not(:focus-within):not(.has-text) .search-input ~ .search-icon,
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:not(:focus-within):not(.has-text) .search-icon { left: 50%; transform: translate(-50%, -50%); }
+body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container .search-icon { pointer-events: none; }
 
 /* --- Buttons that move when hovered or pressed keep a hit area that does not move ---
    Concrete lifts a button 1px on hover and sinks it 2px on press; at a button's edge that slid it out from under the pointer, so hover flickered and a press near the top or left edge could lose its click.
@@ -2281,16 +2298,17 @@ html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]
     #modal .modal:has(.preview-unavailable) { max-width: min(760px, 95vw); }
 }
 
-/* Phones: search starts as an icon button next to the tools (one row instead of two) and opens full width when used */
+/* Phones: search starts as an icon button next to the tools (one row instead of two) and opens full width when used.
+   Twin mode is left out on purpose: its boxes live in the panel heads and follow the panel-width rules instead. */
 @media (max-width: 640px) {
     .header-content { row-gap: 0.375rem; }
     .header-actions { row-gap: 0.375rem; }
-    #searchBox0:not(:focus-within):has(.search-input:placeholder-shown) { flex: 0 0 2rem; }
-    #searchBox0:not(:focus-within) .search-input:placeholder-shown { padding: 0; height: 30px; box-sizing: border-box; color: transparent; cursor: pointer; text-indent: -999px; }
-    #searchBox0:not(:focus-within) .search-input:placeholder-shown::placeholder { color: transparent; }
-    #searchBox0:not(:focus-within) .search-input:placeholder-shown ~ .search-icon, #searchBox0:not(:focus-within) .search-icon { left: 50%; transform: translate(-50%, -50%); }
-    #searchBox0 .search-icon { pointer-events: none; }
-    #searchBox0:focus-within { flex: 1 1 100%; }
+    body:not(.twin-on) #searchBox0:not(:focus-within):has(.search-input:placeholder-shown) { flex: 0 0 2rem; }
+    body:not(.twin-on) #searchBox0:not(:focus-within) .search-input:placeholder-shown { padding: 0; height: 30px; box-sizing: border-box; color: transparent; cursor: pointer; text-indent: -999px; }
+    body:not(.twin-on) #searchBox0:not(:focus-within) .search-input:placeholder-shown::placeholder { color: transparent; }
+    body:not(.twin-on) #searchBox0:not(:focus-within) .search-input:placeholder-shown ~ .search-icon, body:not(.twin-on) #searchBox0:not(:focus-within) .search-icon { left: 50%; transform: translate(-50%, -50%); }
+    body:not(.twin-on) #searchBox0 .search-icon { pointer-events: none; }
+    body:not(.twin-on) #searchBox0:focus-within { flex: 1 1 100%; }
 }
 
 /* === STRUCTURAL THEMES: Phosphor, Dial-Up, Dither, Pivot, Neon Chalk (Settings > Theme). Dark by default; light twins are defined further down. ===
@@ -3348,10 +3366,13 @@ let fileIndex = null,
     suppressHashSync = false;
 
 let searchQuery = "",
-    // Search results are paged. Folders show everything, except a huge local folder (over FOLDER_PAGE_AT) that grows on scroll, "Show more", or End/Down.
+    // Search results are paged ("Show more"). Hosted folders show everything; a local folder over LPAGE.size is split into numbered pages.
     searchResultLimit = 100,
     folderLimit = 500;
-const FOLDER_PAGE_AT = 2500; // far above the ~1k a hosted folder can hold, so only a huge local folder ever pages
+const FOLDER_PAGE_AT = 2500; // hosted folders (about 1k at most) never reach this and always show whole; local folders page through LPAGE instead
+// A local folder is shown one page at a time (size rows), so importing a huge folder never makes the page build thousands of rows. Hosted folders are untouched.
+// page/n describe the main list (every twin panel keeps its own page). The size can be changed live in the debug panel (Page state).
+const LPAGE = { size: 200, page: 0, n: 0 };
 
 let currentFilePath = "",
     currentFileName = "",
@@ -5343,7 +5364,7 @@ function applyThumbSize(v) {
     document.documentElement.dataset.thumb = thumbSize;
     document.querySelectorAll(".ts-ctl [data-ts]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ts === thumbSize)));
 }
-// The S/M/L control sits in each grid's bar: the main stats line and each twin panel's head (see thumbSizeCtl()).
+// The S/M/L control sits in the main grid's stats line only (see thumbSizeCtl()); in the twin panels the Thumbs button cycles the size instead.
 function thumbSizeCtl() {
     return `<span class="settings-control ts-ctl" role="group" aria-label="Thumbnail size (Ctrl + mouse wheel over a grid does the same)">${THUMB_SIZES.map((k) => `<button type="button" data-ts="${k}" aria-pressed="${k === thumbSize}" title="${THUMB_NAMES[k]} thumbnails" aria-label="${THUMB_NAMES[k]} thumbnails">${k.toUpperCase()}</button>`).join("")}</span>`;
 }
@@ -7849,6 +7870,11 @@ function updateSearchClearVisibility() {
         const input = document.getElementById(i), btn = document.getElementById(b);
         if (input && btn) btn.classList.toggle("visible", input.value.length > 0);
     });
+    // The twin head squares stay square only while their box is empty, so they follow the same signal as the clear button.
+    [["search", "searchBox0"], ["search2", "searchBox1"]].forEach(([i, bx]) => {
+        const input = document.getElementById(i), box = document.getElementById(bx);
+        if (input && box) box.classList.toggle("has-text", input.value.length > 0);
+    });
 }
 // k: which box (twin panels show two on a wide screen; the second one only exists there).
 function clearSearch(k) {
@@ -8123,6 +8149,7 @@ function setupEventListeners() {
     selInit();
     document.getElementById("main").addEventListener("click", handleSortHeaderClick);
     document.getElementById("main").addEventListener("keydown", handleGridKeydown);
+    lpWireMain();
     document.getElementById("treeContent").addEventListener("click", handleTreeClick);
     document.getElementById("treeContent").addEventListener("keydown", handleTreeKeydown);
 
@@ -8314,6 +8341,9 @@ function handleGridKeydown(e) {
             if (nextIdx < cards.length) {
                 e.preventDefault();
                 cards[nextIdx].focus();
+            } else if (mainPaged() && LPAGE.page < lpPages(LPAGE.n) - 1) {
+                e.preventDefault();
+                mainGoPage(LPAGE.page + 1, "first");
             } else if (!searchQuery && document.getElementById("loadMoreBtn") && idx === cards.length - 1) {
                 e.preventDefault();
                 pagerGrow(false);
@@ -8326,6 +8356,9 @@ function handleGridKeydown(e) {
             if (prevIdx >= 0) {
                 e.preventDefault();
                 cards[prevIdx].focus();
+            } else if (mainPaged() && LPAGE.page > 0) {
+                e.preventDefault();
+                mainGoPage(LPAGE.page - 1, "last");
             }
             return;
         }
@@ -8953,7 +8986,7 @@ function viewBtnClick(v) {
     setView(v);
 }
 function setSortBy(e) {
-    (sortBy = e), store.setItem("sortBy", e), syncSortUI(), render();
+    (sortBy = e), store.setItem("sortBy", e), (LPAGE.page = 0), syncSortUI(), render();
 }
 function getItemSize(item) {
     if (typeof item.size === "number") return item.size;
@@ -9097,6 +9130,7 @@ function navigateTo(pathArr) {
     leaveRecent();
     currentPath = pathArr;
     folderLimit = 500;
+    LPAGE.page = 0;
     searchQuery = "";
     document.getElementById("search").value = "";
     updateSearchClearVisibility();
@@ -9470,14 +9504,23 @@ function render() {
         return;
     }
 
-    let all = [];
+    let all = [], lpc = null;
     if (searchQuery) {
         // Ranked by relevance (with a current-folder bonus); don't re-sort, that would destroy the ranking.
         all = searchFiles(searchQuery);
+    } else if (LOCAL.active) {
+        // A local folder is sorted and counted once per folder and sort order, so turning a page only slices.
+        lpc = lpInfo(LPC, getCurrentItems(), sortBy);
+        all = lpc.all;
     } else {
         all = sortItems(getCurrentItems());
     }
-    const visibleItems = searchQuery ? all.slice(0, searchResultLimit) : all.length > FOLDER_PAGE_AT ? all.slice(0, folderLimit) : all;
+    const paged = !!lpc && all.length > LPAGE.size;
+    if (paged) { LPAGE.n = all.length; LPAGE.page = lpClamp(LPAGE.page, all.length); }
+    else if (!searchQuery) LPAGE.n = 0;
+    const visibleItems = searchQuery ? all.slice(0, searchResultLimit)
+        : paged ? all.slice(LPAGE.page * LPAGE.size, (LPAGE.page + 1) * LPAGE.size)
+        : !LOCAL.active && all.length > FOLDER_PAGE_AT ? all.slice(0, folderLimit) : all;
 
     if (searchQuery) {
         announce(all.length === 0 ? `No results for "${searchQuery}"` : `${all.length} result${all.length === 1 ? "" : "s"} for "${searchQuery}"`);
@@ -9520,14 +9563,14 @@ function render() {
     const isColumnView = currentView !== "grid";
     const listClass = isColumnView ? "file-list list-columns" : "file-grid";
 
-    const fileCount = all.filter((i) => i.type === "file").length;
-    const folderCount = all.filter((i) => i.type === "directory").length;
+    const fileCount = lpc ? lpc.nf : all.filter((i) => i.type === "file").length;
+    const folderCount = lpc ? lpc.nd : all.filter((i) => i.type === "directory").length;
 
     let html = `
         <div class="stats-bar">
           <span class="stat">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
-            ${fileCount} ${fileCount === 1 ? "file" : "files"} ${all.length > visibleItems.length ? `(showing ${visibleItems.length} of ${all.length})` : ""}
+            ${fileCount} ${fileCount === 1 ? "file" : "files"} ${all.length > visibleItems.length && !paged ? `(showing ${visibleItems.length} of ${all.length})` : ""}
           </span>
           <span class="stat">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 3h9v11H3z"/></svg>
@@ -9539,6 +9582,7 @@ function render() {
           ${currentView === "grid" ? thumbSizeCtl() : ""}
         </div>
         <div class="main-content">
+          ${paged ? lpBar(LPAGE.page, all.length) : ""}
           <div class="${listClass}" id="fileItems">
           ${
       isColumnView && !searchQuery
@@ -9569,8 +9613,8 @@ function render() {
             </div>
           `;
     }
-    const extSlot = new Map(), extSeen = new Map();
-    [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))]
+    const extSeen = new Map(), extSlot = lpc ? lpc.ext : new Map();
+    if (!lpc) [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))]
         .sort().forEach((x, i) => extSlot.set(x, i % 12));
     for (const item of visibleItems) {
         const iconType = item.type === "directory" ? "folder" : getFileIconType(item.name) || item.category || "other";
@@ -9641,7 +9685,8 @@ function render() {
         }
     }
     html += "</div>";
-    if (all.length > visibleItems.length) {
+    if (paged) html += lpBar(LPAGE.page, all.length);
+    else if (all.length > visibleItems.length) {
         html += `<button class="load-more-btn" id="loadMoreBtn">Show more (${all.length - visibleItems.length} remaining)</button>`;
     }
     html += "</div>";
@@ -9668,6 +9713,76 @@ function pagerGrow(all) {
     if (searchQuery) searchResultLimit += 100;
     else folderLimit = all ? Infinity : folderLimit * 2;
     render();
+}
+// ---- Local folder paging: the main list and the twin panels share these ----
+const LPC = { src: null, mode: "", all: null, names: null, nf: 0, nd: 0, bytes: 0, ext: null }; // the main list's sorted-folder cache
+const lpPages = (n) => Math.max(1, Math.ceil(n / LPAGE.size));
+const lpClamp = (page, n) => Math.min(Math.max(0, page | 0), lpPages(n) - 1);
+// One folder sorted and counted once per sort order (`slot` is the cache holder: LPC, or a panel's own), so turning pages only slices it.
+function lpInfo(slot, items, mode) {
+    if (slot.src === items && slot.mode === mode && slot.all) return slot;
+    const all = sortItems(items, mode), exts = new Set();
+    let nf = 0, bytes = 0;
+    for (const i of all) {
+        if (i.type !== "file") continue;
+        nf++;
+        bytes += getItemSize(i);
+        const x = getFileExtension(i.name).toLowerCase();
+        if (x) exts.add(x);
+    }
+    const ext = new Map();
+    [...exts].sort().forEach((x, i) => ext.set(x, i % 12));
+    Object.assign(slot, { src: items, mode, all, names: all.map((i) => i.name), nf, nd: all.length - nf, bytes, ext });
+    return slot;
+}
+// The page a pager control leads to ("go" reads the typed page number).
+function lpTarget(act, page, n, val) {
+    const last = lpPages(n) - 1;
+    if (act === "first") return 0;
+    if (act === "prev") return Math.max(0, page - 1);
+    if (act === "next") return Math.min(last, page + 1);
+    if (act === "last") return last;
+    const v = parseInt(val, 10);
+    return isFinite(v) ? Math.min(last, Math.max(0, v - 1)) : page;
+}
+// The pager bar (one above and one below the list). Buttons reuse .load-more-btn so every theme styles them.
+function lpBar(page, n) {
+    const pages = lpPages(n), from = page * LPAGE.size + 1, to = Math.min(n, (page + 1) * LPAGE.size);
+    const b = (act, label, text, off) => `<button type="button" class="load-more-btn lp-btn" data-pg="${act}" title="${label}" aria-label="${label}"${off ? " disabled" : ""}>${text}</button>`;
+    return `<nav class="lp-bar" aria-label="Pages of this folder">${b("first", "First page", "\u00ab", page === 0)}${b("prev", "Previous page", "\u2039", page === 0)}<label class="lp-pos">Page <input class="lp-in" type="text" inputmode="numeric" value="${page + 1}" style="width:${String(pages).length + 1}ch" aria-label="Page number, 1 to ${pages}"> of ${pages.toLocaleString()}</label>${b("next", "Next page", "\u203a", page >= pages - 1)}${b("last", "Last page", "\u00bb", page >= pages - 1)}<span class="lp-range">${from.toLocaleString()}\u2013${to.toLocaleString()} of ${n.toLocaleString()}</span></nav>`;
+}
+const mainPaged = () => !searchQuery && !!document.querySelector("#main .lp-bar");
+// `focus`: "first" / "last" puts the keyboard on that card of the new page; a control name (prev, next...) keeps the keyboard on that pager button.
+function mainGoPage(page, focus) {
+    const main = document.getElementById("main");
+    page = lpClamp(page, LPAGE.n);
+    if (page === LPAGE.page) { main.querySelectorAll(".lp-in").forEach((i) => { i.value = String(page + 1); }); return; }
+    LPAGE.page = page;
+    render();
+    main.scrollTop = 0;
+    const cards = main.querySelectorAll(".file-card:not(.parent-dir)");
+    if (focus === "first" && cards.length) cards[0].focus({ preventScroll: true });
+    else if (focus === "last" && cards.length) cards[cards.length - 1].focus();
+    else if (focus) { const nb = main.querySelector(`.lp-bar [data-pg="${focus}"]`); if (nb && !nb.disabled) nb.focus({ preventScroll: true }); }
+    announce(`Page ${page + 1} of ${lpPages(LPAGE.n)}`);
+}
+function lpWireMain() {
+    const main = document.getElementById("main");
+    main.addEventListener("click", (e) => {
+        const b = e.target.closest ? e.target.closest(".lp-bar [data-pg]") : null;
+        if (b && !b.disabled) mainGoPage(lpTarget(b.dataset.pg, LPAGE.page, LPAGE.n), e.detail === 0 ? b.dataset.pg : undefined);
+    });
+    const go = (e) => { const i = e.target.closest ? e.target.closest(".lp-in") : null; if (i) mainGoPage(lpTarget("go", LPAGE.page, LPAGE.n, i.value)); };
+    main.addEventListener("change", go);
+    main.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest && e.target.closest(".lp-in")) { e.preventDefault(); go(e); } });
+}
+// Debug panel: a new page size applies at once to the main list and to both panels.
+function lpSetSize(v) {
+    LPAGE.size = v;
+    LPAGE.page = 0;
+    TWIN.resetPages();
+    if (LOCAL.active && fileIndex) render();
+    TWIN.refresh();
 }
 // ---- Universal playlist reading: m3u/m3u8 (incl. HLS), PLS, ASX, XSPF, WPL, JSON, CSV/TSV and plain-text lists ----
 // A link in a plain list: an absolute network URL, or a relative path (no spaces) that ends in a media extension.
@@ -9939,7 +10054,8 @@ function parsePlaylistItems(text, base, asM3u) {
         if (plain.length) plFmt = "text";
         return plain;
     } catch (err) {
-        return console.error("Error parsing playlist:", err), [];
+        console.error("Error parsing playlist:", err);
+        return [];
     }
 }
 // True when the text is one of the supported playlist formats with at least two playable entries (used to offer
@@ -9958,8 +10074,9 @@ async function parsePlaylist(e, t) {
         const items = parsePlaylistItems(s, e.substring(0, e.lastIndexOf("/") + 1), /\.m3u8?(?:$|[?#])/i.test(e) || /^blob:/i.test(e));
         plLast = { name: decodeURIComponent(String(e).split(/[?#]/)[0].split("/").pop() || "").slice(0, 80), fmt: plFmt, n: items.length };
         return items;
-    } catch (e) {
-        return console.error("Error parsing playlist:", e), [];
+    } catch (err) {
+        console.error("Error parsing playlist:", err);
+        return [];
     }
 }
 function setPlaylistBuffering(isBuffering) {
@@ -16993,6 +17110,7 @@ function closeLocalFolder() {
     if (!LOCAL.active) return;
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     revokeLocalUrls();
+    LPC.src = LPC.all = LPC.names = LPC.ext = null;
     const h = LOCAL.hosted;
     LOCAL.active = false;
     LOCAL.name = "";
@@ -18030,7 +18148,7 @@ const TWIN = (() => {
         close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>',
     };
     const isStacked = () => T.vert || !!(TWIN_STACK_MQ && TWIN_STACK_MQ.matches);
-    const mkPane = (i, source) => ({ id: i, source, path: [], memo: { hosted: [], local: [] }, view: "list", sort: sortBy, filter: "", map: new Map(), results: [], rall: [], rkey: "", rlimit: 100, cur: "", reveal: null, focusIt: false, summary: "", mode: "list", tab: "files", viewItem: null, mediaPath: "", cleanups: [], backHook: null, seq: 0, order: [], mediaName: "" });
+    const mkPane = (i, source) => ({ id: i, source, path: [], memo: { hosted: [], local: [] }, view: "list", sort: sortBy, filter: "", map: new Map(), results: [], rall: [], rkey: "", rlimit: 100, page: 0, pk: "", lp: null, cur: "", reveal: null, focusIt: false, summary: "", mode: "list", tab: "files", viewItem: null, mediaPath: "", cleanups: [], backHook: null, seq: 0, order: [], mediaName: "" });
 
     const ctxNow = () => ({ fileIndex, allFiles, filesByPath, pinned: pinnedFolders, favorites: favoriteFiles, expanded: expandedFolders, path: currentPath, search: searchQuery });
     const ctxApply = (c) => { fileIndex = c.fileIndex; allFiles = c.allFiles; filesByPath = c.filesByPath; pinnedFolders = c.pinned; favoriteFiles = c.favorites; expandedFolders = c.expanded; currentPath = c.path || []; };
@@ -18126,21 +18244,18 @@ const TWIN = (() => {
         const hc = ctxOf(p.source);
         const canShuffle = p.tab === "files" && !p.filter.trim() && itemsOf(p).items.some(isPlayableItem);
         const canRandom = !!hc && (hc.fileIndex.partial || libraryHasPlayable(hc.allFiles));
-        const sorts = [["name-asc", "Name (A-Z)"], ["name-desc", "Name (Z-A)"], ["ext-asc", "Extension"], ["size-desc", "Size (largest)"], ["size-asc", "Size (smallest)"], ["date-desc", "Date (newest)"], ["date-asc", "Date (oldest)"], ["type", "Type"]];
         head.innerHTML = `
             <button type="button" class="tw-src" aria-haspopup="menu" aria-expanded="${T.menu === p.id}" title="Choose what this panel shows">${p.source === "local" ? icons.folder : ICON.repo}<span class="tw-src-text">${p.source === "local" ? "Local" : "Repo"}</span>${ICON.caret}</button>
             <nav class="tw-path" aria-label="Folder path of panel ${p.id + 1}">${crumbsHtml(p)}</nav>
             <span class="tw-tools">
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
                 <button type="button" class="settings-btn tw-rectab" data-tl="Recent" data-need aria-pressed="${p.tab === "recent"}" title="${p.tab === "recent" ? "Back to the files" : "Recently opened files"}" aria-label="${p.tab === "recent" ? "Back to the files of panel " : "Recently opened files of panel "}${p.id + 1}">${icons.clock}</button>
-                ${grid ? thumbSizeCtl() : ""}
-                ${grid ? `<select class="sort-select tw-sort" aria-label="Sort panel ${p.id + 1} by">${sorts.map(([v, l]) => `<option value="${v}"${v === p.sort ? " selected" : ""}>${l}</option>`).join("")}</select>` : ""}
                 ${canShuffle ? `<button type="button" class="settings-btn tw-shuf" data-tl="Shuffle" data-need title="Shuffle play: a random playlist, sound or video of this folder" aria-label="Shuffle play this folder in panel ${p.id + 1}">${icons.shuffleCtl}</button>` : ""}
                 ${canRandom ? `<button type="button" class="settings-btn tw-rand" data-tl="Random" data-need title="Random play from the whole ${p.source === "local" ? "local folder" : "library"}" aria-label="Random play from the whole ${p.source === "local" ? "local folder" : "library"} in panel ${p.id + 1}">${icons.dice}</button>` : ""}
                 <button type="button" class="settings-btn tw-zip" data-tl="Zip" data-need title="Download this folder as a zip" aria-label="Download this folder as a zip">${ICON.zip}</button>
                 <span class="view-toggle" role="group" aria-label="View of panel ${p.id + 1}">
                     <button type="button" class="view-btn tw-vbtn${grid ? "" : " active"}" data-v="list" data-tl="List" title="List" aria-label="List view" aria-pressed="${!grid}">${ICON.list}</button>
-                    <button type="button" class="view-btn tw-vbtn${grid ? " active" : ""}" data-v="grid" data-tl="Thumbs" title="Grid" aria-label="Grid view" aria-pressed="${grid}">${ICON.grid}</button>
+                    <button type="button" class="view-btn tw-vbtn${grid ? " active" : ""}" data-v="grid" data-tl="Thumbs" title="${grid ? "Thumbnails (click again to change their size)" : "Thumbnails (back at the normal size)"}" aria-label="${grid ? "Grid view, click again to change the thumbnail size" : "Grid view"}" aria-pressed="${grid}">${ICON.grid}</button>
                 </span>
             </span>
             ${T.menu === p.id ? menuHtml(p) : ""}`;
@@ -18321,22 +18436,35 @@ const TWIN = (() => {
             return;
         }
         const grid = p.view === "grid";
-        let all = sortItems(items, p.sort);
+        // A local folder is sorted and counted once per sort order (p.lp) and shown one page at a time; p.order and p.map keep the whole folder (prev/next, select all).
+        const lp = p.source === "local" ? lpInfo(p.lp || (p.lp = {}), items, p.sort) : null;
+        let all = lp ? lp.all : sortItems(items, p.sort);
         p.results = [];
-        p.order = all.map((i) => i.name);
-        const nf = all.filter((i) => i.type === "file").length, nd = all.length - nf;
-        const bytes = all.reduce((a, i) => a + (i.type === "file" ? getItemSize(i) : 0), 0);
+        p.order = lp ? lp.names : all.map((i) => i.name);
+        const nf = lp ? lp.nf : all.filter((i) => i.type === "file").length, nd = all.length - nf;
+        const bytes = lp ? lp.bytes : all.reduce((a, i) => a + (i.type === "file" ? getItemSize(i) : 0), 0);
+        const paged = !!lp && all.length > LPAGE.size;
+        let shown = all;
+        if (paged) {
+            const pk = p.source + "\u0000" + p.path.join("/");
+            if (p.pk !== pk) { p.pk = pk; p.page = 0; }
+            const ri = p.reveal !== null ? p.order.indexOf(p.reveal) : -1;
+            if (ri >= 0) p.page = Math.floor(ri / LPAGE.size);
+            p.page = lpClamp(p.page, all.length);
+            shown = all.slice(p.page * LPAGE.size, (p.page + 1) * LPAGE.size);
+            for (const it of all) p.map.set(it.name, it);
+        } else p.pk = "";
         p.summary = `${nf} ${nf === 1 ? "file" : "files"}, ${nd} ${nd === 1 ? "folder" : "folders"}${nf ? " \u00b7 " + formatFileSize(bytes) : ""}`;
         const hcol = (key, label, cls) => `<span class="col ${cls}" data-sort="${key}">${label}<span class="sort-arrow">${sortArrow(key, p.sort)}</span></span>`;
-        let html = `<div class="${grid ? "file-grid" : "file-list list-columns"}">`;
+        let html = (paged ? lpBar(p.page, all.length) : "") + `<div class="${grid ? "file-grid" : "file-list list-columns"}">`;
         if (!grid) html += `<div class="file-list-header"><span class="col-star-spacer" aria-hidden="true"></span><span class="col-icon-spacer" aria-hidden="true"></span>${hcol("name", "Name", "col-name")}${hcol("ext", "Ext", "col-ext")}${hcol("size", "Size", "col-size")}${hcol("date", "Date", "col-date")}${hcol("date", "Time", "col-time")}</div>`;
         if (p.path.length) {
             html += `<div class="file-card directory parent-dir" role="link" tabindex="-1" data-up="1" aria-label="Go to parent folder">${grid ? "" : '<span aria-hidden="true"></span>'}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">..</span><span class="file-meta"></span></div>${grid ? "" : renderColumnCells("", "", "", "")}</div>`;
         }
-        const extSlot = new Map(), extSeen = new Map();
-        [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))].sort().forEach((x, i) => extSlot.set(x, i % 12));
+        const extSeen = new Map(), extSlot = lp ? lp.ext : new Map();
+        if (!lp) [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))].sort().forEach((x, i) => extSlot.set(x, i % 12));
         const base = p.path.length ? p.path.join("/") + "/" : "";
-        for (const item of all) {
+        for (const item of shown) {
             p.map.set(item.name, item);
             const name = escapeHtml(item.name);
             if (item.type === "directory") {
@@ -18353,6 +18481,7 @@ const TWIN = (() => {
             html += `<div class="file-card" role="link" tabindex="-1" data-n="${name}" data-t="f" aria-label="Open file ${name}">${starHtml(c, "file", full)}${thumb}<div class="file-icon ${iconType}${xc}">${grid ? ibIcon(iconType, item.name) : icons[iconType] || icons.other}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${grid ? sizeText(item) : ""}</span></div>${grid ? "" : renderColumnCells(escapeHtml(getFileExtension(item.name)), sizeText(item), escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))}</div>`;
         }
         html += "</div>";
+        if (paged) html += lpBar(p.page, all.length);
         if (!all.length) html += emptyHtml("Empty folder.");
         unobserveLazyIn(sc);
         sc.innerHTML = html;
@@ -18367,7 +18496,9 @@ const TWIN = (() => {
         }
     }
     const RES_STEP = 100;
-    const twoBoxes = () => !(TWIN_STACK_MQ && TWIN_STACK_MQ.matches);
+    // Every twin layout keeps one box per panel head, whatever the screen width (a narrow panel collapses it to a square in CSS);
+    // the screen width only decides whether the panels stack (isStacked).
+    const twoBoxes = () => true;
     const boxPane = (k) => (twoBoxes() ? (T.flip ? 1 - k : k) : T.active);
     const boxOf = (p) => $(twoBoxes() && (T.flip ? 1 - p.id : p.id) === 1 ? "search2" : "search");
     const cardItem = (p, card) => (card.dataset.r !== undefined ? p.results[Number(card.dataset.r)] : p.map.get(card.dataset.n));
@@ -18416,8 +18547,7 @@ const TWIN = (() => {
         const it = p.map.get(item.name);
         if (it) openFileItem(p, it); else openPathIn(p, item.fullPath);
     }
-    // Side by side on a wide screen, the first box ends where the left panel ends and the second begins where the right one does, so each follows the divider; outer edges are held by the logo and tool buttons.
-    // Whenever two boxes show (side by side or stacked), each lives in its own panel's head (between path and tools); on a narrow screen the one box stays in the top bar.
+    // Twin mode always keeps one box per panel head (between the path and the tools) at every width; the main view keeps its box in the top bar.
     function placeBoxes() {
         const boxes = T.boxes, actions = document.querySelector(".header-actions"), tools = document.querySelector(".header-tools");
         if (!boxes || !actions || !T.panes.length) return;
@@ -18432,20 +18562,24 @@ const TWIN = (() => {
     }
     function alignBoxes() {
         placeBoxes();
-        if (document.body.classList.contains("tw-boxes-in-heads")) { T.boxes.forEach((bx) => { bx.style.flex = ""; bx.style.marginLeft = ""; bx.classList.remove("sb-off"); }); return; }
-        const b0 = $("searchBox0"), b1 = $("searchBox1"), sp = $("twin").querySelector(".tw-split"), tools = document.querySelector(".header-tools");
-        if (!b0 || !b1 || !sp || !tools) return;
-        b0.style.flex = ""; b1.style.marginLeft = "";
-        b0.classList.remove("sb-off"); b1.classList.remove("sb-off");
-        if (!T.on || !twoBoxes()) return;
-        const MIN = 112; // a box narrower than this is hidden; the tool buttons never move for it
-        const gap = parseFloat(getComputedStyle(b0.parentElement).columnGap) || 6;
-        const aL = b0.getBoundingClientRect().left, aR = tools.getBoundingClientRect().left - gap;
-        const r = sp.getBoundingClientRect();
-        if (T.vert || T.max !== -1 || !r.width) { if ((aR - aL - gap) / 2 < MIN) b1.classList.add("sb-off"); return; }
-        const c = (r.left + r.right) / 2, w0 = Math.min(c - gap / 2 - aL, aR - aL), w1 = aR - (c + gap / 2);
-        if (w0 < MIN) { b0.classList.add("sb-off"); b1.style.marginLeft = Math.max(0, Math.round(c + gap / 2 - aL)) + "px"; } else b0.style.flex = "0 0 " + Math.round(w0) + "px";
-        if (w1 < MIN) b1.classList.add("sb-off");
+        if (!T.boxes) return;
+        // The boxes follow their panel heads, so only leftover inline sizing from a layout change needs clearing.
+        T.boxes.forEach((bx) => { bx.style.flex = ""; bx.style.marginLeft = ""; bx.classList.remove("sb-off"); });
+        // Mark the panels whose head is too tight for a full search bar, so the box collapses to a little square
+        // (see the data-narrow-search CSS). Tier "1" (below 30em) frees the path's floor; tier "2" (below 24em, the
+        // same tier where the ext column goes) also drops the shuffle and random-play buttons. A container query
+        // could do the width half, but it did not restyle when focus or typing flipped the box's pseudo-classes.
+        const f = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        T.panes.forEach((p) => {
+            const pe = paneEl(p.id);
+            if (!pe) return;
+            const w = Math.round(pe.getBoundingClientRect().width);
+            if (w < f * 24) pe.setAttribute("data-narrow-search", "2");
+            else if (w < f * 30) pe.setAttribute("data-narrow-search", "1");
+            else pe.removeAttribute("data-narrow-search");
+            const path = pe.querySelector(".tw-path");
+            if (path && path.scrollWidth > path.clientWidth) path.scrollLeft = path.scrollWidth; // keep the current folder's tail visible
+        });
     }
     // Both boxes show the filter of their panel; kept in step whenever panels change, swap or restack.
     function syncInputs() {
@@ -18695,6 +18829,20 @@ const TWIN = (() => {
         save();
         announce(`Panel ${p.id + 1}: ${path.length ? path.join("/") : "home"}`);
     }
+    // Turns a local folder's page inside a panel. `o.focus`: "first" / "last" card, or a pager control name to keep the keyboard on.
+    function twGoPage(p, page, o) {
+        const pn = paneEl(p.id);
+        if (!pn) return;
+        page = lpClamp(page, p.order.length);
+        if (page === p.page) { pn.querySelectorAll(".lp-in").forEach((i) => { i.value = String(page + 1); }); return; }
+        p.page = page;
+        renderList(p);
+        const f = o && o.focus, cards = pn.querySelectorAll(".tw-scroll .file-card:not([data-up])");
+        if (f === "first" && cards.length) cards[0].focus({ preventScroll: true });
+        else if (f === "last" && cards.length) cards[cards.length - 1].focus();
+        else if (f) { const nb = pn.querySelector(`.lp-bar [data-pg="${f}"]`); if (nb && !nb.disabled) nb.focus({ preventScroll: true }); }
+        announce(`Panel ${p.id + 1}: page ${page + 1} of ${lpPages(p.order.length)}`);
+    }
     function up(p, focus) {
         if (!p.path.length) return;
         go(p, p.path.slice(0, -1), { reveal: p.path[p.path.length - 1], focus });
@@ -18721,8 +18869,13 @@ const TWIN = (() => {
         save();
     }
     function setView(p, v) {
-        if (p.view === v) return;
+        if (p.view === v) {
+            // Thumbnails already showing: the Thumbs button steps the size m -> l -> s -> m (a panel head has no S/M/L buttons).
+            if (v === "grid") { setThumbSize(THUMB_SIZES[(THUMB_SIZES.indexOf(thumbSize) + 1) % THUMB_SIZES.length]); announce(`${THUMB_NAMES[thumbSize]} thumbnails`); }
+            return;
+        }
         p.view = v;
+        if (v === "grid") setThumbSize("m"); // coming from the list: thumbnails return at the normal size, further clicks step m -> l -> s
         renderPane(p.id);
         save();
     }
@@ -19228,10 +19381,13 @@ const TWIN = (() => {
         if (col) {
             const key = col.dataset.sort, [ak, ad] = p.sort.includes("-") ? p.sort.split("-") : [p.sort, "asc"];
             p.sort = `${key}-${ak === key && ad === "asc" ? "desc" : "asc"}`;
+            p.page = 0;
             renderList(p, true);
             save();
             return;
         }
+        const pgb = t.closest(".lp-bar [data-pg]");
+        if (pgb) { if (!pgb.disabled) twGoPage(p, lpTarget(pgb.dataset.pg, p.page, p.order.length), e.detail === 0 ? { focus: pgb.dataset.pg } : null); return; }
         if (t.closest(".tw-more")) { p.rlimit += RES_STEP; renderList(p, true); return; }
         const card = t.closest(".file-card");
         if (!card) return;
@@ -19289,13 +19445,12 @@ const TWIN = (() => {
             api.onLocalClosed();
         }
     }
+    // The page box of a local folder's pager (typed page number).
     function onChange(e) {
-        const s = e.target.closest(".tw-sort");
-        if (!s) return;
-        const p = T.panes[Number(s.closest(".tw-pane").dataset.i)];
-        p.sort = s.value;
-        renderList(p);
-        save();
+        const li = e.target.closest(".lp-in");
+        if (!li) return;
+        const q = T.panes[Number(li.closest(".tw-pane").dataset.i)];
+        twGoPage(q, lpTarget("go", q.page, q.order.length, li.value));
     }
     function onKey(e) {
         T.swallow = -1;
@@ -19303,6 +19458,7 @@ const TWIN = (() => {
         const pn = e.target.closest(".tw-pane");
         if (!pn) return;
         const p = T.panes[Number(pn.dataset.i)];
+        if (e.target.classList && e.target.classList.contains("lp-in")) { if (e.key === "Enter") { e.preventDefault(); twGoPage(p, lpTarget("go", p.page, p.order.length, e.target.value)); } return; }
         if (e.target.closest(".tw-view")) { viewKey(e, p); return; }
         if (e.target.closest(".tw-media")) return;
         const card = e.target.closest(".file-card");
@@ -19332,8 +19488,12 @@ const TWIN = (() => {
             case "x": case "X": { const en = plain && twsEntry(p, card); if (en) { e.preventDefault(); twsSet(p, en); } return; }
             case "Enter": case " ": e.preventDefault(); card.click(); return;
             case "f": case "F": { const sb = plain && card.querySelector(".card-star-btn"); if (sb) { e.preventDefault(); starClick(p, sb); } return; }
-            case "ArrowDown": move(idx + cols); return;
-            case "ArrowUp": move(idx - cols); return;
+            case "ArrowDown":
+                if (pn.querySelector(".lp-bar") && idx + cols >= cards.length && p.page < lpPages(p.order.length) - 1) { e.preventDefault(); twGoPage(p, p.page + 1, { focus: "first" }); return; }
+                move(idx + cols); return;
+            case "ArrowUp":
+                if (pn.querySelector(".lp-bar") && idx - cols < 0 && p.page > 0) { e.preventDefault(); twGoPage(p, p.page - 1, { focus: "last" }); return; }
+                move(idx - cols); return;
             case "ArrowRight": if (grid) move(idx + 1); else { e.preventDefault(); card.click(); } return;
             case "ArrowLeft": if (grid) move(idx - 1); else { e.preventDefault(); up(p, true); } return;
             case "PageDown": move(idx + 10 * cols); return;
@@ -19401,6 +19561,9 @@ const TWIN = (() => {
 
     const api = {
         get on() { return T.on; },
+        // Local folder paging (debug panel): what each panel shows now, and a way back to every panel's first page.
+        pageInfo() { return T.panes.map((p) => ({ id: p.id, source: p.source, page: p.page, n: p.order ? p.order.length : 0 })); },
+        resetPages() { T.panes.forEach((p) => { p.page = 0; }); },
         toggle() { setOn(!T.on); },
         setFilter,
         focusActive() { focusCursor(T.panes[T.active]); },
@@ -19598,7 +19761,7 @@ const TWIN = (() => {
             document.addEventListener("keydown", (e) => { if (e.key === "Escape" && T.menu !== null && !e.target.closest(".tw-pane")) { T.menu = null; renderAllHeads(); e.stopPropagation(); } }, true);
             twsWire(tw);
             wireSplit();
-            if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(() => alignBoxes()); ro.observe($("twin")); ro.observe(document.querySelector(".header-actions")); }
+            if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(() => alignBoxes()); ro.observe($("twin")); ro.observe(document.querySelector(".header-actions")); T.panes.forEach((p) => { const pe = paneEl(p.id); if (pe) ro.observe(pe); }); }
             if (TWIN_STACK_MQ && TWIN_STACK_MQ.addEventListener) TWIN_STACK_MQ.addEventListener("change", applyLayout);
             $("twinBtn").addEventListener("click", () => { if (T.on) resetLayout(); else setOn(true); });
             applyLayout();
@@ -20202,8 +20365,19 @@ function dbgBuild() {
 
     DEFS.page = {
         ms: 1000,
-        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-sub2">localStorage (read-only; \u25cf = a setting the Reset button clears)</div><div class="dbg-sx"><table class="dbg-t"><thead><tr><th>key</th><th>size</th><th>value</th></tr></thead><tbody data-k="ls"></tbody></table></div>`,
-        start() {}, stop() {},
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-tools"><label>local folder page size <select data-lps>${[50, 100, 200, 500, 1000, 2000].map((n) => `<option>${n}</option>`).join("")}</select></label><span class="dbg-note">Edits last until reload.</span></div><div class="dbg-sub2">localStorage (read-only; \u25cf = a setting the Reset button clears)</div><div class="dbg-sx"><table class="dbg-t"><thead><tr><th>key</th><th>size</th><th>value</th></tr></thead><tbody data-k="ls"></tbody></table></div>`,
+        start() {
+            const sel = S.page.body.querySelector("[data-lps]");
+            if (sel) sel.value = String(LPAGE.size);
+            listen(S.page, S.page.body, "change", (e) => {
+                const el = e.target.closest ? e.target.closest("[data-lps]") : null;
+                const v = el ? Number(el.value) : 0;
+                if (!(v >= 10)) return;
+                lpSetSize(v);
+                push("setting", "local folder page size " + v);
+            });
+        },
+        stop() {},
         tick() {
             const rows = [], kv = (k, v) => rows.push("<span>" + k + "</span><span>" + v + "</span>"), de = document.documentElement, mq = (q) => window.matchMedia && matchMedia(q).matches;
             const g = (k) => { try { return store.getItem(k); } catch (e) { return null; } };
@@ -20215,6 +20389,7 @@ function dbgBuild() {
             kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
             kv("source", (LOCAL.active ? "local folder" : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
             kv("twin panels", TWIN.on ? "on \u00b7 split " + Math.round(TWIN.r) + "% \u00b7 " + (TWIN.vert || document.body.classList.contains("twin-stacked") ? "stacked" : "side by side") + " \u00b7 active panel " + TWIN.active + (TWIN.panes ? " \u00b7 " + TWIN.panes.map((p) => "#" + p.id + " " + p.source + "/" + p.view + " /" + E((p.path || []).join("/"))).join(" | ") : "") : "off");
+            kv("local paging", "page size " + LPAGE.size + " \u00b7 main " + (LOCAL.active && LPAGE.n > LPAGE.size ? "page " + (LPAGE.page + 1) + " of " + lpPages(LPAGE.n) + " (" + LPAGE.n + " items)" : "not paged") + (TWIN.on ? " \u00b7 panels " + TWIN.pageInfo().map((q) => "#" + q.id + " " + (q.source === "local" && q.n > LPAGE.size ? "page " + (q.page + 1) + " of " + lpPages(q.n) : "not paged")).join(", ") : ""));
             setHtml(S.page.body.querySelector("[data-k=kv]"), rows.join(""));
             const resetSet = new Set(RESET_SETTING_KEYS), keys = [];
             try { for (let i = 0; i < store.length; i++) keys.push(store.key(i)); } catch (e) { swallow(e); }
