@@ -2871,7 +2871,7 @@ body.dropping #dropHint { display: flex; }
                                     <div class="settings-row">
                                         <span class="settings-label">Open playlists in the player</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="playlistToPlayerToggle" aria-label="Skip the list view and start the player when you open an m3u or m3u8 playlist" />
+                                            <input type="checkbox" id="playlistToPlayerToggle" aria-label="Skip the list view and start the player when you open a playlist file (m3u, m3u8, pls, asx, xspf, wpl)" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
@@ -3275,7 +3275,7 @@ body.dropping #dropHint { display: flex; }
             <div class="modal-body stats-body">
                 <ul class="src-help">
                     <li>Paste a link or choose a file from your device.</li>
-                    <li>Playlists and streams (m3u, m3u8, pls, xspf, asx, mp3, aac, mp4 …) open in the player; images, text, PDF and zip/tar open in the viewer.</li>
+                    <li>Playlists and streams (m3u, m3u8, pls, asx, xspf, wpl, mp3, aac, mp4 …) open in the player; images, text, PDF and zip/tar open in the viewer. A csv, json or txt file opens as a playlist when it is a list of links.</li>
                     <li>A link from another site must allow reading from other sites (CORS), otherwise download the file and choose it here.</li>
                 </ul>
                 <label class="pv-label" for="sourceInput">Link</label>
@@ -5418,7 +5418,7 @@ function navPathOf(item) {
 }
 function isPlaylistExtension(e) {
     const t = e.toLowerCase();
-    return t.endsWith(".m3u") || t.endsWith(".m3u8");
+    return t.endsWith(".m3u") || t.endsWith(".m3u8") || t.endsWith(".pls") || t.endsWith(".asx") || t.endsWith(".xspf") || t.endsWith(".wpl");
 }
 function preprocessFiles(nodes, pathPrefix = "") {
     // The folder's lowercase/normalized forms are made once; each item adds only its short name.
@@ -8251,8 +8251,14 @@ function copyStreamInfo() {
     let text;
     if (currentPlaylist.length > 0) {
         const item = currentPlaylist[currentPlaylistIndex];
-        if (!item) return;
-        text = item.header ? `${item.header}\n${item.url}` : item.url;
+        if (!item || !item.url) return;
+
+        // Preserve original M3U headers; synthesize one for formats that
+        // normalize entries to title + URL without an EXTINF header.
+        const header = String(item.header || "").trim();
+        const title = String(item.title || "").replace(/[\r\n]+/g, " ").trim();
+        const streamHeader = header || (title ? `#EXTINF:-1,${title}` : "");
+        text = streamHeader ? `${streamHeader}\n${item.url}` : item.url;
     } else if (currentFilePath) {
         text = LOCAL.active ? currentFilePath : new URL(hostedUrl(currentFilePath), window.location.href).href;
     } else {
@@ -9663,40 +9669,295 @@ function pagerGrow(all) {
     else folderLimit = all ? Infinity : folderLimit * 2;
     render();
 }
+// ---- Universal playlist reading: m3u/m3u8 (incl. HLS), PLS, ASX, XSPF, WPL, JSON, CSV/TSV and plain-text lists ----
+// A link in a plain list: an absolute network URL, or a relative path (no spaces) that ends in a media extension.
+// "ts" is left out on purpose: it is TypeScript far more often than MPEG-TS, and would turn code files into "playlists".
+const PL_ABS_URL_RE = /^(?:https?|rtsp|rtmp|mms|mmsh|file|blob|data):\/\//i;
+const PL_MEDIA_EXTS = new Set("mp3 aac m4a m4b mp4 m4v flac ogg oga opus wav wma aiff webm mkv mov avi mpg mpeg m3u m3u8 pls asx xspf wpl".split(" "));
+let plFmt = "none"; // format of the last parsePlaylistItems call (debug panel)
+let plLast = null; // { name, fmt, n } of the last playlist actually loaded (debug panel)
+function plPathLike(s) {
+    if (PL_ABS_URL_RE.test(s)) return true;
+    if (/\s/.test(s) || s.length < 4) return false;
+    const m = /\.([A-Za-z0-9]{1,5})$/.exec(s);
+    return !!m && PL_MEDIA_EXTS.has(m[1].toLowerCase());
+}
+function plFallbackTitle(url) {
+    return safeDecode(url.split("/").pop().split("?")[0]) || url;
+}
+// One entry. A real title becomes an #EXTINF header, so Copy stream link and the .m3u export keep it like a native m3u entry;
+// no title leaves the header empty (those paths then behave as they do for a plain m3u entry).
+function plMake(url, title) {
+    const t = String(title || "").replace(/[\r\n]+/g, " ").trim();
+    return { url, title: t || plFallbackTitle(url), header: t ? "#EXTINF:-1," + t : "" };
+}
+// Splits one CSV/TSV line, honouring "quoted, fields" and doubled "" quotes.
+function plSplitCsvLine(line, delim) {
+    const out = [];
+    let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (q) {
+            if (c === '"') {
+                if (line[i + 1] === '"') { cur += '"'; i++; } else q = false;
+            } else cur += c;
+        } else if (c === '"') q = true;
+        else if (c === delim) { out.push(cur); cur = ""; }
+        else cur += c;
+    }
+    out.push(cur);
+    return out;
+}
+// PLS: [playlist] with File1=/Title1= pairs (entries kept in file order).
+function plPlsItems(text, abs) {
+    const files = [], titles = [];
+    const re = /^\s*(File|Title)(\d+)\s*=\s*(.*)$/gim;
+    let m;
+    while ((m = re.exec(text))) {
+        const n = parseInt(m[2], 10);
+        if (/^file$/i.test(m[1])) files[n - 1] = files[n - 1] || m[3].trim();
+        else titles[n - 1] = titles[n - 1] || m[3].trim();
+    }
+    const items = [];
+    files.forEach((raw, i) => {
+        if (!raw) return;
+        const u = abs(raw);
+        if (u) items.push(plMake(u, titles[i]));
+    });
+    return items;
+}
+function plXmlBlocks(text, tag) {
+    const out = [];
+    const re = new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "gi");
+    let m;
+    while ((m = re.exec(text))) out.push(m[1]);
+    return out;
+}
+// Text of an XML node: <![CDATA[ ]]> unwrapped, entities decoded.
+function plXmlText(s) {
+    return decodeXmlEntities(String(s).replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, "$1")).trim();
+}
+function plXmlTitle(block) {
+    const m = /<(?:\w+:)?title(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?title>/i.exec(block);
+    return m ? plXmlText(m[1]) : "";
+}
+// ASX: <entry><title>…</title><ref href="…"/></entry> (plus the <entryref> form).
+function plAsxItems(text, abs) {
+    const items = [];
+    for (const block of plXmlBlocks(text, "entry")) {
+        const hrefM = /<ref\s[^>]*\bhref\s*=\s*["']([^"']+)["']/i.exec(block);
+        const raw = hrefM ? plXmlText(hrefM[1]) : "";
+        const u = raw && abs(raw);
+        if (u) items.push(plMake(u, plXmlTitle(block)));
+    }
+    if (!items.length) {
+        const hrefM = /<entryref\s[^>]*\bref\s*=\s*["']([^"']+)["']/i.exec(text);
+        const raw = hrefM ? plXmlText(hrefM[1]) : "";
+        const u = raw && abs(raw);
+        if (u) items.push(plMake(u, plXmlTitle(text)));
+    }
+    return items;
+}
+// XSPF: <track><title>…</title><location>…</location></track>, or bare <location> lines.
+function plXspfItems(text, abs) {
+    const tracks = plXmlBlocks(text, "track");
+    const items = [];
+    if (tracks.length) {
+        for (const block of tracks) {
+            const locM = /<(?:\w+:)?location(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?location>/i.exec(block);
+            const raw = locM ? plXmlText(locM[1]) : "";
+            const u = raw && abs(raw);
+            if (u) items.push(plMake(u, plXmlTitle(block)));
+        }
+        return items;
+    }
+    const re = /<(?:\w+:)?location(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?location>/gi;
+    let m;
+    while ((m = re.exec(text))) {
+        const u = abs(plXmlText(m[1]));
+        if (u) items.push(plMake(u, ""));
+    }
+    return items;
+}
+// WPL (and generic SMIL): <media src="…"/> elements.
+function plWplItems(text, abs) {
+    const items = [];
+    const re = /<(?:\w+:)?media\s[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
+    let m;
+    while ((m = re.exec(text))) {
+        const u = abs(plXmlText(m[1]));
+        if (u) items.push(plMake(u, ""));
+    }
+    return items;
+}
+const PL_JSON_URL_KEYS = ["url", "src", "source", "stream", "file", "path", "href", "location", "link", "media", "listen_url", "stream_url", "audio_url", "audio", "feed"];
+const PL_JSON_TITLE_KEYS = ["title", "name", "label", "description", "song", "track_name", "station", "station_name", "comment"];
+// JSON: an array of links, or an array of { url/title } objects (any key spelling), also nested under any key.
+// An object only counts as an entry inside an array, so a lone {"url": …} (package.json "bugs", a manifest) is never a playlist.
+function plJsonItems(v, abs, items, inArr) {
+    if (typeof v === "string") {
+        if (!inArr) return;
+        const raw = v.trim();
+        if (!plPathLike(raw)) return;
+        const u = abs(raw);
+        if (u) items.push(plMake(u, ""));
+        return;
+    }
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v)) {
+        for (const x of v) plJsonItems(x, abs, items, true);
+        return;
+    }
+    const strOf = (obj, keys) => {
+        for (const k of keys) {
+            const val = obj[k];
+            if (typeof val === "string" && val.trim()) return val.trim();
+            if (val && typeof val === "object" && !Array.isArray(val) && typeof val.url === "string" && val.url.trim()) return val.url.trim();
+        }
+        return "";
+    };
+    const raw = inArr ? strOf(v, PL_JSON_URL_KEYS) : "";
+    if (raw) {
+        if (!plPathLike(raw)) return;
+        const u = abs(raw);
+        if (u) items.push(plMake(u, strOf(v, PL_JSON_TITLE_KEYS)));
+        return;
+    }
+    for (const k of Object.keys(v)) {
+        const sub = v[k];
+        if (sub && typeof sub === "object") plJsonItems(sub, abs, items, false);
+    }
+}
+// CSV/TSV: one link per row (the first link cell) plus a title cell. A first row without links is a header: its "name/title/…"
+// column gives the titles. Without one, the title is the first cell that is neither a link nor a bare number.
+// Fewer than half the rows holding a link means it is data or prose, not a list.
+function plCsvItems(text, abs) {
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    if (!lines.length) return [];
+    const delim = lines[0].split("\t").length > lines[0].split(",").length ? "\t" : ",";
+    const rows = lines.map((l) => plSplitCsvLine(l, delim).map((c) => c.trim()));
+    let start = 0, titleCol = -1;
+    if (rows.length > 1 && !rows[0].some(plPathLike)) {
+        start = 1;
+        titleCol = rows[0].findIndex((h) => PL_JSON_TITLE_KEYS.includes(h.toLowerCase()));
+    }
+    const items = [];
+    let linked = 0;
+    for (let r = start; r < rows.length; r++) {
+        const cells = rows[r];
+        const ui = cells.findIndex((c) => c && plPathLike(c));
+        if (ui < 0) continue;
+        const u = abs(cells[ui]);
+        if (!u) continue;
+        linked++;
+        let title = titleCol >= 0 && cells[titleCol] && !plPathLike(cells[titleCol]) ? cells[titleCol] : "";
+        if (!title) title = cells.find((c) => c && !plPathLike(c) && !/^[\d.,:\s-]+$/.test(c)) || "";
+        items.push(plMake(u, title));
+        for (let i = ui + 1; i < cells.length; i++) {
+            if (cells[i] && plPathLike(cells[i])) { const x = abs(cells[i]); if (x) items.push(plMake(x, "")); }
+        }
+    }
+    if (linked * 2 < rows.length - start) return [];
+    items.titled = items.filter((it) => it.header).length;
+    return items;
+}
+// Plain text: one link (or relative media path) per line; comments (#, //) allowed. Any prose line means it isn't a list.
+function plTextItems(text, abs) {
+    const items = [];
+    for (let line of text.split(/\r?\n/)) {
+        line = line.trim();
+        if (!line || /^(?:#|\/\/)/.test(line)) continue;
+        if (!plPathLike(line)) return [];
+        const u = abs(line);
+        if (u) items.push(plMake(u, ""));
+    }
+    return items;
+}
+// Reads the text itself (any extension) and returns its entries as { url, title, header }, [] when it isn't a playlist.
+// base is the playlist's URL (or directory); relative entries resolve against it. asM3u: the caller knows it is an m3u/m3u8
+// (by name), so a list without any #EXT line is still read line by line like before (any non-# line is an entry).
+function parsePlaylistItems(text, base, asM3u) {
+    plFmt = "none";
+    try {
+        const t = String(text).replace(/^\uFEFF/, "").trim();
+        if (!t) return [];
+        const dir = String(base || "");
+        const abs = (u) => {
+            if (/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) return u;
+            try { return new URL(u, dir).href; } catch (e) { return dir + u; }
+        };
+        // m3u / m3u8: #EXTINF directives plus one URL/path per line.
+        if (/^#EXTM3U/i.test(t) || /(?:^|\n)#EXT-X-/i.test(t) || /(?:^|\n)#EXTINF:/i.test(t) || (asM3u && !/^\s*\[playlist\]/im.test(t) && !/^\s*</.test(t))) {
+            plFmt = "m3u";
+            const items = [];
+            let currentTitle = null;
+            let currentHeaderLines = [];
+            for (let line of t.split(/\r?\n/)) {
+                line = line.trim();
+                if (!line) continue;
+                if (line.startsWith("#EXTINF:")) {
+                    currentHeaderLines = [line];
+                    const commaIndex = line.indexOf(",");
+                    if (commaIndex !== -1) currentTitle = line.substring(commaIndex + 1).trim();
+                } else if (line.startsWith("#")) {
+                    // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP)
+                    // that belong to this entry's header block.
+                    currentHeaderLines.push(line);
+                } else {
+                    const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(line) ? line : /\/$/.test(dir) || !dir ? dir + line : abs(line);
+                    const title = currentTitle || safeDecode(url.split("/").pop());
+                    const header = currentHeaderLines.join("\n");
+                    items.push({ url, title, header });
+                    currentTitle = null;
+                    currentHeaderLines = [];
+                }
+            }
+            return items;
+        }
+        if (/^\s*\[playlist\]/im.test(t)) { plFmt = "pls"; return plPlsItems(t, abs); }
+        if (/<asx[\s>]/i.test(t)) { plFmt = "asx"; return plAsxItems(t, abs); }
+        if (/<(?:\w+:)?playlist[\s>]/i.test(t) || /<(?:\w+:)?trackList[\s>]/i.test(t)) { plFmt = "xspf"; return plXspfItems(t, abs); }
+        if (/^<\?wpl\b/i.test(t) || /<(?:\w+:)?smil[\s>]/i.test(t)) { plFmt = "wpl"; return plWplItems(t, abs); }
+        if (/^[[{]/.test(t)) {
+            try {
+                const items = [];
+                plJsonItems(JSON.parse(t), abs, items, false);
+                if (items.length) { plFmt = "json"; return items; }
+            } catch (err) { swallow(err); } // not JSON after all: try the row-based formats
+        }
+        // CSV/TSV: comma- or tab-separated rows with a link column. When no row carries a title, the data is more likely a
+        // plain list of links (a URL may hold a comma), so that reading comes first.
+        if (t.split(/\r?\n/).some((l) => l.includes(",") || l.includes("\t"))) {
+            const csv = plCsvItems(t, abs);
+            if (csv.length && csv.titled) { plFmt = "csv"; return csv; }
+            const plain = plTextItems(t, abs);
+            if (plain.length) { plFmt = "text"; return plain; }
+            if (csv.length) { plFmt = "csv"; return csv; }
+            return [];
+        }
+        const plain = plTextItems(t, abs);
+        if (plain.length) plFmt = "text";
+        return plain;
+    } catch (err) {
+        return console.error("Error parsing playlist:", err), [];
+    }
+}
+// True when the text is one of the supported playlist formats with at least two playable entries (used to offer
+// Play on txt/csv/json files). Two, not one: a single link alone doesn't make a data or prose file a playlist.
+function looksLikePlaylistText(text) {
+    try {
+        return parsePlaylistItems(text, "").length > 1;
+    } catch (err) {
+        return false;
+    }
+}
 async function parsePlaylist(e, t) {
     try {
-        const s = await fetchTextCached(t),
-            o = e.substring(0, e.lastIndexOf("/") + 1),
-            lines = s.split(/\r?\n/);
-
-        const playlistItems = [];
-        let currentTitle = null;
-        let currentHeaderLines = [];
-
-        for (let line of lines) {
-            line = line.trim();
-            if (!line) continue;
-
-            if (line.startsWith("#EXTINF:")) {
-                currentHeaderLines = [line];
-                const commaIndex = line.indexOf(',');
-                if (commaIndex !== -1) {
-                    currentTitle = line.substring(commaIndex + 1).trim();
-                }
-            } else if (line.startsWith("#")) {
-                // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP)
-                // that belong to this entry's header block.
-                currentHeaderLines.push(line);
-            } else {
-                const url = /^(?:https?|blob):/i.test(line) ? line : o + line;
-                const title = currentTitle || safeDecode(url.split('/').pop());
-                const header = currentHeaderLines.join("\n");
-                playlistItems.push({ url, title, header });
-                currentTitle = null;
-                currentHeaderLines = [];
-            }
-        }
-        return playlistItems;
+        const s = await fetchTextCached(t);
+        // Named .m3u/.m3u8 (or a blob: link, which has no name) keeps the old line-by-line reading even without #EXT lines.
+        const items = parsePlaylistItems(s, e.substring(0, e.lastIndexOf("/") + 1), /\.m3u8?(?:$|[?#])/i.test(e) || /^blob:/i.test(e));
+        plLast = { name: decodeURIComponent(String(e).split(/[?#]/)[0].split("/").pop() || "").slice(0, 80), fmt: plFmt, n: items.length };
+        return items;
     } catch (e) {
         return console.error("Error parsing playlist:", e), [];
     }
@@ -10155,6 +10416,7 @@ function decodeXmlEntities(s) {
     return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 // Reads the text itself (not the extension); returns { kind: "hls-master" | "hls-media" | "list" | "unknown", urls, variants? }
+// m3u/m3u8 keep their dedicated handling (HLS levels); every other format (pls, asx, xspf, wpl, json, csv, plain text) goes through parsePlaylistItems.
 function parseStreamPlaylist(text, base) {
     const t = String(text).replace(/^\uFEFF/, "").trim();
     const abs = (u) => {
@@ -10181,39 +10443,10 @@ function parseStreamPlaylist(text, base) {
         if (/#EXT-X-(TARGETDURATION|MEDIA-SEQUENCE|ENDLIST)/i.test(t)) return { kind: "hls-media", urls: [] };
         return { kind: "list", urls: lines.filter((l) => l && !l.startsWith("#")).map(abs).filter(Boolean) };
     }
-    if (/^\s*\[playlist\]/im.test(t)) {
-        const urls = [];
-        const re = /^\s*File\d+\s*=\s*(.+)$/gim;
-        let m;
-        while ((m = re.exec(t))) {
-            const u = abs(m[1]);
-            if (u) urls.push(u);
-        }
-        return { kind: "list", urls };
-    }
-    if (/<asx[\s>]/i.test(t)) {
-        const urls = [];
-        const re = /<ref\s[^>]*href\s*=\s*["']([^"']+)["']/gi;
-        let m;
-        while ((m = re.exec(t))) {
-            const u = abs(m[1]);
-            if (u) urls.push(u);
-        }
-        return { kind: "list", urls };
-    }
-    if (/<playlist[\s>]/i.test(t) || /<trackList/i.test(t)) {
-        const urls = [];
-        const re = /<location>\s*([^<]+?)\s*<\/location>/gi;
-        let m;
-        while ((m = re.exec(t))) {
-            const u = abs(m[1]);
-            if (u) urls.push(u);
-        }
-        return { kind: "list", urls };
-    }
-    return { kind: "unknown", urls: [] };
+    const items = parsePlaylistItems(t, base);
+    return items.length ? { kind: "list", urls: items.map((it) => it.url) } : { kind: "unknown", urls: [] };
 }
-const PLAYLIST_WRAPPER_EXTS = ["m3u", "m3u8", "pls", "asx", "xspf"];
+const PLAYLIST_WRAPPER_EXTS = ["m3u", "m3u8", "pls", "asx", "xspf", "wpl"];
 // Follows playlist wrappers (up to 5 deep) to the real stream URL. HLS master playlists resolve to their best variant (unless keepMaster);
 // media playlists are left to the HLS player. Unreadable ones (usually no CORS) are returned as-is.
 async function resolveStreamUrl(url, depth, keepMaster) {
@@ -10226,7 +10459,7 @@ async function resolveStreamUrl(url, depth, keepMaster) {
     try {
         const response = await fetchWithTimeout(url, {}, 8000);
         const ctype = (response.headers.get("content-type") || "").toLowerCase();
-        const looksLikeMedia = /^(audio|video)\//.test(ctype) && !/mpegurl|x-scpls|x-ms-asx|xspf/.test(ctype);
+        const looksLikeMedia = /^(audio|video)\//.test(ctype) && !/mpegurl|x-scpls|x-ms-asx|xspf|wpl/.test(ctype);
         if (!response.ok || looksLikeMedia) return url;
         const info = parseStreamPlaylist(await readTextLimited(response, 512 * 1024), url);
         if (info.kind === "hls-master" && info.variants.length) {
@@ -10635,7 +10868,7 @@ async function probeFetch(u, signal, depth) {
         if (!res.ok) return { s: "bad" };
         const ctype = (res.headers.get("content-type") || "").toLowerCase();
         if (/text\/html/.test(ctype)) return { s: "bad" };
-        if (/mpegurl|x-scpls|x-ms-asx|xspf/.test(ctype) && depth < 3) {
+        if (/mpegurl|x-scpls|x-ms-asx|xspf|wpl/.test(ctype) && depth < 3) {
             const info = parseStreamPlaylist(await readTextLimited(res, 256 * 1024), u);
             if (info.kind === "list" && info.urls.length) return probeOne(info.urls[0], signal, depth + 1);
             if (info.kind === "hls-master" || info.kind === "hls-media") return probeHls(u, signal);
@@ -10895,7 +11128,7 @@ async function sniffLiveStream(session) {
     try {
         const res = await fetch(url, { signal: ctl.signal, cache: "no-store", credentials: "omit" });
         const ctype = (res.headers.get("content-type") || "").toLowerCase();
-        if (!res.ok || /text\/html|mpegurl|x-scpls|x-ms-asx|xspf/.test(ctype)) return;
+        if (!res.ok || /text\/html|mpegurl|x-scpls|x-ms-asx|xspf|wpl/.test(ctype)) return;
         session.hdrs = metaPickHeaders(res.headers);
         const reader = res.body.getReader();
         const chunks = [];
@@ -14992,7 +15225,7 @@ async function openFile(filePath, fileType, fileName, plain) {
     currentFilePath = filePath;
     currentFileName = fileName;
     updateDocTitle();
-    isPlaylistFile = isPlaylistExtension(fileName);
+    isPlaylistFile = isPlaylistExtension(fileName) || PLAYLIST_LIKE.has(filePath);
 
     // The request URL: percent-encodes #, ? and % so such filenames aren't cut at a "fragment".
     runModalCleanups();
@@ -15114,6 +15347,8 @@ async function openFile(filePath, fileType, fileName, plain) {
                 try {
                     const { text, truncated } = await fetchTextPreview(fileUrl);
                     renderTextPreview(bodyEl, text, fileName, truncated);
+                    // A txt/csv/json file that is really a playlist (a link per line or per row): offer Play like a real playlist file.
+                    revealPlaylistPlay(filePath, text, truncated);
                     bodyEl.classList.add("scrollable");
                 } catch (err) {
                     showUnavailable(bodyEl, fileName, fileUrl, err);
@@ -15325,7 +15560,7 @@ function renderLibraryStats() {
     const rows = categories.map(([cat, count]) => {
         const pct = Math.round((count / maxCount) * 100);
         const isPlaylistRow = cat === "playlist";
-        const label = isPlaylistRow ? "M3U / M3U8" : escapeHtml(cat);
+        const label = isPlaylistRow ? "Playlists" : escapeHtml(cat);
         return `
           <div class="stats-row">
             <span class="stats-row-icon file-icon ${escapeHtml(cat)}">${icons[cat] || icons.other}</span>
@@ -16126,11 +16361,28 @@ function mountTable(bodyEl, text, truncated, fileName) {
     paintNote();
     draw();
 }
+// A csv/tsv/json/txt file whose content parses as a playlist (a link per line or per row, or a JSON track list):
+// treat it as one from here on — the player's Play button appears and startPlaylistMode reads the same formats.
+// PLAYLIST_LIKE remembers such paths so a later open (the twin panels' Play opens the file again) treats it as a playlist from the start.
+const PLAYLIST_LIKE = new Set();
+function markPlaylistLike(path) {
+    if (PLAYLIST_LIKE.size > 200) PLAYLIST_LIKE.clear();
+    PLAYLIST_LIKE.add(path);
+}
+function revealPlaylistPlay(filePath, text, truncated) {
+    if (truncated || isPlaylistFile || !text) return;
+    if (currentFilePath !== filePath) return;
+    if (!looksLikePlaylistText(text)) return;
+    markPlaylistLike(filePath);
+    isPlaylistFile = true;
+    document.getElementById("playPlaylistBtn").classList.remove("hidden");
+}
 async function showTablePreview(bodyEl, filePath, fileName, fileUrl) {
     let res;
     try { res = await fetchTextPreview(fileUrl); } catch (err) { showUnavailable(bodyEl, fileName, fileUrl, err); return; }
     try { mountTable(bodyEl, res.text, res.truncated, fileName); }
     catch (err) { console.error(err); renderTextPreview(bodyEl, res.text, fileName, res.truncated); }
+    revealPlaylistPlay(filePath, res.text, res.truncated);
 }
 async function showMarkdownPreview(bodyEl, filePath, fileName, fileUrl) {
     let res;
@@ -16142,7 +16394,7 @@ const AR_MAX_VIEW = 64 * 1024 * 1024;
 const AR_MAX_NESTED = 256 * 1024 * 1024; // largest nested archive opened from inside an archive
 const AR_MAX_STREAM = 300 * 1024 * 1024; // largest .tgz scanned (it has to be read end to end)
 const AR_ROW_CAP = 3000;
-const AR_TEXT_EXT = new Set("txt md markdown rst json jsonc js mjs cjs ts tsx jsx css scss less html htm xml svg yml yaml toml ini cfg conf env sh bash zsh fish bat cmd ps1 py rb go rs c h cc cpp hpp cs java kt swift php pl lua sql csv tsv log m3u m3u8 pls asx xspf srt vtt gitignore gitattributes editorconfig lock mk makefile dockerfile license readme".split(" "));
+const AR_TEXT_EXT = new Set("txt md markdown rst json jsonc js mjs cjs ts tsx jsx css scss less html htm xml svg yml yaml toml ini cfg conf env sh bash zsh fish bat cmd ps1 py rb go rs c h cc cpp hpp cs java kt swift php pl lua sql csv tsv log m3u m3u8 pls asx xspf wpl srt vtt gitignore gitattributes editorconfig lock mk makefile dockerfile license readme".split(" "));
 const AR_IMG_EXT = new Set("png jpg jpeg gif webp bmp ico avif svg".split(" "));
 
 function arExt(name) { const b = name.slice(name.lastIndexOf("/") + 1).toLowerCase(); const i = b.lastIndexOf("."); return i < 0 ? b : b.slice(i + 1); }
@@ -16612,7 +16864,7 @@ const CAT_EXT = (() => {
     add("image", "png jpg jpeg gif webp svg bmp ico avif tif tiff");
     add("video", "mp4 webm mkv mov m4v ogv avi");
     add("audio", "mp3 flac wav ogg oga opus aac m4a wma aiff");
-    add("playlist", "m3u m3u8");
+    add("playlist", "m3u m3u8 pls asx xspf wpl");
     add("document", "pdf doc docx xls xlsx ppt pptx odt ods odp epub");
     add("font", "ttf otf woff woff2");
     add("archive", "zip tar tgz gz bz2 xz 7z rar");
@@ -16620,7 +16872,7 @@ const CAT_EXT = (() => {
     add("markup", "html htm xml xhtml");
     add("style", "css scss sass less");
     add("data", "json jsonc csv tsv yaml yml toml ini cfg conf env");
-    add("text", "txt md markdown rst log srt vtt pls asx xspf");
+    add("text", "txt md markdown rst log srt vtt");
     return m;
 })();
 const TEXT_NAMES = new Set(["readme", "license", "licence", "changelog", "authors", "notice", "makefile", "dockerfile", ".gitignore", ".gitattributes", ".editorconfig"]);
@@ -17214,6 +17466,7 @@ function extraSniffExt(b, ctype) {
     if (/^\[playlist\]/i.test(head)) return "pls";
     if (/^<asx[\s>]/i.test(head)) return "asx";
     if (/^<(\?xml[^>]*>\s*)?<playlist[\s>]/i.test(head)) return "xspf";
+    if (/^<\?wpl\b/i.test(head) || /^<(\?xml[^>]*>\s*)?<smil[\s>]/i.test(head)) return "wpl";
     if (b && b.length > 3) {
         if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return "mp3";
         if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) return (b[1] & 6) === 0 ? "aac" : "mp3";
@@ -17232,6 +17485,10 @@ function extraSniffExt(b, ctype) {
     }
     const c = String(ctype || "").toLowerCase();
     if (/mpegurl/.test(c)) return "m3u";
+    if (/x-scpls/.test(c)) return "pls";
+    if (/x-ms-asx/.test(c)) return "asx";
+    if (/xspf/.test(c)) return "xspf";
+    if (/wpl/.test(c)) return "wpl";
     if (/^audio\/(mpeg|mp3)/.test(c)) return "mp3";
     if (/^audio\/(aac|aacp)/.test(c)) return "aac";
     if (/^audio\/|ogg/.test(c)) return "ogg";
@@ -17256,6 +17513,19 @@ async function extraSniffUrl(url) {
     } catch (e) { return "stream"; }
     finally { clearTimeout(timer); }
 }
+// First 2 MB of a link's text for the "is this csv/json/txt a playlist?" check, without pulling a big file whole.
+async function extraPeekText(url) {
+    const get = async (u) => {
+        const r = await fetchWithTimeout(u, {}, 8000);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return readTextLimited(r, 2 * 1024 * 1024);
+    };
+    try { return await get(url); }
+    catch (err) {
+        if (/^http:\/\//i.test(url) && location.protocol === "https:") return get(url.replace(/^http:/i, "https:"));
+        throw err;
+    }
+}
 async function extraReadText(url) {
     try { return await fetchTextCached(url); }
     catch (err) {
@@ -17274,14 +17544,23 @@ async function loadExtraSource({ url, file }) {
         if (found === "stream") { stream = true; cat = "audio"; } else if (found) { ext = found; name = name + "." + found; cat = categoryForName(name); }
     }
     const archive = ARCHIVE_NAME_RE.test(name);
-    const isList = cat === "playlist" || ["pls", "asx", "xspf"].includes(ext);
+    // Playlist extensions open in the player straight away. csv/tsv/json/txt are playlists only when their content says so
+    // (two or more links, per line or per row, or a JSON track list): the text is read once, up front, and failures just mean "not a list".
+    let listText = null;
+    let isList = cat === "playlist" || ["pls", "asx", "xspf", "wpl"].includes(ext);
+    if (!isList && !archive && !stream && ["csv", "tsv", "json", "txt"].includes(ext) && (!file || file.size <= 2 * 1024 * 1024)) {
+        try {
+            listText = file ? await file.text() : await extraPeekText(url);
+            isList = parsePlaylistItems(listText, file ? LOCAL_BASE : url).length > 1;
+        } catch (err) { swallow(err); }
+    }
     if (!file && (stream || ((cat === "audio" || cat === "video") && !archive))) {
         // A direct stream or media link goes through the player (it handles blocked-CORS streams, reconnecting and HLS levels).
         const title = stream ? new URL(url).hostname : name.replace(/\.[^.]+$/, "") || name;
         return { path: extraAdd(title + ".m3u", extraBlobUrl(extraM3u([{ title, url }])), true), type: "playlist", name: title + ".m3u", play: true };
     }
     if (isList) {
-        const text = file ? await file.text() : await extraReadText(url);
+        const text = listText !== null ? listText : file ? await file.text() : await extraReadText(url);
         const info = parseStreamPlaylist(text, file ? LOCAL_BASE : url);
         const title = name.replace(/\.[^.]+$/, "") || name;
         if (info.kind.startsWith("hls")) {
@@ -17290,13 +17569,15 @@ async function loadExtraSource({ url, file }) {
             const own = file ? URL.createObjectURL(file) : "";
             return { path: extraAdd(title + ".m3u", extraBlobUrl(extraM3u([{ title, url: own || url }])), true, own ? [own] : undefined), type: "playlist", name: title + ".m3u", play: true };
         }
-        if (ext === "pls" || ext === "asx" || ext === "xspf" || info.kind === "unknown") {
-            const urls = info.urls.filter((u) => !u.startsWith(LOCAL_BASE));
-            if (!urls.length) throw new Error("No playable items found in that playlist.");
-            const items = urls.map((u, i) => ({ title: urls.length > 1 ? `${title} ${i + 1}` : title, url: u }));
+        if ((ext !== "m3u" && ext !== "m3u8") || info.kind === "unknown") {
+            // pls / asx / xspf / wpl / csv / tsv / json / txt (and unreadable content): convert to a ready-made m3u
+            // list that keeps the titles the format carries. (A blob can't hit the csv/json table-view overrides.)
+            const entries = parsePlaylistItems(text, file ? LOCAL_BASE : url).filter((it) => !it.url.startsWith(LOCAL_BASE));
+            if (!entries.length) throw new Error("No playable items found in that playlist.");
+            const items = entries.map((it) => ({ title: it.title, url: it.url }));
             return { path: extraAdd(title + ".m3u", extraBlobUrl(extraM3u(items)), true), type: "playlist", name: title + ".m3u", play: true };
         }
-        // An ordinary m3u list: open the file itself (a link keeps its own address so relative entries resolve).
+        // An ordinary m3u/m3u8 list: open the file itself (a link keeps its own address so relative entries resolve).
         const pname = isPlaylistExtension(name) ? name : name + ".m3u";
         return { path: file ? extraAdd(pname, URL.createObjectURL(file), true) : extraAdd(pname, url, false), type: "playlist", name: pname, play: true };
     }
@@ -18691,6 +18972,17 @@ const TWIN = (() => {
             openPath: (q) => openPathIn(p, q),
         };
     }
+    // A csv/tsv/json/txt preview whose content parses as a playlist (a link per line or per row, or a JSON track list):
+    // offer Play here too, like a real playlist file. Regular data files parse as zero entries and keep the buttons hidden.
+    function revealInlinePlaylist(p, item, text, truncated) {
+        if (kindOf(item) === "playlist" || truncated || !text) return;
+        if (!looksLikePlaylistText(text)) return;
+        if (p.viewItem && p.viewItem.path) markPlaylistLike(p.viewItem.path);
+        const view = paneEl(p.id).querySelector(".tw-view");
+        if (!view) return;
+        view.querySelector(".vb-play").hidden = false;
+        view.querySelector(".vb-playother").hidden = false;
+    }
     async function renderInline(p, item, full, body, mySeq) {
         const stale = () => p.seq !== mySeq;
         const c = ctxOf(p.source);
@@ -18739,6 +19031,7 @@ const TWIN = (() => {
                     const res = await fetchTextPreview(url);
                     if (stale()) return;
                     mountTable(body, res.text, res.truncated, item.name);
+                    revealInlinePlaylist(p, item, res.text, res.truncated);
                     body.classList.add("scrollable");
                     break;
                 }
@@ -18764,6 +19057,7 @@ const TWIN = (() => {
                     const { text, truncated } = await fetchTextPreview(url);
                     if (stale()) return;
                     renderTextPreview(body, text, item.name, truncated);
+                    revealInlinePlaylist(p, item, text, truncated);
                     body.classList.add("scrollable");
                     break;
                 }
@@ -19682,6 +19976,9 @@ function dbgBuild() {
                 const src = el.currentSrc ? (el.currentSrc.startsWith("blob:") ? "blob (own buffer)" : hostOf(el.currentSrc)) : "none";
                 kv(E(mediaName(el)), state + " \u00b7 " + (isFinite(el.currentTime) ? el.currentTime.toFixed(1) : "?") + " s of " + (isFinite(el.duration) ? el.duration.toFixed(1) + " s" : "live") + (el.seeking ? " \u00b7 seeking" : "") + " \u00b7 cached ahead " + (ahead >= 0 ? fmtBufferAhead(ahead) : "?") + " \u00b7 " + el.playbackRate + "x \u00b7 vol " + el.volume.toFixed(2) + (el.muted ? " muted" : "") + " \u00b7 ready: " + RS[el.readyState] + " \u00b7 net: " + NS[el.networkState] + (el.error ? " \u00b7 ERROR code " + el.error.code : "") + " \u00b7 " + E(src));
             });
+            grp("playlist reader");
+            kv("last loaded", plLast ? E(clip(plLast.name || "playlist", 40)) + " \u00b7 " + E(plLast.fmt) + " \u00b7 " + plLast.n + " entries" : "nothing read yet");
+            if (plLast) track("playlist", plLast.fmt + " x" + plLast.n);
             const s = playSession;
             grp("stream connection");
             if (!s) kv("session", streamStopped ? "stopped (Play reconnects)" : "none");
