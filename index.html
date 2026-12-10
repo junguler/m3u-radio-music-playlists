@@ -2018,7 +2018,8 @@ body.twin-on .header-actions { margin-left: auto; }
 /* The active panel (target of Tab, the keyboard and the copy-folder button) is framed in the accent colour with a tinted header; the other is quieter. */
 .tw-pane { transition: opacity 0.12s ease; }
 .tw-pane.active { border-top-color: var(--accent); outline: 2px solid var(--accent); outline-offset: calc(-1 * var(--bw) - 1px); z-index: 1; }
-.tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.88; }
+/* 0.9, not lower: the dimming is also applied to the muted metadata text, which must stay readable (4.5:1) in the light themes, where 0.88 dipped just under. */
+.tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.9; }
 .tw-pane:not(.active) .tw-head { background: var(--bg-secondary); color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .tw-pane { transition: none; } }
 .tw-head { position: relative; display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.4rem; background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); flex-shrink: 0; min-width: 0; }
@@ -2074,7 +2075,11 @@ body.twin-on .header-actions { margin-left: auto; }
 @container twp (max-width: 24em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 80px; } .tw-pane .col-time, .tw-pane .col-date, .tw-pane .col-ext { display: none; } .tw-src-text { display: none; } }
 @container twp (max-width: 30em) { .tw-tools .tw-zip { display: none; } }
 .tw-split { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
-.tw-split.dragging, .tw-split:focus-visible { background: var(--accent); outline: none; }
+/* The separator role sits on a dedicated full-size handle: the strip keeps its drag/double-click behavior, and the tool buttons are its siblings
+   (not its children), because a separator must not contain interactive controls. The tools paint above the handle (later positioned sibling). */
+.tw-split-sep { position: absolute; inset: 0; }
+.tw-split-tools { position: relative; }
+.tw-split.dragging, .tw-split-sep:focus-visible { background: var(--accent); outline: none; }
 @media (hover: hover) {
 .tw-split:hover { background: var(--accent); outline: none; }
 }
@@ -3294,6 +3299,7 @@ body.dropping #dropHint { display: flex; }
                 <ul class="src-help">
                     <li>Paste a link or choose a file from your device.</li>
                     <li>Playlists and streams (m3u, m3u8, pls, asx, xspf, wpl, mp3, aac, mp4 …) open in the player; images, text, PDF and zip/tar open in the viewer. A csv, json or txt file opens as a playlist when it is a list of links.</li>
+                    <li>A link to a whole API (its index.json, or the folder or site that holds it) opens as a folder of playlists, one per endpoint, each fetched when you open it. A single endpoint plays like any playlist.</li>
                     <li>A link from another site must allow reading from other sites (CORS), otherwise download the file and choose it here.</li>
                 </ul>
                 <label class="pv-label" for="sourceInput">Link</label>
@@ -5428,10 +5434,11 @@ function formatFileSize(bytes) {
     return parseFloat(v.toFixed(2)) + " " + SIZE_UNITS[i];
 }
 // "1.2 MB" text of a file, made on first use and kept ("—" while only the lean index has loaded). Folders have none.
+// The text is escaped on the way out: the index is untrusted, so a size text it may carry (or anything a future caller caches here) can never reach the markup raw.
 function sizeText(item) {
     let t = item.sizeFormatted;
     if (t === undefined && item.type === "file") t = item.sizeFormatted = typeof item.size === "number" ? formatFileSize(item.size) : "—";
-    return t;
+    return escapeHtml(t);
 }
 // A search result's folder trail, from its full path.
 function navPathOf(item) {
@@ -5441,11 +5448,21 @@ function isPlaylistExtension(e) {
     const t = e.toLowerCase();
     return t.endsWith(".m3u") || t.endsWith(".m3u8") || t.endsWith(".pls") || t.endsWith(".asx") || t.endsWith(".xspf") || t.endsWith(".wpl");
 }
+// The categories an index entry may carry (the same set CAT_EXT maps extensions to): anything else from an untrusted index is read as "other".
+const CAT_SET = new Set(["image", "video", "audio", "playlist", "document", "font", "archive", "code", "markup", "style", "data", "text", "other"]);
 function preprocessFiles(nodes, pathPrefix = "") {
     // The folder's lowercase/normalized forms are made once; each item adds only its short name.
     const parentLower = pathPrefix.toLowerCase();
     const parentNorm = parentLower.replace(/[^a-z0-9]+/g, " ").trim();
     for (const node of nodes) {
+        // The index is untrusted input: keep its category among ours, because the category reaches class and data-category attributes raw
+        // wherever it falls back to (the icon type), and nodes are rendered both from allFiles and straight from the tree (twin panels),
+        // so they are cleaned here, once, in place. A size text is dropped only when the byte size makes it redundant (or it is not a string):
+        // older indexes carry only the text, and getItemSize/sizeText still need it. sizeText escapes it on the way out.
+        if (node.type === "file") {
+            if (typeof node.size === "number" || typeof node.sizeFormatted !== "string") delete node.sizeFormatted;
+            if (!CAT_SET.has(node.category)) node.category = "other";
+        }
         const currentPathStr = pathPrefix ? `${pathPrefix}/${node.name}` : node.name;
         const nameLower = node.name.toLowerCase();
         const searchKey = pathPrefix ? parentLower + "/" + nameLower : nameLower;
@@ -9665,7 +9682,7 @@ function render() {
                     : `<img class="file-thumbnail file-thumbnail-inline lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`;
             }
             html += `
-            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${item.category}" data-name="${escapeHtml(item.name)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(item.name)}">
+            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${escapeHtml(item.category)}" data-name="${escapeHtml(item.name)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(item.name)}">
               ${renderStarButton("file", clickPath)}
               ${thumbnailHtml}
               <div class="file-icon ${iconType}${xcAttr}">${iconSvg}</div>
@@ -14841,7 +14858,7 @@ function metaAttach(kind, path, name, root) {
     const d = node && getItemDate(node);
     if (d) v.modified = metaDate(d.getTime());
     v.type = META_MIME[ext] || ext.toUpperCase();
-    v.source = LOCAL.active ? "Local" : node && node.external ? "GitHub raw" : "Hosted";
+    v.source = LOCAL.active ? (LOCAL.virtual ? "API" : "Local") : node && node.external ? "GitHub raw" : "Hosted";
     const my = META.seq, still = () => my === META.seq;
     if (kind === "image") {
         const img = root.querySelector("img.preview-image"), apply = () => {
@@ -15044,6 +15061,8 @@ function recentList() {
     try { l = JSON.parse(store.getItem(RECENT_KEY) || "[]"); } catch (e) { swallow(e); }
     const now = Date.now();
     recentCache = Array.isArray(l) ? l.filter((x) => x && typeof x.p === "string" && typeof x.n === "string" && typeof x.t === "number" && now - x.t < RECENT_KEEP_MS).slice(0, RECENT_MAX) : [];
+    // A stored category began life as index data, so it is held to the same whitelist before it reaches an icon class.
+    recentCache.forEach((x) => { if (!CAT_SET.has(x.c)) x.c = ""; });
     return recentCache;
 }
 function recentSave() { try { store.setItem(RECENT_KEY, JSON.stringify(recentCache || [])); } catch (e) { swallow(e); } }
@@ -15342,7 +15361,7 @@ async function openFile(filePath, fileType, fileName, plain) {
     currentFilePath = filePath;
     currentFileName = fileName;
     updateDocTitle();
-    isPlaylistFile = isPlaylistExtension(fileName) || PLAYLIST_LIKE.has(filePath);
+    isPlaylistFile = isPlaylistExtension(fileName) || PLAYLIST_LIKE.has(filePath) || (PREVIEW.active && !LOCAL.active && PREVIEW.radioSet.has(filePath));
 
     // The request URL: percent-encodes #, ? and % so such filenames aren't cut at a "fragment".
     runModalCleanups();
@@ -15500,6 +15519,7 @@ function showUnavailable(containerEl, fileName, fileUrl, err) {
     let reason = "This file cannot be previewed.";
     if (err && err.status === 404) reason = "This file could not be found (404).";
     else if (err && err.status) reason = `The server returned an error (HTTP ${err.status}).`;
+    else if (err && LOCAL.active && LOCAL.virtual) reason = "This playlist couldn't be fetched from the API (the server may be down or may not allow other sites to read it), or it holds no stations. Open it again to retry.";
     else if (err && LOCAL.active) reason = "This file couldn't be read from the local folder. If it was changed or moved since the folder was opened, open the folder again.";
     else if (err) reason = "This file couldn't be loaded — it may be blocked by CORS or a network issue.";
     containerEl.innerHTML = `
@@ -15812,7 +15832,8 @@ const LS_TREE_EXPANDED = "treeExpanded";
 let uiWired = false;
 
 // Where files come from. Hosted: relative URLs next to this page. Local: File objects the user picked (nothing uploaded or stored).
-const LOCAL = { active: false, name: "", files: new Map(), urls: new Map(), hosted: null };
+// virtual: the link of an API library opened from "Load extra source" (a folder of playlists that are fetched when opened; no real device folder), else "".
+const LOCAL = { active: false, name: "", files: new Map(), urls: new Map(), hosted: null, virtual: "" };
 // Sources loaded from a link or a picked file (Load extra source): path -> { name, url, blob, more }
 const EXTRA = new Map();
 const EXTRA_PREFIX = "__extra__/";
@@ -15848,7 +15869,7 @@ async function getLocalFile(path) {
     if (ent.handle) {
         let f;
         try { f = await ent.handle.getFile(); }
-        catch (e) { const err = new Error("Not found"); err.status = e && e.name === "NotFoundError" ? 404 : 0; err.local = true; throw err; }
+        catch (e) { const err = new Error(e && e.vmsg ? e.vmsg : "Not found"); err.status = e && e.name === "NotFoundError" ? 404 : (e && e.vstatus) || 0; err.local = true; throw err; }
         if (!ent.file || ent.file.lastModified !== f.lastModified || ent.file.size !== f.size) {
             const old = LOCAL.urls.get(path);
             if (old) { URL.revokeObjectURL(old); LOCAL.urls.delete(path); if (LOCAL.byUrl) LOCAL.byUrl.delete(old); }
@@ -17069,8 +17090,8 @@ function syncModeUi() {
     if (local) document.body.dataset.source = "local";
     else if (prev) document.body.dataset.source = "preview";
     else delete document.body.dataset.source;
-    text.textContent = local ? `Local folder: ${LOCAL.name}` : prev ? `Preview: ${PREVIEW.label}` : "Hosted repo";
-    chip.title = local ? "Browsing a folder on this device. Nothing is uploaded." : prev ? `Browsing the index at ${PREVIEW.url}` : "Browsing the files hosted with this page";
+    text.textContent = local ? (LOCAL.virtual ? `API: ${LOCAL.name}` : `Local folder: ${LOCAL.name}`) : prev ? `Preview: ${PREVIEW.label}` : "Hosted repo";
+    chip.title = local ? (LOCAL.virtual ? `Browsing the playlists listed by ${LOCAL.virtual}. Each one is fetched when you open it.` : "Browsing a folder on this device. Nothing is uploaded.") : prev ? `Browsing the index at ${PREVIEW.url}` : "Browsing the files hosted with this page";
     close.hidden = !(local || prev);
     close.textContent = local ? "Close" : "Stop";
     updateDocTitle();
@@ -17079,7 +17100,8 @@ function syncModeUi() {
     const so = document.getElementById("localOpenBtn");
     if (so) so.textContent = local ? "Open another\u2026" : "Open\u2026";
 }
-function enterLocalMode(name, root, files) {
+// virtual: the link of an API library (see apiLibrary) whose files are stand-ins that fetch their playlist on first use; omit for a real folder.
+function enterLocalMode(name, root, files, virtual) {
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     // A local folder kept aside by the twin panels (while the hosted repo showed) is replaced by the new one.
     if (!LOCAL.active && LOCAL.parkedLocal) { revokeLocalUrls(); LOCAL.parkedLocal = null; }
@@ -17088,6 +17110,7 @@ function enterLocalMode(name, root, files) {
     } else revokeLocalUrls();
     LOCAL.active = true;
     LOCAL.name = name;
+    LOCAL.virtual = virtual || "";
     LOCAL.files = files;
     fileIndex = { root, local: true };
     allFiles = [];
@@ -17103,7 +17126,7 @@ function enterLocalMode(name, root, files) {
     closeLocalModal();
     wireUiOnce();
     navigateTo([]);
-    announce(`Opened local folder ${name}`);
+    announce(virtual ? `Opened API ${name}` : `Opened local folder ${name}`);
     TWIN.onLocalEntered();
 }
 function closeLocalFolder() {
@@ -17114,8 +17137,10 @@ function closeLocalFolder() {
     const h = LOCAL.hosted;
     LOCAL.active = false;
     LOCAL.name = "";
+    LOCAL.virtual = "";
     LOCAL.files = new Map();
     LOCAL.hosted = null;
+    API_STATS.url = ""; API_STATS.name = ""; API_STATS.count = 0;
     delete document.body.dataset.source;
     fetchCache.clear();
     fetchCacheChars = 0;
@@ -17198,7 +17223,11 @@ function closeLocalModal() {
     restoreModalFocus("localModal");
 }
 
-const PREVIEW = { active: false, base: "", label: "", url: "", saved: null, busy: false, pending: null };
+const PREVIEW = { active: false, base: "", label: "", url: "", saved: null, busy: false, pending: null, radioSet: new Set() };
+// The radio API is an optional source for the five-tap preview menu (RADIO_API_BASE is where its endpoints are read from).
+// radioSet holds the paths of its virtual playlist entries; openFile treats those as playlists (a Set of its own, because PLAYLIST_LIKE is capped and cleared).
+const RADIO_API_INDEX_URL = "https://junguler.github.io/m3u-rest-api/api/index.json";
+const RADIO_API_BASE = "https://junguler.github.io/m3u-rest-api/";
 let previewTaps = [];
 function previewTap() {
     const now = Date.now();
@@ -17250,6 +17279,7 @@ function previewFilesBase(spec, data, jsonUrl) {
     return jsonUrl.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 }
 function previewLabel(base) {
+    if (base === RADIO_API_BASE) return "Radio API";
     const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/(.+?)\/?$/.exec(base);
     if (m) { try { return `${m[1]}@${decodeURIComponent(m[2])}`; } catch (err) { return `${m[1]}@${m[2]}`; } }
     try { return new URL(base).host; } catch (err) { return "index"; }
@@ -17260,6 +17290,231 @@ async function fetchPreviewJson(url) {
     catch (err) { throw new Error("Could not reach that link. Check it, and that the file is in a public repo or gist."); }
     if (!res.ok) throw new Error(`GitHub answered ${res.status}. Check the link${res.status === 404 ? " (private repos cannot be read)" : ""}.`);
     try { return await res.json(); } catch (err) { throw new Error("That file is not valid JSON."); }
+}
+// ---- Whole-API import ----
+// An "API" here is a static JSON site such as the m3u REST API: an index.json lists endpoints and every endpoint is one playlist (a genre).
+// No schema is assumed. The index is searched for links to .json files of the same site, so any layout that lists its endpoints works.
+// Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
+// One catalogue reader feeds both entry points: "Load extra source" (a visitor feature, opens as a virtual folder, see apiLibrary)
+// and the hidden five-tap preview (see loadRadioApiIndex). Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
+const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 5000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
+const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
+const API_STATS = { url: "", name: "", count: 0, opened: 0, failed: 0, last: "" }; // debug panel: the API library on screen and how its playlists fared
+
+function apiKeyText(parts) {
+    return parts.map((part) => String(part).replace(/([a-z0-9])([A-Z])/g, "$1 $2")).join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function apiSafeLabel(value) {
+    if (typeof value !== "string") return "";
+    const text = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 80 || /^https?:\/\//i.test(text) || /^[[{]/.test(text)) return "";
+    if (/^(?:null|undefined|unknown|untitled|n\/a|none|true|false)$/i.test(text)) return "";
+    return text;
+}
+function apiCollectLeaves(value, path, out, depth) {
+    if (depth > 6 || !value || typeof value !== "object" || Array.isArray(value)) return;
+    for (const [key, child] of Object.entries(value)) {
+        const next = path.concat(key);
+        if (typeof child === "string" && child.trim()) out.push({ value: child.trim(), path: next });
+        else if (child && typeof child === "object" && !Array.isArray(child)) apiCollectLeaves(child, next, out, depth + 1);
+    }
+}
+// How well a string value reads as the display name of its object (by the key it sits under). Links, ids and counts never qualify.
+function apiTitleScore(value, path) {
+    const label = apiSafeLabel(value);
+    if (!label) return -100;
+    const key = apiKeyText(path);
+    if (/\b(?:url|uri|href|src|link|endpoint|address|stream|listen|audio|media|source|logo|image|icon|id|uuid|count|size|updated|generated|file|path|description|summary)\b/.test(key)) return -100;
+    const leaf = apiKeyText(path.slice(-1));
+    let score = 0;
+    if (/\b(?:station|radio|channel|display|genre|category|playlist)\b.*\b(?:name|title|label)\b/.test(key)) score += 9;
+    else if (/\b(?:names?|titles?|labels?)\b/.test(leaf)) score += 7;
+    else if (/\b(?:genre|category|playlist|collection)\b/.test(leaf)) score += 5;
+    else if (API_TITLE_HINT.test(key)) score += 3;
+    return score;
+}
+// The endpoints an index lists: [{ url: URL, name }] in the order the index gives them. [] when it lists none.
+function apiCatalogue(data, indexUrl) {
+    let idx;
+    try { idx = new URL(indexUrl); } catch (err) { return []; }
+    if (idx.protocol !== "http:" && idx.protocol !== "https:") return [];
+    const idxDir = idx.pathname.replace(/[^/]*$/, "");
+    const dirName = (idxDir.split("/").filter(Boolean).pop() || "").toLowerCase();
+    const versioned = dirName === "api" || /^v\d+$/.test(dirName);
+    // The site folder the API belongs to: the parent of an "api" or "v1" folder, else the index's own folder.
+    const scope = versioned ? idxDir.replace(/[^/]+\/$/, "") : idxDir;
+    const found = new Map(), bare = [];
+    let visited = 0;
+    const inScope = (u) => u.origin === idx.origin && !u.username && !u.password && u.pathname.startsWith(scope) && /\.json$/i.test(u.pathname) && u.pathname !== idx.pathname;
+    // A URL for an endpoint string, { bare } for a lone file name (placed once the other endpoints show where playlists live), else null.
+    function resolve(raw) {
+        if (typeof raw !== "string") return null;
+        const v = raw.trim();
+        if (!v || v.length > 2048 || /[\u0000-\u001f]/.test(v)) return null;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(v) && !/^https?:/i.test(v)) return null;
+        if (/^[^/?#:]+\.json(?:[?#].*)?$/i.test(v)) return { bare: v.replace(/[?#].*$/, "") };
+        let u;
+        try {
+            if (/^(?:https?:)?\/\//i.test(v)) u = new URL(v, idx);
+            else if (v.startsWith("/")) u = new URL(v, idx.origin);
+            else if (versioned && v.toLowerCase().startsWith(dirName + "/")) u = new URL(v, idx.origin + scope);
+            else u = new URL(v, idx);
+        } catch (err) { return null; }
+        u.search = ""; u.hash = "";
+        return inScope(u) ? u : null;
+    }
+    function add(r, name, score) {
+        if (found.size >= API_MAX_ENDPOINTS) return;
+        if (!(r instanceof URL)) { bare.push({ file: r.bare, name, score }); return; }
+        const old = found.get(r.href);
+        if (!old) found.set(r.href, { url: r, name, score });
+        else if (score > old.score) { old.name = name; old.score = score; }
+    }
+    function walk(value, depth) {
+        if (++visited > API_MAX_NODES || depth > API_MAX_DEPTH || value == null) return;
+        if (Array.isArray(value)) { for (let i = 0; i < value.length && visited < API_MAX_NODES; i++) walk(value[i], depth + 1); return; }
+        if (typeof value === "string") { const r = resolve(value); if (r) add(r, "", 0); return; }
+        if (typeof value !== "object") return;
+        const leaves = [], eps = [];
+        apiCollectLeaves(value, [], leaves, 0);
+        for (const leaf of leaves) { const r = resolve(leaf.value); if (r) eps.push(r); }
+        if (eps.length) {
+            // A label belongs to an endpoint only when the object holds that one endpoint; a map of many links is named by its file names.
+            let label = "", best = 0;
+            if (eps.length === 1) for (const leaf of leaves) { const s = apiTitleScore(leaf.value, leaf.path); if (s > best) { label = apiSafeLabel(leaf.value); best = s; } }
+            for (const r of eps) add(r, best >= 7 ? label : "", best >= 7 ? best : 0);
+        }
+        for (const child of Object.values(value)) if (child && typeof child === "object") walk(child, depth + 1);
+    }
+    walk(data, 0);
+    if (bare.length) {
+        const tally = new Map();
+        for (const e of found.values()) { const d = e.url.pathname.replace(/[^/]*$/, ""); tally.set(d, (tally.get(d) || 0) + 1); }
+        const dir = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
+        const base = idx.origin + (dir ? dir[0] : idxDir);
+        for (const b of bare) {
+            let u;
+            try { u = new URL(b.file, base); } catch (err) { continue; }
+            if (inScope(u)) add(u, b.name, b.score);
+        }
+    }
+    return [...found.values()].map((e) => ({ url: e.url, name: e.name || apiFileStem(e.url) }));
+}
+// "rock_hits.json" -> "rock_hits"; the name an endpoint gets when the index gives it no label.
+function apiFileStem(url) {
+    const last = url.pathname.split("/").filter(Boolean).pop() || "";
+    return safeDecode(last).replace(/\.json$/i, "");
+}
+// Folders follow the endpoints' own folders, minus the part they all share (a single playlists folder gives a flat list).
+function apiLayout(eps) {
+    const dirs = eps.map((e) => e.url.pathname.replace(/[^/]*$/, "").split("/").filter(Boolean));
+    const common = dirs.length ? dirs[0].slice() : [];
+    for (const d of dirs) { let i = 0; while (i < common.length && d[i] === common[i]) i++; common.length = i; }
+    return eps.map((e, i) => ({ url: e.url, name: e.name, folder: dirs[i].slice(common.length).map(safeDecode) }));
+}
+// File-index nodes for the endpoints. onFile(endpoint, node, fullPath) lets each caller attach what it needs (a handle, or a repo path).
+function apiBuildTree(eps, ext, onFile) {
+    const root = [], dirs = new Map([["", root]]), taken = new Map();
+    const ensure = (path) => {
+        if (dirs.has(path)) return dirs.get(path);
+        const cut = path.lastIndexOf("/"), arr = [];
+        ensure(cut < 0 ? "" : path.slice(0, cut)).push({ name: path.slice(cut + 1), type: "directory", children: arr });
+        dirs.set(path, arr);
+        return arr;
+    };
+    apiLayout(eps).forEach((ep, i) => {
+        const folder = ep.folder.join("/"), arr = ensure(folder);
+        if (!taken.has(folder)) taken.set(folder, new Set());
+        const used = taken.get(folder);
+        const stem = String(ep.name).replace(/[/\\\u0000-\u001f\u007f]/g, "_").replace(/\s+/g, " ").replace(/\.json$/i, "").trim().slice(0, 150) || `playlist ${i + 1}`;
+        let name = stem + ext, n = 2;
+        while (used.has(name.toLowerCase())) name = `${stem} (${n++})${ext}`;
+        used.add(name.toLowerCase());
+        const node = { name, type: "file", category: "playlist" };
+        arr.push(node);
+        onFile(ep, node, folder ? folder + "/" + name : name);
+    });
+    return root;
+}
+// The tab/chip name of an API library: its site folder (".../m3u-rest-api/api/index.json" -> "m3u-rest-api"), else the host.
+function apiLibraryName(url) {
+    try {
+        const u = new URL(url), segs = u.pathname.split("/").filter(Boolean);
+        if (segs.length && /\.json$/i.test(segs[segs.length - 1])) segs.pop();
+        while (segs.length && /^(?:api|v\d+)$/i.test(segs[segs.length - 1])) segs.pop();
+        return segs.length ? safeDecode(segs[segs.length - 1]) : u.hostname;
+    } catch (err) { return "API"; }
+}
+// A stand-in for a picked file: asked for its File, it fetches the endpoint and converts it to an m3u list (the same entries the playlist
+// parser reads from the endpoint itself), once. A failure is not kept, so opening it again retries. vmsg/vstatus feed getLocalFile's error.
+function apiFileHandle(fileName, endpoint) {
+    let made = null;
+    const fail = (msg, status) => { const err = new Error(msg); err.vmsg = msg; err.vstatus = status || 0; API_STATS.failed++; API_STATS.last = `${fileName}: ${msg}`; return err; };
+    return {
+        kind: "file",
+        name: fileName,
+        async getFile() {
+            if (made) return made;
+            let res;
+            try { res = await fetchWithTimeout(endpoint, {}, 20000); }
+            catch (err) { throw fail("could not reach the endpoint (network, or the site does not allow other sites to read it)"); }
+            if (!res.ok) { const err = fail("HTTP " + res.status, res.status); if (res.status === 404) err.name = "NotFoundError"; throw err; }
+            const text = await readTextLimited(res, API_INDEX_MAX_BYTES);
+            const items = parsePlaylistItems(text, endpoint).filter((it) => /^https?:\/\//i.test(it.url));
+            if (!items.length) throw fail("no stations found in the endpoint");
+            made = new File([extraM3u(items.map((it) => ({ title: it.title, url: it.url })))], fileName, { type: "audio/x-mpegurl", lastModified: Date.now() });
+            API_STATS.opened++;
+            return made;
+        },
+    };
+}
+// An index that lists endpoints becomes a virtual folder, opened through the same path as a local folder (so the twin panel in focus takes it):
+// { name, url, root, files, count }, or null when the text is not such an index. A station list that merely mentions a few .json links stays a playlist.
+function apiLibrary(text, indexUrl) {
+    let data;
+    try { data = JSON.parse(String(text).replace(/^\uFEFF/, "")); } catch (err) { return null; }
+    if (!data || typeof data !== "object") return null;
+    const eps = apiCatalogue(data, indexUrl);
+    if (eps.length < 2) return null;
+    const own = new Set(eps.map((e) => e.url.href));
+    let stations = 0;
+    try { stations = parsePlaylistItems(text, indexUrl).filter((it) => !own.has(it.url)).length; } catch (err) { swallow(err); }
+    if (stations >= eps.length) return null;
+    const files = new Map();
+    const root = apiBuildTree(eps, ".m3u", (ep, node, full) => { files.set(full, { handle: apiFileHandle(node.name, ep.url.href) }); });
+    return { name: apiLibraryName(indexUrl), url: indexUrl, root, files, count: eps.length };
+}
+
+// ---- The hidden five-tap preview's radio API source ----
+// The catalogue becomes a file index whose .json entries point at their real endpoints (read from RADIO_API_BASE); the preview machinery does the rest.
+function isRadioApiIndexInput(input) {
+    const value = String(input || "").trim();
+    if (value.toLowerCase() === "radio-api") return true;
+    try {
+        const u = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value);
+        const api = new URL(RADIO_API_INDEX_URL);
+        return u.origin === api.origin && u.pathname.replace(/\/+$/, "") === api.pathname;
+    } catch (err) { return false; }
+}
+async function loadRadioApiIndex() {
+    const data = await fetchPreviewJson(RADIO_API_INDEX_URL);
+    if (!data || typeof data !== "object") throw new Error("The radio API returned an empty or invalid catalogue.");
+    const eps = apiCatalogue(data, RADIO_API_INDEX_URL);
+    if (!eps.length) throw new Error("The radio API catalogue loaded, but no playlist endpoints could be found in it.");
+    const basePath = new URL(RADIO_API_BASE).pathname, radioSet = new Set();
+    const root = apiBuildTree(eps, ".json", (ep, node, full) => {
+        node.repo = ep.url.pathname.slice(basePath.length).split("/").map(safeDecode).join("/");
+        radioSet.add(full);
+    });
+    return {
+        index: { generated: data.generatedAt || data.generated || "", root },
+        url: RADIO_API_INDEX_URL,
+        base: RADIO_API_BASE,
+        full: null,
+        radioApi: true,
+        radioSet,
+        radioCount: eps.length
+    };
 }
 function checkPreviewFull(data) {
     if (!data || !Array.isArray(data.root)) throw new Error("That JSON has no \u201croot\u201d list, so it does not look like a file_index.json.");
@@ -17277,6 +17532,7 @@ function previewShortSpec(input) {
     return { urls: [site + "file_index.json", rawOf("main"), rawOf("master")] };
 }
 async function loadPreviewIndex(jsonIn, filesIn) {
+    if (isRadioApiIndexInput(jsonIn)) return loadRadioApiIndex();
     const sh = previewShortSpec(jsonIn);
     if (sh) {
         let firstErr = null;
@@ -17345,10 +17601,11 @@ function previewPathExists(pathArr) {
     }
     return true;
 }
-function enterPreview(index, url, base, pending) {
+function enterPreview(index, url, base, pending, radioSet) {
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     const parked = installPreviewIndex(index);
     PREVIEW.active = true; PREVIEW.url = url; PREVIEW.base = base; PREVIEW.label = previewLabel(base); PREVIEW.pending = pending || null;
+    PREVIEW.radioSet = radioSet || new Set();
     fetchCache.clear();
     fetchCacheChars = 0;
     wireUiOnce();
@@ -17361,7 +17618,7 @@ function exitPreview() {
     if (!PREVIEW.active) return;
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     const saved = PREVIEW.saved, parked = LOCAL.active && LOCAL.hosted ? LOCAL.hosted : null;
-    PREVIEW.active = false; PREVIEW.saved = null; PREVIEW.base = ""; PREVIEW.url = ""; PREVIEW.label = ""; PREVIEW.pending = null;
+    PREVIEW.active = false; PREVIEW.saved = null; PREVIEW.base = ""; PREVIEW.url = ""; PREVIEW.label = ""; PREVIEW.pending = null; PREVIEW.radioSet = new Set();
     fetchCache.clear();
     fetchCacheChars = 0;
     if (parked) {
@@ -17391,10 +17648,10 @@ function openPreviewModal() {
     if (!$("previewJsonInput").value) $("previewJsonInput").value = store.getItem("previewJsonUrl") || "";
     if (!$("previewFilesInput").value) $("previewFilesInput").value = store.getItem("previewFilesFrom") || "";
     // Developer shortcuts (an intentional easter egg for quick testing; visitors never open this dialog). Do NOT remove them in a cleanup or audit.
-    // Each fills the box with the short user/repo form, which loadPreviewIndex expands.
+    // Each fills the box with a known source; Radio API is adapted locally, the repo presets use the normal index loader.
     const presets = $("pvPresets");
     presets.textContent = "";
-    for (const [label, spec] of [["placeholder", "junguler/placeholder"], ["m3u-repo", "junguler/m3u-radio-music-playlists"]]) {
+    for (const [label, spec] of [["placeholder", "junguler/placeholder"], ["m3u-repo", "junguler/m3u-radio-music-playlists"], ["radio-api", RADIO_API_INDEX_URL]]) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "theme-reset-btn local-pick";
@@ -17427,11 +17684,16 @@ async function submitPreview() {
     previewSetStatus("Loading\u2026");
     try {
         const res = await loadPreviewIndex(jsonIn, filesIn);
-        try { store.setItem("previewJsonUrl", jsonIn.trim()); store.setItem("previewFilesFrom", filesIn.trim()); } catch (err) { /* storage blocked: the links are just not remembered */ }
-        enterPreview(res.index, res.url, res.base, res.full ? res : null);
+        try {
+            store.setItem("previewJsonUrl", res.radioApi ? res.url : jsonIn.trim());
+            if (res.radioApi) store.removeItem("previewFilesFrom");
+            else store.setItem("previewFilesFrom", filesIn.trim());
+        } catch (err) { /* storage blocked: the links are just not remembered */ }
+        if (res.radioApi) $("previewFilesInput").value = ""; // the API catalogue supplies its own endpoint base
+        enterPreview(res.index, res.url, res.base, res.full ? res : null, res.radioSet);
         if (res.full) previewFinishFull(res);
         closePreviewModal();
-        announce(`Previewing ${PREVIEW.label}`);
+        announce(`Previewing ${PREVIEW.label}${res.radioApi ? ` · ${res.radioCount.toLocaleString()} playlists` : ""}`);
     } catch (err) {
         previewSetStatus((err && err.message) || "Could not load that index.", true);
     } finally {
@@ -17632,11 +17894,11 @@ async function extraSniffUrl(url) {
     finally { clearTimeout(timer); }
 }
 // First 2 MB of a link's text for the "is this csv/json/txt a playlist?" check, without pulling a big file whole.
-async function extraPeekText(url) {
+async function extraPeekText(url, max) {
     const get = async (u) => {
         const r = await fetchWithTimeout(u, {}, 8000);
         if (!r.ok) throw new Error("HTTP " + r.status);
-        return readTextLimited(r, 2 * 1024 * 1024);
+        return readTextLimited(r, max || 2 * 1024 * 1024);
     };
     try { return await get(url); }
     catch (err) {
@@ -17651,11 +17913,43 @@ async function extraReadText(url) {
         throw err;
     }
 }
+// Likely index addresses of a folder-like link: ".../api/" (or "v1") holds its index.json; a GitHub Pages site may hold it under api/. Links with an extension are not probed.
+function extraApiProbeUrls(url) {
+    let u;
+    try { u = new URL(url); } catch (err) { return []; }
+    const path = u.pathname.replace(/\/+$/, "");
+    if (/\.[A-Za-z0-9]{1,5}$/.test(path)) return [];
+    const last = (path.split("/").pop() || "").toLowerCase(), base = u.origin + path + "/";
+    if (last === "api" || /^v\d+$/.test(last)) return [base + "index.json"];
+    if (/\.github\.io$/i.test(u.hostname)) return [base + "api/index.json", base + "index.json"];
+    return [];
+}
+// Reads a .json link, or probes a folder-like one, for an API index (see apiLibrary). { lib } when it is one, else { lib: null, text } where text is
+// the .json link's own content (so the ordinary playlist check below need not fetch it again). A single endpoint is not an API: it plays like any playlist.
+async function extraTryApi(url, ext) {
+    const tries = ext === "json" ? [url] : extraApiProbeUrls(url);
+    let text;
+    for (let u of tries) {
+        if (location.protocol === "https:") u = u.replace(/^http:/i, "https:"); // an http index would only point at endpoints the page cannot read
+        let t;
+        try { t = await extraPeekText(u, API_INDEX_MAX_BYTES); } catch (err) { continue; }
+        const lib = apiLibrary(t, u);
+        if (lib) return { lib };
+        if (ext === "json") text = t;
+    }
+    return { lib: null, text };
+}
 const extraM3u = (items) => "#EXTM3U\n" + items.map((it) => `#EXTINF:-1,${String(it.title).replace(/[\r\n]+/g, " ")}\n${it.url}\n`).join("");
 // Opens a link ({ url }) or a picked file ({ file }) in whatever suits its type.
 async function loadExtraSource({ url, file }) {
     let name = file ? file.name || "file" : extraNameOf(url), ext = (/\.([A-Za-z0-9]{1,5})$/.exec(name) || [])[1] || "", stream = false;
     ext = ext.toLowerCase();
+    let apiText;
+    if (!file) {
+        const probe = await extraTryApi(url, ext);
+        if (probe.lib) return { api: probe.lib, name: probe.lib.name };
+        apiText = probe.text;
+    }
     let cat = categoryForName(name);
     if (cat === "other" && !ARCHIVE_NAME_RE.test(name)) {
         const found = file ? extraSniffExt(new Uint8Array(await file.slice(0, 4096).arrayBuffer()), file.type) : await extraSniffUrl(url);
@@ -17668,7 +17962,7 @@ async function loadExtraSource({ url, file }) {
     let isList = cat === "playlist" || ["pls", "asx", "xspf", "wpl"].includes(ext);
     if (!isList && !archive && !stream && ["csv", "tsv", "json", "txt"].includes(ext) && (!file || file.size <= 2 * 1024 * 1024)) {
         try {
-            listText = file ? await file.text() : await extraPeekText(url);
+            listText = file ? await file.text() : apiText !== undefined ? apiText : await extraPeekText(url);
             isList = parsePlaylistItems(listText, file ? LOCAL_BASE : url).length > 1;
         } catch (err) { swallow(err); }
     }
@@ -17743,14 +18037,21 @@ async function submitSource(picked, fromDrop) {
         const r = await loadExtraSource(picked ? { file: picked } : { url });
         if (!picked) { extraRemember(url); $("sourceInput").value = url; }
         closeSourceModal();
-        const inPanel = TWIN.on ? await TWIN.openExtra(r) : false; // twin mode: it opens in a panel
-        if (!inPanel) {
-            await openFile(r.path, r.type, r.name, !!r.play);
-            if (r.play) await startPlaylistMode();
+        if (r.api) {
+            // A whole API opens like a folder: the main view lists its playlists, or the twin panel in focus does (the other panel keeps what it showed).
+            enterLocalMode(r.api.name, r.api.root, r.api.files, r.api.url);
+            Object.assign(API_STATS, { url: r.api.url, name: r.api.name, count: r.api.count, opened: 0, failed: 0, last: "" });
+            announce(`Opened ${r.api.name}: ${r.api.count.toLocaleString()} playlists`);
+        } else {
+            const inPanel = TWIN.on ? await TWIN.openExtra(r) : false; // twin mode: it opens in a panel
+            if (!inPanel) {
+                await openFile(r.path, r.type, r.name, !!r.play);
+                if (r.play) await startPlaylistMode();
+            }
         }
         const keep = new Set(TWIN.on ? TWIN.usedExtras() : []);
         for (const [p, e] of old) { if (keep.has(p)) continue; extraRelease(e); EXTRA.delete(p); } // the earlier sources are not needed any more
-        announce(`Opened ${r.name}`);
+        if (!r.api) announce(`Opened ${r.name}`);
     } catch (err) {
         const status = err && err.status;
         if (fromDrop && !document.getElementById("sourceModal").classList.contains("active")) openSourceModal(); // a dropped file that fails explains why in the Load window
@@ -18230,9 +18531,9 @@ const TWIN = (() => {
         const loaded = localLoaded();
         const item = (act, label, checked) => `<button type="button" role="menuitem${checked === undefined ? "" : "radio"}"${checked === undefined ? "" : ` aria-checked="${checked}"`} class="tw-menu-item${checked ? " on" : ""}" data-act="${act}">${label}</button>`;
         let h = item("src-hosted", "Repo files", p.source === "hosted");
-        if (loaded) h += item("src-local", `Local folder: ${escapeHtml(LOCAL.name || "folder")}`, p.source === "local");
+        if (loaded) h += item("src-local", LOCAL.virtual ? `API: ${escapeHtml(LOCAL.name || "library")}` : `Local folder: ${escapeHtml(LOCAL.name || "folder")}`, p.source === "local");
         h += item("open-local", "Open a local folder\u2026");
-        if (loaded) h += item("close-local", "Close the local folder");
+        if (loaded) h += item("close-local", LOCAL.virtual ? "Close the API library" : "Close the local folder");
         return `<div class="tw-menu" role="menu" aria-label="What this panel shows">${h}</div>`;
     }
     function renderHead(p) {
@@ -18245,7 +18546,7 @@ const TWIN = (() => {
         const canShuffle = p.tab === "files" && !p.filter.trim() && itemsOf(p).items.some(isPlayableItem);
         const canRandom = !!hc && (hc.fileIndex.partial || libraryHasPlayable(hc.allFiles));
         head.innerHTML = `
-            <button type="button" class="tw-src" aria-haspopup="menu" aria-expanded="${T.menu === p.id}" title="Choose what this panel shows">${p.source === "local" ? icons.folder : ICON.repo}<span class="tw-src-text">${p.source === "local" ? "Local" : "Repo"}</span>${ICON.caret}</button>
+            <button type="button" class="tw-src" aria-haspopup="menu" aria-expanded="${T.menu === p.id}" title="Choose what this panel shows">${p.source === "local" ? icons.folder : ICON.repo}<span class="tw-src-text">${p.source === "local" ? (LOCAL.virtual ? "API" : "Local") : "Repo"}</span>${ICON.caret}</button>
             <nav class="tw-path" aria-label="Folder path of panel ${p.id + 1}">${crumbsHtml(p)}</nav>
             <span class="tw-tools">
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
@@ -18771,7 +19072,8 @@ const TWIN = (() => {
             lb.title = t; lb.setAttribute("aria-label", t); lb.dataset.tl = T.vert ? "Side" : "Stack";
         }
         sp.classList.toggle("centered", Math.abs(T.r - 50) < 0.05);
-        sp.setAttribute("aria-valuenow", String(Math.round(T.r)));
+        const sep = sp.querySelector(".tw-split-sep");
+        if (sep) sep.setAttribute("aria-valuenow", String(Math.round(T.r)));
         // Curtain: the panel in a collapsed track is tucked away, not closed (a player inside keeps playing).
         const cur = curtainId();
         if (T.panes.length) {
@@ -18791,7 +19093,8 @@ const TWIN = (() => {
             announce(cur !== -1 ? `Panel ${cur + 1} tucked away, still running. Drag the divider back to show it.` : "Both panels visible");
         }
         T.lastCurtain = cur;
-        sp.setAttribute("aria-orientation", isStacked() ? "horizontal" : "vertical");
+        const sepEl = sp.querySelector(".tw-split-sep");
+        if (sepEl) sepEl.setAttribute("aria-orientation", isStacked() ? "horizontal" : "vertical");
         if (T.ready && T.panes.length) syncInputs();
         const mx = sp.querySelector('[data-act="max"]');
         if (mx) { const on = T.max !== -1; mx.setAttribute("aria-pressed", String(on)); mx.title = on ? "Show both panels" : "Fill the window with this panel"; mx.setAttribute("aria-label", mx.title); mx.dataset.tl = on ? "Both" : "Fill"; }
@@ -19246,7 +19549,7 @@ const TWIN = (() => {
         if (node && typeof node.size === "number") rows.push(["Size", formatFileSize(node.size)]);
         const d = node && getItemDate(node);
         if (d) rows.push(["Modified", metaDate(d.getTime())]);
-        rows.push(["Source", p.source === "local" ? "Local" : node && node.external ? "GitHub raw" : "Hosted"]);
+        rows.push(["Source", p.source === "local" ? (LOCAL.virtual ? "API" : "Local") : node && node.external ? "GitHub raw" : "Hosted"]);
         return rows;
     }
     function paintMeta(p) {
@@ -19442,6 +19745,8 @@ const TWIN = (() => {
             LOCAL.parkedLocal = null;
             LOCAL.files = new Map();
             LOCAL.name = "";
+            LOCAL.virtual = "";
+            API_STATS.url = ""; API_STATS.name = ""; API_STATS.count = 0;
             api.onLocalClosed();
         }
     }
@@ -19717,7 +20022,8 @@ const TWIN = (() => {
                     <div class="meta-bar tw-meta" tabindex="0" role="region" aria-label="File details" hidden></div>
                 </div>
                 <div class="tw-media"></div></section>`;
-            tw.innerHTML = shell(0) + `<div class="tw-split" role="separator" tabindex="0" aria-label="Resize the panels" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Drag to resize. It snaps to 50/50 in the middle and tucks a panel away at either edge (it keeps playing). Double-click to reset.">
+            tw.innerHTML = shell(0) + `<div class="tw-split" title="Drag to resize. It snaps to 50/50 in the middle and tucks a panel away at either edge (it keeps playing). Double-click to reset.">
+                <span class="tw-split-sep" role="separator" tabindex="0" aria-label="Resize the panels" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></span>
                 <span class="tw-split-tools">
                     <button type="button" data-act="swap" data-tl="Swap" data-need title="Swap the two panels" aria-label="Swap the two panels">${ICON.swap}</button>
                     <button type="button" data-act="layout" data-tl="Stack" data-need title="Stack the panels top and bottom" aria-label="Stack the panels top and bottom">${ICON.rows}</button>
@@ -20387,7 +20693,8 @@ function dbgBuild() {
             kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
             kv("text size", currentFontSize + " px interface \u00b7 " + previewFontSize + " preview");
             kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
-            kv("source", (LOCAL.active ? "local folder" : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
+            kv("source", (LOCAL.active ? (LOCAL.virtual ? "API library" : "local folder") : PREVIEW.active ? "preview " + E(PREVIEW.label) : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
+            kv("api library", API_STATS.url || LOCAL.virtual ? E(API_STATS.name || LOCAL.name) + " \u00b7 " + API_STATS.count + " playlists \u00b7 fetched " + API_STATS.opened + " \u00b7 failed " + API_STATS.failed + (API_STATS.last ? " \u00b7 last error: " + E(clip(API_STATS.last, 90)) : "") + " \u00b7 " + E(clip(API_STATS.url || LOCAL.virtual, 80)) : PREVIEW.active && PREVIEW.radioSet.size ? "radio API preview \u00b7 " + PREVIEW.radioSet.size + " playlists" : "none");
             kv("twin panels", TWIN.on ? "on \u00b7 split " + Math.round(TWIN.r) + "% \u00b7 " + (TWIN.vert || document.body.classList.contains("twin-stacked") ? "stacked" : "side by side") + " \u00b7 active panel " + TWIN.active + (TWIN.panes ? " \u00b7 " + TWIN.panes.map((p) => "#" + p.id + " " + p.source + "/" + p.view + " /" + E((p.path || []).join("/"))).join(" | ") : "") : "off");
             kv("local paging", "page size " + LPAGE.size + " \u00b7 main " + (LOCAL.active && LPAGE.n > LPAGE.size ? "page " + (LPAGE.page + 1) + " of " + lpPages(LPAGE.n) + " (" + LPAGE.n + " items)" : "not paged") + (TWIN.on ? " \u00b7 panels " + TWIN.pageInfo().map((q) => "#" + q.id + " " + (q.source === "local" && q.n > LPAGE.size ? "page " + (q.page + 1) + " of " + lpPages(q.n) : "not paged")).join(", ") : ""));
             setHtml(S.page.body.querySelector("[data-k=kv]"), rows.join(""));
@@ -20993,7 +21300,8 @@ dbgBoot();
             if (i < 0) return null;
             const o = 10 + i + 45; // text + NUL
             if (o + 8 > tag.length) return null;
-            return (((tag[o] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
+            // RFC 8216 §3.4: the low 32 bits are bytes 4-7 and the 33rd bit is the least-significant bit of byte 3.
+            return (((tag[o + 3] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
         }
 
         // One ADTS or MPEG-audio frame header at b[i] -> { len, rate, ch, ... } or null.
@@ -21380,11 +21688,18 @@ dbgBoot();
             get autoLevelEnabled() { return this._auto; }
 
             loadSource(url) {
+                // A second loadSource starts over from the new manifest: without this the loading loop would keep the old levels and never fetch the new playlist.
                 this.url = absUrl(url, location.href);
-                if (this.media) this._run();
+                this.levels = [];
+                this._cur = -1;
+                this._shown = -1;
+                if (this.media) { this._rebuildMediaSource(); this._run(); }
             }
             attachMedia(el) {
+                if (this.media && this._onSeeking) this.media.removeEventListener("seeking", this._onSeeking); // a second attach must not leak the first listener
                 this.media = el;
+                clearInterval(this._timer); // a second attach must not leak the first watcher
+                this._resetPlayback(); // a new MediaSource means a new SourceBuffer: the old init-segment and placement state must not be reused
                 const ms = (this.ms = new MediaSource());
                 const obj = URL.createObjectURL(ms);
                 this._objUrl = obj;
@@ -21405,14 +21720,23 @@ dbgBoot();
                     if (this._objUrl && el.src === this._objUrl) el.removeAttribute("src");
                 }
                 try { if (this.ms && this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
+                if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch (e) {} } // also covers an attach whose sourceopen never fired
                 this.media = this.ms = this.sb = null;
                 this._ev = {};
+                this._resetPlayback(); // and an attachMedia after this starts with a clean SourceBuffer, not the old init-segment key
             }
             // Rebuilds the MediaSource and carries on from the playhead (VOD) or the live edge.
             recoverMediaError() {
                 const el = this.media;
                 if (!el) return;
                 const t = el.currentTime;
+                this._rebuildMediaSource();
+                if (!this.live) this._resumeAt = t;
+                this._run();
+            }
+            // A fresh MediaSource on the attached element with clean per-run state (the old SourceBuffer goes with the old MediaSource).
+            _rebuildMediaSource() {
+                const el = this.media;
                 this._gen++;
                 if (this._abort) this._abort.abort();
                 try { if (this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
@@ -21421,9 +21745,7 @@ dbgBoot();
                 const obj = (this._objUrl = URL.createObjectURL(ms));
                 this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
                 this._resetPlayback();
-                if (!this.live) this._resumeAt = t;
                 el.src = obj;
-                this._run();
             }
 
             _resetPlayback() {
@@ -21564,7 +21886,8 @@ dbgBoot();
                     if (frag.key) data = await this._decrypt(data, frag, fc.signal);
                     if (this._pending || !ok()) return;
                     unit = await this._convert(data, frag, lv, d, fc.signal);
-                    if (this._pending || !ok() || !unit) return;
+                    if (this._pending || !ok()) return;
+                    if (!unit) { this.nextSn = frag.sn + 1; return; } // nothing usable in this segment (e.g. video without parameter sets yet): move on, or the same one would be refetched forever
                     await this._append(unit, fc.signal);
                     this._misses = 0;
                     this._afterAppend(frag, idx, unit, d);
@@ -21690,6 +22013,10 @@ dbgBoot();
                 else info = mp4Info(data);
                 let codecs = info.codecs.join(",") || lv.codecSet;
                 const mime = `${info.video || lv.videoCodec ? "video" : "audio"}/mp4${codecs ? `; codecs="${codecs}"` : ""}`;
+                // A discontinuity can restart the media clock: re-derive the offset so the segment lands where the buffered media ends.
+                // frag.start is relative to the current playlist window (it shifts on every live reload), so it is not used here; with nothing
+                // buffered yet, _base already holds the start position (seek or run start).
+                if (frag.disc) { this._tsOff = null; if (this._ring.length) this._base = this._ring[this._ring.length - 1].end; }
                 if (this._tsOff === null) { // place the first segment of a run at the playlist position (VOD) or at 0 (live)
                     const t = firstDecodeTime(data, info.scales);
                     this._tsOff = t == null ? 0 : this._base - t;
