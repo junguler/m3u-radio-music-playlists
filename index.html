@@ -891,6 +891,12 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .modal-btn.copied { color: var(--success); border-color: var(--success); }
 .modal-btn.favorite-btn.favorited { color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 .shortcuts-modal { max-width: 600px; }
+.legend-modal { max-width: 640px; }
+.legend-body .legend-h { margin: 0.9rem 0 0.1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.legend-body .legend-h:first-child { margin-top: 0; }
+.legend-body .shortcut-row { align-items: baseline; }
+.legend-body .shortcut-row dt { min-width: 6rem; font-weight: 700; color: var(--text); }
+.legend-body .shortcut-row dd { text-align: left; }
 .shortcuts-body { padding: 0.75rem 1rem 1rem; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
 .shortcuts-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -1784,6 +1790,7 @@ html[data-theme="concrete"] .card-star-btn svg { color: var(--ink); }
 html[data-theme="concrete"] .view-toggle { background: none; padding: 0; gap: 6px; }
 html[data-theme="concrete"] #localBtn { --c: var(--orange); }
 html[data-theme="concrete"] #statsBtn { --c: var(--yellow); }
+html[data-theme="concrete"] #legendBtn { --c: var(--cyan); }
 html[data-theme="concrete"] .view-btn.active { --c: var(--orange); }
 html[data-theme="concrete"] .modal-btn[id$="Close"],
 html[data-theme="concrete"] #closeBtn,
@@ -2800,6 +2807,9 @@ body.dropping #dropHint { display: flex; }
                 <button class="settings-btn" id="statsBtn" data-lbl="Stats" data-need title="Library stats" aria-label="Show library stats">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>
                 </button>
+                <button class="settings-btn" id="legendBtn" data-lbl="Legend" title="Legend: what this page does" aria-label="Show the legend">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5h.01M9 10h3v9M9 19h6"/></svg>
+                </button>
                 <div class="settings-dropdown" id="settingsDropdown">
                     <button class="settings-btn" id="settingsBtn" data-lbl="Settings" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>
@@ -3194,6 +3204,46 @@ body.dropping #dropHint { display: flex; }
             </div>
         </div>
     </div>
+    <div class="modal-overlay" id="legendModal">
+        <div class="modal shortcuts-modal legend-modal" id="legendModalContent" role="dialog" aria-modal="true" aria-labelledby="legendTitle">
+            <div class="modal-header">
+                <span class="modal-title" id="legendTitle" role="heading" aria-level="2">Legend</span>
+                <div class="modal-actions">
+                    <button class="modal-btn" id="legendCloseBtn" data-lbl="Close" title="Close" aria-label="Close the legend">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body shortcuts-body legend-body">
+                <dl class="shortcuts-list">
+                    <div class="legend-h" role="presentation">Browse</div>
+                    <div class="shortcut-row"><dt>Views</dt><dd>List, thumbnails or tree. Sort by name, size, date or type.</dd></div>
+                    <div class="shortcut-row"><dt>Search</dt><dd>Instant across the library. Filters like <code>ext:</code>, <code>type:</code>, <code>size:</code>, <code>newer:</code> (see Keys).</dd></div>
+                    <div class="shortcut-row"><dt>Recent</dt><dd>Recently opened and recently changed files.</dd></div>
+                    <div class="shortcut-row"><dt>Star &amp; pin</dt><dd>Star files and pin folders. They are kept in your browser with your history.</dd></div>
+                    <div class="shortcut-row"><dt>Twin</dt><dd>Two panels side by side or stacked, each with its own folder, selection and player.</dd></div>
+                    <div class="shortcut-row"><dt>Stats</dt><dd>Totals for the library: files, size and types.</dd></div>
+                    <div class="legend-h" role="presentation">Open &amp; play</div>
+                    <div class="shortcut-row"><dt>Audio</dt><dd>Player with waveform, bar or visualizer seek, equalizer, leveling and media keys.</dd></div>
+                    <div class="shortcut-row"><dt>Playlists</dt><dd>m3u, m3u8, pls, xspf, asx and wpl, plus lists of links in csv, json or txt. Off-air streams can be skipped.</dd></div>
+                    <div class="shortcut-row"><dt>Record</dt><dd>Save the station you are hearing as audio files.</dd></div>
+                    <div class="shortcut-row"><dt>Video &amp; images</dt><dd>Video with full screen, image gallery with arrow keys.</dd></div>
+                    <div class="shortcut-row"><dt>Text &amp; code</dt><dd>Previews text, markdown, code and data, with adjustable text size.</dd></div>
+                    <div class="shortcut-row"><dt>Download</dt><dd>One file, a folder as a zip, or a whole selection.</dd></div>
+                    <div class="legend-h" role="presentation">Sources</div>
+                    <div class="shortcut-row"><dt>Hosted repo</dt><dd>The files this page was published with.</dd></div>
+                    <div class="shortcut-row"><dt>Folder</dt><dd>Open a folder from your device. Works offline, nothing is uploaded.</dd></div>
+                    <div class="shortcut-row"><dt>Load</dt><dd>A link or file. Streams and playlists play, a GitHub repo link opens the whole repo, a whole API address opens its playlists as a folder.</dd></div>
+                    <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>A folder opens as a local folder, one file like Load, several files as a selection.</dd></div>
+                    <div class="shortcut-row"><dt>Source chip</dt><dd>Shows what is open (hosted repo, local folder, API or GitHub). Close it to go back.</dd></div>
+                    <div class="legend-h" role="presentation">Tools</div>
+                    <div class="shortcut-row"><dt>Commands</dt><dd><kbd>Ctrl</kbd>+<kbd>K</kbd> finds every setting and action by name.</dd></div>
+                    <div class="shortcut-row"><dt>Settings</dt><dd>Themes and colors, row density, text size, button labels, and backup or restore of your settings.</dd></div>
+                    <div class="shortcut-row"><dt>Keys</dt><dd>All keyboard shortcuts (<kbd>?</kbd>).</dd></div>
+                </dl>
+            </div>
+        </div>
+    </div>
     <div class="modal-overlay" id="statsModal">
         <div class="modal stats-modal" id="statsModalContent" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
             <div class="modal-header">
@@ -3300,6 +3350,7 @@ body.dropping #dropHint { display: flex; }
                     <li>Paste a link or choose a file from your device.</li>
                     <li>Playlists and streams (m3u, m3u8, pls, asx, xspf, wpl, mp3, aac, mp4 …) open in the player; images, text, PDF and zip/tar open in the viewer. A csv, json or txt file opens as a playlist when it is a list of links.</li>
                     <li>A link to a whole API (its index.json, or the folder or site that holds it) opens as a folder of playlists, one per endpoint, each fetched when you open it. A single endpoint plays like any playlist.</li>
+                    <li>A GitHub repo link (github.com/user/repo, or a /tree/branch/folder link) opens the whole repo as a folder. Files are fetched when you click them, and GitHub's rate limit applies.</li>
                     <li>A link from another site must allow reading from other sites (CORS), otherwise download the file and choose it here.</li>
                 </ul>
                 <label class="pv-label" for="sourceInput">Link</label>
@@ -8057,6 +8108,12 @@ function setupEventListeners() {
         if (e.target === e.currentTarget) closeShortcutsModal();
     });
     document.getElementById("shortcutsModal").addEventListener("keydown", (e) => trapModalFocus(e, "shortcutsModalContent"));
+    document.getElementById("legendBtn").addEventListener("click", openLegendModal);
+    document.getElementById("legendCloseBtn").addEventListener("click", closeLegendModal);
+    document.getElementById("legendModal").addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) closeLegendModal();
+    });
+    document.getElementById("legendModal").addEventListener("keydown", (e) => trapModalFocus(e, "legendModalContent"));
     document.getElementById("statsBtn").addEventListener("click", openStatsModal);
     document.getElementById("statsCloseBtn").addEventListener("click", closeStatsModal);
     document.getElementById("statsModal").addEventListener("click", (e) => {
@@ -8074,6 +8131,7 @@ function setupEventListeners() {
         document.addEventListener("keydown", (e) => {
         const shortcutsOpen = document.getElementById("shortcutsModal").classList.contains("active");
         const statsOpen = document.getElementById("statsModal").classList.contains("active");
+        const legendOpen = document.getElementById("legendModal").classList.contains("active");
         const songsOpen = windowOwnsKeys("songsModal");
         const plistOpen = windowOwnsKeys("playlistModal");
         if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
@@ -8106,6 +8164,7 @@ function setupEventListeners() {
             }
             if (songsOpen) closeSongsModal();
             else if (plistOpen) closePlaylistModal();
+            else if (legendOpen) closeLegendModal();
             else if (statsOpen) closeStatsModal();
             else if (shortcutsOpen) closeShortcutsModal();
             else if (TWIN.modalKeys()) closeModal();
@@ -14858,7 +14917,7 @@ function metaAttach(kind, path, name, root) {
     const d = node && getItemDate(node);
     if (d) v.modified = metaDate(d.getTime());
     v.type = META_MIME[ext] || ext.toUpperCase();
-    v.source = LOCAL.active ? (LOCAL.virtual ? "API" : "Local") : node && node.external ? "GitHub raw" : "Hosted";
+    v.source = LOCAL.active ? (LOCAL.virtual ? LOCAL.vlabel : "Local") : node && node.external ? "GitHub raw" : "Hosted";
     const my = META.seq, still = () => my === META.seq;
     if (kind === "image") {
         const img = root.querySelector("img.preview-image"), apply = () => {
@@ -15231,6 +15290,7 @@ function palItems() {
     add("Go", "Load an extra source", openSourceModal, "", "link url file m3u");
     add("Go", "Library stats", openStatsModal, "", "statistics count");
     add("Go", "Keyboard shortcuts", openShortcutsModal, "?", "keys help");
+    add("Go", "Legend: what this page does", openLegendModal, "", "legend help guide about info features");
     if (libraryHasPlayable()) add("Go", "Play random items from the library", randomPlayAll, "", "shuffle dice");
     const sel = $("sortSelect");
     if (sel) Array.from(sel.options).forEach((o) => add("Sort", "Sort by " + o.textContent, () => setSortBy(o.value), sortBy === o.value ? "current" : "", "order"));
@@ -15519,6 +15579,7 @@ function showUnavailable(containerEl, fileName, fileUrl, err) {
     let reason = "This file cannot be previewed.";
     if (err && err.status === 404) reason = "This file could not be found (404).";
     else if (err && err.status) reason = `The server returned an error (HTTP ${err.status}).`;
+    else if (err && LOCAL.active && LOCAL.vlabel === "GitHub") reason = "This file couldn't be fetched from GitHub (its rate limit, the network, or the file was removed). Open it again to retry.";
     else if (err && LOCAL.active && LOCAL.virtual) reason = "This playlist couldn't be fetched from the API (the server may be down or may not allow other sites to read it), or it holds no stations. Open it again to retry.";
     else if (err && LOCAL.active) reason = "This file couldn't be read from the local folder. If it was changed or moved since the folder was opened, open the folder again.";
     else if (err) reason = "This file couldn't be loaded — it may be blocked by CORS or a network issue.";
@@ -15725,6 +15786,17 @@ function renderLibraryStats() {
         ${categories.length ? `<div class="stats-breakdown-title">By Category</div><div class="stats-breakdown">${rows}</div>` : ""}
       `;
 }
+function openLegendModal() {
+    rememberModalFocus("legendModal");
+    document.getElementById("legendModal").classList.add("active");
+    syncBackgroundInert();
+    focusWhenReady("legendCloseBtn", "legendModal");
+}
+function closeLegendModal() {
+    document.getElementById("legendModal").classList.remove("active");
+    syncBackgroundInert();
+    restoreModalFocus("legendModal");
+}
 function openStatsModal() {
     rememberModalFocus("statsModal");
     renderLibraryStats();
@@ -15833,7 +15905,7 @@ let uiWired = false;
 
 // Where files come from. Hosted: relative URLs next to this page. Local: File objects the user picked (nothing uploaded or stored).
 // virtual: the link of an API library opened from "Load extra source" (a folder of playlists that are fetched when opened; no real device folder), else "".
-const LOCAL = { active: false, name: "", files: new Map(), urls: new Map(), hosted: null, virtual: "" };
+const LOCAL = { active: false, name: "", files: new Map(), urls: new Map(), hosted: null, virtual: "", vlabel: "" };
 // Sources loaded from a link or a picked file (Load extra source): path -> { name, url, blob, more }
 const EXTRA = new Map();
 const EXTRA_PREFIX = "__extra__/";
@@ -17090,8 +17162,8 @@ function syncModeUi() {
     if (local) document.body.dataset.source = "local";
     else if (prev) document.body.dataset.source = "preview";
     else delete document.body.dataset.source;
-    text.textContent = local ? (LOCAL.virtual ? `API: ${LOCAL.name}` : `Local folder: ${LOCAL.name}`) : prev ? `Preview: ${PREVIEW.label}` : "Hosted repo";
-    chip.title = local ? (LOCAL.virtual ? `Browsing the playlists listed by ${LOCAL.virtual}. Each one is fetched when you open it.` : "Browsing a folder on this device. Nothing is uploaded.") : prev ? `Browsing the index at ${PREVIEW.url}` : "Browsing the files hosted with this page";
+    text.textContent = local ? (LOCAL.virtual ? `${LOCAL.vlabel}: ${LOCAL.name}` : `Local folder: ${LOCAL.name}`) : prev ? `Preview: ${PREVIEW.label}` : "Hosted repo";
+    chip.title = local ? (LOCAL.virtual ? `Browsing ${LOCAL.virtual}. Each item is fetched when you open it.` : "Browsing a folder on this device. Nothing is uploaded.") : prev ? `Browsing the index at ${PREVIEW.url}` : "Browsing the files hosted with this page";
     close.hidden = !(local || prev);
     close.textContent = local ? "Close" : "Stop";
     updateDocTitle();
@@ -17101,7 +17173,7 @@ function syncModeUi() {
     if (so) so.textContent = local ? "Open another\u2026" : "Open\u2026";
 }
 // virtual: the link of an API library (see apiLibrary) whose files are stand-ins that fetch their playlist on first use; omit for a real folder.
-function enterLocalMode(name, root, files, virtual) {
+function enterLocalMode(name, root, files, virtual, vlabel) {
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     // A local folder kept aside by the twin panels (while the hosted repo showed) is replaced by the new one.
     if (!LOCAL.active && LOCAL.parkedLocal) { revokeLocalUrls(); LOCAL.parkedLocal = null; }
@@ -17111,6 +17183,7 @@ function enterLocalMode(name, root, files, virtual) {
     LOCAL.active = true;
     LOCAL.name = name;
     LOCAL.virtual = virtual || "";
+    LOCAL.vlabel = virtual ? vlabel || "API" : "";
     LOCAL.files = files;
     fileIndex = { root, local: true };
     allFiles = [];
@@ -17126,7 +17199,7 @@ function enterLocalMode(name, root, files, virtual) {
     closeLocalModal();
     wireUiOnce();
     navigateTo([]);
-    announce(virtual ? `Opened API ${name}` : `Opened local folder ${name}`);
+    announce(virtual ? `Opened ${vlabel || "API"} ${name}` : `Opened local folder ${name}`);
     TWIN.onLocalEntered();
 }
 function closeLocalFolder() {
@@ -17137,7 +17210,7 @@ function closeLocalFolder() {
     const h = LOCAL.hosted;
     LOCAL.active = false;
     LOCAL.name = "";
-    LOCAL.virtual = "";
+    LOCAL.virtual = ""; LOCAL.vlabel = "";
     LOCAL.files = new Map();
     LOCAL.hosted = null;
     API_STATS.url = ""; API_STATS.name = ""; API_STATS.count = 0;
@@ -17297,9 +17370,9 @@ async function fetchPreviewJson(url) {
 // Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
 // One catalogue reader feeds both entry points: "Load extra source" (a visitor feature, opens as a virtual folder, see apiLibrary)
 // and the hidden five-tap preview (see loadRadioApiIndex). Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
-const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 5000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
+const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
-const API_STATS = { url: "", name: "", count: 0, opened: 0, failed: 0, last: "" }; // debug panel: the API library on screen and how its playlists fared
+const API_STATS = { url: "", name: "", count: 0, unit: "playlists", opened: 0, failed: 0, last: "" }; // debug panel: the API library on screen and how its playlists fared
 
 function apiKeyText(parts) {
     return parts.map((part) => String(part).replace(/([a-z0-9])([A-Z])/g, "$1 $2")).join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -17483,6 +17556,71 @@ function apiLibrary(text, indexUrl) {
     const files = new Map();
     const root = apiBuildTree(eps, ".m3u", (ep, node, full) => { files.set(full, { handle: apiFileHandle(node.name, ep.url.href) }); });
     return { name: apiLibraryName(indexUrl), url: indexUrl, root, files, count: eps.length };
+}
+
+// ---- Whole GitHub repo import ----
+// A github.com repo link (or a /tree/branch/folder link) becomes a virtual folder of the repo's files, listed from one call to GitHub's tree API.
+// Nothing is downloaded until an item is clicked; then that file is read from raw.githubusercontent.com. GitHub's rate limits apply to the visitor.
+const REPO_MIME = { html: "text/html", htm: "text/html", svg: "image/svg+xml", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", mp3: "audio/mpeg", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", m4a: "audio/mp4", aac: "audio/aac", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", json: "application/json", css: "text/css", js: "text/javascript", m3u: "audio/x-mpegurl", m3u8: "application/vnd.apple.mpegurl" };
+function extraRepoSpec(url) {
+    let u;
+    try { u = new URL(url); } catch (err) { return null; }
+    if (!/^(?:www\.)?github\.com$/i.test(u.hostname)) return null;
+    const m = /^\/([A-Za-z0-9][A-Za-z0-9-]*)\/([\w.-]+?)(?:\.git)?(?:\/tree\/(.+?))?\/?$/.exec(u.pathname);
+    return m ? { owner: m[1], repo: m[2], rest: m[3] ? m[3].split("/").map(safeDecode) : [] } : null;
+}
+function repoFileHandle(fileName, rawUrl) {
+    let made = null;
+    const fail = (msg, status) => { const err = new Error(msg); err.vmsg = msg; err.vstatus = status || 0; API_STATS.failed++; API_STATS.last = `${fileName}: ${msg}`; return err; };
+    return {
+        kind: "file",
+        name: fileName,
+        async getFile() {
+            if (made) return made;
+            let res;
+            try { res = await fetchWithTimeout(rawUrl, {}, 30000); }
+            catch (err) { throw fail("could not reach GitHub"); }
+            if (!res.ok) { const err = fail("HTTP " + res.status, res.status); if (res.status === 404) err.name = "NotFoundError"; throw err; }
+            const blob = await res.blob();
+            const ext = (/\.([A-Za-z0-9]+)$/.exec(fileName) || [])[1];
+            made = new File([blob], fileName, { type: (ext && REPO_MIME[ext.toLowerCase()]) || blob.type || "", lastModified: Date.now() });
+            API_STATS.opened++;
+            return made;
+        },
+    };
+}
+async function repoLibrary(spec) {
+    const { owner, repo, rest } = spec;
+    const tries = rest.length ? rest.map((_, i) => i + 1).slice(0, 3) : [0];
+    let data = null, ref = "HEAD", sub = [], failure = null;
+    for (const k of tries) {
+        ref = k ? rest.slice(0, k).join("/") : "HEAD";
+        sub = rest.slice(k);
+        let res;
+        try { res = await fetchWithTimeout(`https://api.github.com/repos/${owner}/${repo}/git/trees/${encodePathForUrl(ref)}?recursive=1`, { headers: { Accept: "application/vnd.github+json" } }, 20000); }
+        catch (err) { throw new Error("Could not reach GitHub."); }
+        if (res.ok) { data = await res.json(); break; }
+        failure = res.status === 404 ? "GitHub has no such public repo or branch." : res.status === 403 || res.status === 429 ? "GitHub's API rate limit was reached. Try again later." : "GitHub answered HTTP " + res.status + ".";
+        if (res.status !== 404) break;
+    }
+    if (!data) throw new Error(failure || "Could not read that repo.");
+    const prefix = sub.join("/"), root = [], dirs = new Map([["", root]]), files = new Map();
+    const ensure = (path) => {
+        if (dirs.has(path)) return dirs.get(path);
+        const cut = path.lastIndexOf("/"), arr = [];
+        ensure(cut < 0 ? "" : path.slice(0, cut)).push({ name: path.slice(cut + 1), type: "directory", children: arr });
+        dirs.set(path, arr);
+        return arr;
+    };
+    for (const e of Array.isArray(data.tree) ? data.tree : []) {
+        if (e.type !== "blob" || typeof e.path !== "string") continue;
+        if (prefix && !e.path.startsWith(prefix + "/")) continue;
+        const rel = prefix ? e.path.slice(prefix.length + 1) : e.path, cut = rel.lastIndexOf("/"), name = rel.slice(cut + 1);
+        ensure(cut < 0 ? "" : rel.slice(0, cut)).push({ name, type: "file", size: e.size, category: categoryForName(name) });
+        files.set(rel, { handle: repoFileHandle(name, `https://raw.githubusercontent.com/${owner}/${repo}/${encodePathForUrl(ref)}/${encodePathForUrl(e.path)}`) });
+    }
+    if (!files.size) throw new Error(prefix ? "Nothing found at that path in the repo." : "That repo has no files.");
+    return { name: `${owner}/${repo}` + (prefix ? "/" + prefix : ""), url: `https://github.com/${owner}/${repo}` + (prefix ? `/tree/${ref}/${prefix}` : ""), root, files, count: files.size, unit: "files", label: "GitHub", truncated: !!data.truncated };
 }
 
 // ---- The hidden five-tap preview's radio API source ----
@@ -17946,6 +18084,8 @@ async function loadExtraSource({ url, file }) {
     ext = ext.toLowerCase();
     let apiText;
     if (!file) {
+        const repoSpec = extraRepoSpec(url);
+        if (repoSpec) { const lib = await repoLibrary(repoSpec); return { api: lib, name: lib.name }; }
         const probe = await extraTryApi(url, ext);
         if (probe.lib) return { api: probe.lib, name: probe.lib.name };
         apiText = probe.text;
@@ -18039,9 +18179,9 @@ async function submitSource(picked, fromDrop) {
         closeSourceModal();
         if (r.api) {
             // A whole API opens like a folder: the main view lists its playlists, or the twin panel in focus does (the other panel keeps what it showed).
-            enterLocalMode(r.api.name, r.api.root, r.api.files, r.api.url);
-            Object.assign(API_STATS, { url: r.api.url, name: r.api.name, count: r.api.count, opened: 0, failed: 0, last: "" });
-            announce(`Opened ${r.api.name}: ${r.api.count.toLocaleString()} playlists`);
+            enterLocalMode(r.api.name, r.api.root, r.api.files, r.api.url, r.api.label);
+            Object.assign(API_STATS, { url: r.api.url, name: r.api.name, count: r.api.count, unit: r.api.unit || "playlists", opened: 0, failed: 0, last: "" });
+            announce(`Opened ${r.api.name}: ${r.api.count.toLocaleString()} ${r.api.unit || "playlists"}${r.api.truncated ? " (GitHub cut this very large repo short)" : ""}`);
         } else {
             const inPanel = TWIN.on ? await TWIN.openExtra(r) : false; // twin mode: it opens in a panel
             if (!inPanel) {
@@ -18531,9 +18671,9 @@ const TWIN = (() => {
         const loaded = localLoaded();
         const item = (act, label, checked) => `<button type="button" role="menuitem${checked === undefined ? "" : "radio"}"${checked === undefined ? "" : ` aria-checked="${checked}"`} class="tw-menu-item${checked ? " on" : ""}" data-act="${act}">${label}</button>`;
         let h = item("src-hosted", "Repo files", p.source === "hosted");
-        if (loaded) h += item("src-local", LOCAL.virtual ? `API: ${escapeHtml(LOCAL.name || "library")}` : `Local folder: ${escapeHtml(LOCAL.name || "folder")}`, p.source === "local");
+        if (loaded) h += item("src-local", LOCAL.virtual ? `${LOCAL.vlabel}: ${escapeHtml(LOCAL.name || "library")}` : `Local folder: ${escapeHtml(LOCAL.name || "folder")}`, p.source === "local");
         h += item("open-local", "Open a local folder\u2026");
-        if (loaded) h += item("close-local", LOCAL.virtual ? "Close the API library" : "Close the local folder");
+        if (loaded) h += item("close-local", LOCAL.virtual ? (LOCAL.vlabel === "GitHub" ? "Close the repo" : "Close the API library") : "Close the local folder");
         return `<div class="tw-menu" role="menu" aria-label="What this panel shows">${h}</div>`;
     }
     function renderHead(p) {
@@ -18546,7 +18686,7 @@ const TWIN = (() => {
         const canShuffle = p.tab === "files" && !p.filter.trim() && itemsOf(p).items.some(isPlayableItem);
         const canRandom = !!hc && (hc.fileIndex.partial || libraryHasPlayable(hc.allFiles));
         head.innerHTML = `
-            <button type="button" class="tw-src" aria-haspopup="menu" aria-expanded="${T.menu === p.id}" title="Choose what this panel shows">${p.source === "local" ? icons.folder : ICON.repo}<span class="tw-src-text">${p.source === "local" ? (LOCAL.virtual ? "API" : "Local") : "Repo"}</span>${ICON.caret}</button>
+            <button type="button" class="tw-src" aria-haspopup="menu" aria-expanded="${T.menu === p.id}" title="Choose what this panel shows">${p.source === "local" ? icons.folder : ICON.repo}<span class="tw-src-text">${p.source === "local" ? (LOCAL.virtual ? LOCAL.vlabel : "Local") : "Repo"}</span>${ICON.caret}</button>
             <nav class="tw-path" aria-label="Folder path of panel ${p.id + 1}">${crumbsHtml(p)}</nav>
             <span class="tw-tools">
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
@@ -19549,7 +19689,7 @@ const TWIN = (() => {
         if (node && typeof node.size === "number") rows.push(["Size", formatFileSize(node.size)]);
         const d = node && getItemDate(node);
         if (d) rows.push(["Modified", metaDate(d.getTime())]);
-        rows.push(["Source", p.source === "local" ? (LOCAL.virtual ? "API" : "Local") : node && node.external ? "GitHub raw" : "Hosted"]);
+        rows.push(["Source", p.source === "local" ? (LOCAL.virtual ? LOCAL.vlabel : "Local") : node && node.external ? "GitHub raw" : "Hosted"]);
         return rows;
     }
     function paintMeta(p) {
@@ -19745,7 +19885,7 @@ const TWIN = (() => {
             LOCAL.parkedLocal = null;
             LOCAL.files = new Map();
             LOCAL.name = "";
-            LOCAL.virtual = "";
+            LOCAL.virtual = ""; LOCAL.vlabel = "";
             API_STATS.url = ""; API_STATS.name = ""; API_STATS.count = 0;
             api.onLocalClosed();
         }
@@ -20693,8 +20833,8 @@ function dbgBuild() {
             kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
             kv("text size", currentFontSize + " px interface \u00b7 " + previewFontSize + " preview");
             kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
-            kv("source", (LOCAL.active ? (LOCAL.virtual ? "API library" : "local folder") : PREVIEW.active ? "preview " + E(PREVIEW.label) : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
-            kv("api library", API_STATS.url || LOCAL.virtual ? E(API_STATS.name || LOCAL.name) + " \u00b7 " + API_STATS.count + " playlists \u00b7 fetched " + API_STATS.opened + " \u00b7 failed " + API_STATS.failed + (API_STATS.last ? " \u00b7 last error: " + E(clip(API_STATS.last, 90)) : "") + " \u00b7 " + E(clip(API_STATS.url || LOCAL.virtual, 80)) : PREVIEW.active && PREVIEW.radioSet.size ? "radio API preview \u00b7 " + PREVIEW.radioSet.size + " playlists" : "none");
+            kv("source", (LOCAL.active ? (LOCAL.virtual ? LOCAL.vlabel + " library" : "local folder") : PREVIEW.active ? "preview " + E(PREVIEW.label) : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
+            kv("api / repo library", API_STATS.url || LOCAL.virtual ? E(API_STATS.name || LOCAL.name) + " \u00b7 " + API_STATS.count + " " + API_STATS.unit + " \u00b7 fetched " + API_STATS.opened + " \u00b7 failed " + API_STATS.failed + (API_STATS.last ? " \u00b7 last error: " + E(clip(API_STATS.last, 90)) : "") + " \u00b7 " + E(clip(API_STATS.url || LOCAL.virtual, 80)) : PREVIEW.active && PREVIEW.radioSet.size ? "radio API preview \u00b7 " + PREVIEW.radioSet.size + " playlists" : "none");
             kv("twin panels", TWIN.on ? "on \u00b7 split " + Math.round(TWIN.r) + "% \u00b7 " + (TWIN.vert || document.body.classList.contains("twin-stacked") ? "stacked" : "side by side") + " \u00b7 active panel " + TWIN.active + (TWIN.panes ? " \u00b7 " + TWIN.panes.map((p) => "#" + p.id + " " + p.source + "/" + p.view + " /" + E((p.path || []).join("/"))).join(" | ") : "") : "off");
             kv("local paging", "page size " + LPAGE.size + " \u00b7 main " + (LOCAL.active && LPAGE.n > LPAGE.size ? "page " + (LPAGE.page + 1) + " of " + lpPages(LPAGE.n) + " (" + LPAGE.n + " items)" : "not paged") + (TWIN.on ? " \u00b7 panels " + TWIN.pageInfo().map((q) => "#" + q.id + " " + (q.source === "local" && q.n > LPAGE.size ? "page " + (q.page + 1) + " of " + lpPages(q.n) : "not paged")).join(", ") : ""));
             setHtml(S.page.body.querySelector("[data-k=kv]"), rows.join(""));
