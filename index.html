@@ -16,7 +16,7 @@
     <meta property="og:site_name" content="File Viewer" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="File Viewer" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect fill='%23121212' width='24' height='24'/%3E%3Crect fill='%239b5de5' x='2' y='5' width='20' height='14'/%3E%3Ccircle fill='%23121212' cx='8' cy='12' r='2.4'/%3E%3Ccircle fill='%23121212' cx='16' cy='12' r='2.4'/%3E%3Ccircle fill='%239b5de5' cx='8' cy='12' r='0.8'/%3E%3Ccircle fill='%239b5de5' cx='16' cy='12' r='0.8'/%3E%3Crect fill='%23121212' x='10' y='15.6' width='4' height='1.6'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='2' y='6' width='28' height='20' fill='%239b5de5'/%3E%3Crect x='4.5' y='8' width='23' height='6' fill='%23f1e9ff'/%3E%3Crect x='6' y='9.2' width='11' height='1' fill='%236a3aa8'/%3E%3Crect x='6' y='11.4' width='16' height='1' fill='%236a3aa8'/%3E%3Crect x='23.5' y='9.2' width='2.5' height='2.5' fill='%23ff5d8f'/%3E%3Crect x='8' y='15' width='16' height='6.5' fill='%23121212'/%3E%3Ccircle cx='13' cy='18.25' r='2.7' fill='%239b5de5'/%3E%3Ccircle cx='13' cy='18.25' r='1' fill='%23121212'/%3E%3Ccircle cx='19.5' cy='18.25' r='2.2' fill='%239b5de5'/%3E%3Ccircle cx='19.5' cy='18.25' r='.9' fill='%23121212'/%3E%3Cpath d='M10 25.2L12 22.4H20L22 25.2Z' fill='%236a3aa8'/%3E%3Ccircle cx='14' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='18' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='4.3' cy='24' r='.9' fill='%23121212'/%3E%3Ccircle cx='27.7' cy='24' r='.9' fill='%23121212'/%3E%3C/svg%3E" />
 
     <style>
 :root {
@@ -211,7 +211,8 @@ body {
 .header { background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); padding: 0.5rem 0.5rem; flex-shrink: 0; }
 .header-content { max-width: none; margin: 0; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .logo { display: flex; align-items: center; gap: 0.5rem; background: none; border: 0; padding: 0; margin: 0; font-family: inherit; line-height: inherit; text-align: left; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); cursor: pointer; flex-shrink: 0; }
-.logo svg { width: 20px; height: 20px; }
+/* The cassette is drawn larger than the old 20px square; the negative block margin keeps its layout height at 20px so the header bar never grows. Holes are real cutouts, so it works on any header background (Concrete, Dither, Chalk). */
+.logo svg { width: 36px; height: 24px; margin-block: -2px; flex-shrink: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 0.125rem; flex-wrap: wrap; font-size: 0.85rem; flex: 1 1 12rem; min-width: 0; }
 .breadcrumb-item { color: var(--accent-text, var(--accent)); padding: 0.125rem 0.375rem; border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
 @media (hover: hover) {
@@ -890,18 +891,27 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .truncation-notice { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; }
 .modal-btn.copied { color: var(--success); border-color: var(--success); }
 .modal-btn.favorite-btn.favorited { color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
-.shortcuts-modal { max-width: 600px; }
-.legend-modal { max-width: 640px; }
+/* Both help windows use the room they are given (the modal is width:100% of the overlay, so max-width is the only cap). */
+.shortcuts-modal { max-width: 64rem; }
+.legend-modal { max-width: 64rem; }
 .legend-body .legend-h { margin: 0.9rem 0 0.1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
 .legend-body .legend-h:first-child { margin-top: 0; }
-.legend-body .shortcut-row { align-items: baseline; }
-.legend-body .shortcut-row dt { min-width: 6rem; font-weight: 700; color: var(--text); }
-.legend-body .shortcut-row dd { text-align: left; }
+/* Legend is a real two-column table: one shared name column (sized by its widest name, capped), the description column takes the rest, headings span both. Rows are display:contents so every cell lines up across rows. */
+.legend-body .shortcuts-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0; row-gap: 0; }
+.legend-body .shortcut-row { display: contents; }
+.legend-body .shortcut-row dt, .legend-body .shortcut-row dd { display: block; margin: 0; padding: 0.4rem 0; min-width: 0; border-bottom: 1px solid var(--border-color); overflow-wrap: break-word; text-align: left; }
+.legend-body .shortcut-row dt { font-weight: 700; color: var(--text); max-width: 11rem; padding-right: 1.25rem; overflow-wrap: break-word; }
+.legend-body .legend-h { grid-column: 1 / -1; }
 .shortcuts-body { padding: 0.75rem 1rem 1rem; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
 .shortcuts-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.shortcut-row dt { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; flex-wrap: wrap; font-size: 0.85rem; color: var(--text-secondary); }
+.shortcut-row dt { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; max-width: 60%; flex-wrap: wrap; font-size: 0.85rem; color: var(--text-secondary); }
 .shortcut-row dd { color: var(--text-secondary); font-size: 0.85rem; text-align: right; flex: 1 1 12rem; min-width: 0; }
+/* Keys window on wide screens: two columns of rows (rows never split across columns). Not a table, rows keep their key-left / text-right look. */
+@media (min-width: 900px) {
+.shortcuts-modal:not(.legend-modal) .shortcuts-list { display: block; column-count: 2; column-gap: 2.5rem; }
+.shortcuts-modal:not(.legend-modal) .shortcut-row { break-inside: avoid; margin-bottom: 0.6rem; }
+}
 .stats-modal { max-width: 420px; }
 .stats-body { padding: 0.85rem 1rem 1rem; overflow-y: auto; }
 .playlist-health { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: 0.35em; color: var(--text-muted); font-weight: 400; }
@@ -1659,6 +1669,8 @@ html[data-theme="concrete"] .breadcrumb.fade-end,
 html[data-theme="concrete"] .breadcrumb.fade-start.fade-end { -webkit-mask-image: none; mask-image: none; }
 html[data-theme="concrete"] .header { background: var(--yellow); color: var(--ink); border-bottom: var(--bw) solid var(--line); }
 html[data-theme="concrete"] .logo { color: var(--ink); font-size: 1.15rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; }
+/* The mono face tops out at its regular bold, so weight 900 changes nothing; a thin text stroke thickens the glyphs (text-shadow is disabled in this theme). */
+html[data-theme="concrete"] .logo span { -webkit-text-stroke: 0.9px currentColor; paint-order: stroke fill; }
 html[data-theme="concrete"] .header .breadcrumb-item { color: var(--ink); font-weight: 800; }
 @media (hover: hover) {
 html[data-theme="concrete"] .header .breadcrumb-item:hover { background: var(--ink); color: var(--yellow); }
@@ -2777,7 +2789,7 @@ body.dropping #dropHint { display: flex; }
         <div class="header-content">
             <h1 class="sr-only">File Viewer</h1>
             <button type="button" class="logo" id="logoHome" aria-label="File Viewer, go to home folder">
-                <svg viewBox="0 0 24 24" fill="currentcolor"><rect x="2" y="5" width="20" height="14"/><circle cx="8" cy="12" r="2.4" fill="var(--bg-secondary)"/><circle cx="16" cy="12" r="2.4" fill="var(--bg-secondary)"/><circle cx="8" cy="12" r="0.8"/><circle cx="16" cy="12" r="0.8"/><rect x="10" y="15.6" width="4" height="1.6" fill="var(--bg-secondary)"/></svg>
+                <svg viewBox="0 0 36 24" fill="currentcolor" aria-hidden="true"><path fill-rule="evenodd" d="M1 1H35V23H1ZM4 3H32V10H4ZM8 12H28V18H8ZM10.5 22L12 19.5H24L25.5 22ZM3 20.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8ZM33 20.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8Z"/><path d="M6 4.4h14v1H6zM6 6.4h20v1H6zM6 8.3h10v1H6zM27.5 4.4h3v3h-3z"/><path fill-rule="evenodd" d="M13.8 12.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6ZM13.8 13.9a1.1 1.1 0 1 1 0 2.2a1.1 1.1 0 1 1 0-2.2ZM22.2 12.7a2.3 2.3 0 1 0 0 4.6a2.3 2.3 0 1 0 0-4.6ZM22.2 14a1 1 0 1 1 0 2a1 1 0 1 1 0-2Z"/><circle cx="13.8" cy="15" r=".4"/><circle cx="22.2" cy="15" r=".4"/><circle cx="15.5" cy="20.75" r=".8"/><circle cx="20.5" cy="20.75" r=".8"/></svg>
                 <span>File Viewer</span>
             </button>
             <span class="mode-chip" id="modeChip" title="Browsing the files hosted with this page"><span id="modeChipText">Hosted repo</span><button type="button" class="mode-chip-close" id="modeChipClose" hidden>Close</button></span>
@@ -17301,10 +17313,12 @@ const PREVIEW = { active: false, base: "", label: "", url: "", saved: null, busy
 // radioSet holds the paths of its virtual playlist entries; openFile treats those as playlists (a Set of its own, because PLAYLIST_LIKE is capped and cleared).
 const RADIO_API_INDEX_URL = "https://junguler.github.io/m3u-rest-api/api/index.json";
 const RADIO_API_BASE = "https://junguler.github.io/m3u-rest-api/";
+// The 5 secret taps (name -> preview dialog, cassette icon -> debug panel) must all land within this many ms.
+const SECRET_TAP_MS = 5000;
 let previewTaps = [];
 function previewTap() {
     const now = Date.now();
-    previewTaps = previewTaps.filter((t) => now - t < 2000);
+    previewTaps = previewTaps.filter((t) => now - t < SECRET_TAP_MS);
     previewTaps.push(now);
     if (previewTaps.length >= 5) { previewTaps = []; openPreviewModal(); }
 }
@@ -20274,11 +20288,11 @@ function dbgOpen(on, persist = true) {
 }
 function dbgToggle(force) { dbgOpen(force === undefined ? !(dbgPanel && dbgPanel.isOpen()) : force); }
 function dbgBoot() { if (store.getItem(DBG_ON_KEY) === "1") dbgOpen(true, false); }
-// Five quick taps on the cassette icon in the header toggle the panel (the same 2 s window as the preview dialog's taps on the name).
+// Five taps on the cassette icon in the header toggle the panel (the same SECRET_TAP_MS window as the preview dialog's taps on the name).
 let dbgTaps = [];
 function dbgTap() {
     const now = Date.now();
-    dbgTaps = dbgTaps.filter((t) => now - t < 2000);
+    dbgTaps = dbgTaps.filter((t) => now - t < SECRET_TAP_MS);
     dbgTaps.push(now);
     if (dbgTaps.length >= 5) { dbgTaps = []; dbgToggle(); }
 }
