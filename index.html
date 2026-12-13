@@ -562,7 +562,7 @@ html:not([data-theme="concrete"]):not([data-theme="hc-dark"]):not([data-theme="h
 .modal-overlay.active { opacity: 1; visibility: visible; }
 .modal { background: var(--bg-secondary); border-radius: var(--radius-lg); max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); }
 .modal.video-modal { height: 95vh; height: 95dvh; }
-/* Video clean view: hide chrome, keep the picture. */
+/* Clean view is available on both audio and video; media-only controls stay hidden elsewhere. */
 #focusBtn, #fitBtn, #fullscreenBtn, #listViewBtn, #imgFitBtn, #imgActualBtn { display: none; }
 /* Playlist list-view button is shown only during playlist playback. */
 .modal:has(.playlist-bar.active) #listViewBtn { display: flex; }
@@ -579,7 +579,8 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 .modal.image-modal.img-1x .modal-body { overflow: auto; }
 .modal.image-modal.img-1x .modal-body .preview-image { flex: 0 0 auto; width: auto; height: auto; max-width: none; max-height: none; margin: auto; object-fit: none; cursor: grab; }
 .img-panning, .img-panning * { cursor: grabbing !important; user-select: none; }
-.modal.video-modal #focusBtn, .modal.video-modal #fitBtn { display: flex; }
+.modal.video-modal #focusBtn, .modal.single-file-player #focusBtn { display: flex; }
+.modal.video-modal #fitBtn { display: flex; }
 .modal.video-modal #fullscreenBtn.fs-ok { display: flex; }
 /* Video fit-to-view: fill the preview area. */
 .modal.video-modal.fit-view .preview-media-container { max-width: none; }
@@ -591,15 +592,28 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 #modalBody:-webkit-full-screen .preview-media-container { max-width: none; height: 100%; padding: 0.5rem; box-sizing: border-box; }
 #modalBody:fullscreen .preview-video { align-self: stretch; width: 100%; }
 #modalBody:-webkit-full-screen .preview-video { align-self: stretch; width: 100%; }
-.modal.video-modal.focus-view .gallery-rail, .modal.video-modal.focus-view .player-bar, .modal.video-modal.focus-view .player-info-btn,
-.modal.video-modal.focus-view .playlist-bar, .modal.video-modal.focus-view .meta-bar { display: none !important; }
-/* Cap audio modal width to match the 500px player content. */
-.modal.compact-modal { max-width: 560px; }
+/* Clean toggles only the file rail; playback controls and player actions stay visible. */
+.modal.video-modal.focus-view .gallery-rail,
+.modal.single-file-player.focus-view .gallery-rail { display: none !important; }
+/* Individual audio/video files share one modal width; no narrow one-row compact player. */
+.modal.single-file-player { max-width: min(880px, 95vw); container: single-player / inline-size; }
 #modal:not(.tw-embedded) .modal:not(.has-gallery):not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
 .modal-overlay.active .modal { transform: scale(1); }
 .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); gap: 0.5rem; flex-shrink: 0; }
 .modal-title { font-size: 0.95rem; line-height: 1.4; font-weight: 700; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .modal-actions { display: flex; align-items: center; gap: 0.25rem; }
+/* Standalone-file utilities share the file-action row, separate from transport controls. */
+.player-top-tools { --bar-btn-h: var(--ctl); --bar-btn-w: var(--ctl); display: flex; align-items: center; gap: 0.15rem; flex: 0 0 auto; padding-inline: 0.25rem; margin-inline: 0.1rem; border-inline: var(--bw) solid var(--border-color); }
+.player-top-tools[hidden] { display: none !important; }
+.player-top-tools .player-top-tool { position: static; top: auto; right: auto; left: auto; z-index: auto; display: inline-flex; align-items: center; justify-content: center; width: max(var(--ctl), 2rem); height: max(var(--ctl), 2rem); min-width: 0; min-height: 0; padding: 0; flex: 0 0 auto; border-radius: var(--radius); }
+.player-top-tools .player-top-tool svg { width: 16px; height: 16px; }
+/* Toolbar tools retain the same label/value structure as radio-player bar tools. */
+.player-top-tools .player-top-tool.bar-tool .btn-txt { display: inline; padding-right: 0.2rem; }
+.player-top-tools .player-top-tool.bar-tool .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.player-top-tools .player-top-tool.bar-tool .btn-val:empty { display: none; }
+.player-top-tools .player-top-tool.bar-tool[data-style="wave"], .player-top-tools .player-top-tool.bar-tool[data-style="viz"] { border-color: var(--accent-on-control, var(--accent)); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
+/* Standalone audio/video files use the same action bar in hosted, local and twin-panel views. */
+#modalContent.single-file-player > .modal-header .modal-actions { display: flex; align-items: center; flex-shrink: 0; }
 .modal-btn { padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
 @media (hover: hover) {
 .modal-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
@@ -826,6 +840,12 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
     .modal-header { padding: 0.5rem 0.5rem; gap: 0.375rem; }
     .modal-title { font-size: 0.8rem; }
     .modal-actions { gap: 0.15rem; flex-shrink: 0; }
+    #modalContent.single-file-player > .modal-header { flex-wrap: wrap; row-gap: 0.35rem; }
+    #modalContent.single-file-player > .modal-header .modal-title { flex: 1 1 4rem; min-width: 0; }
+    #modalContent.single-file-player > .modal-header .modal-actions { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; }
+    #modalContent.single-file-player > .modal-header .modal-actions::-webkit-scrollbar { display: none; }
+    #modalContent.single-file-player > .modal-header #focusBtn { order: -10; position: sticky; left: 0; z-index: 2; }
+    #modalContent.single-file-player > .modal-header #closeBtn { position: sticky; right: 0; z-index: 2; }
     .modal-btn { padding: 0.4rem; min-width: 32px; min-height: 32px; }
     .modal-btn svg { width: 15px; height: 15px; }
     .modal-btn.play-playlist-btn .btn-label { display: none; }
@@ -1324,6 +1344,25 @@ body[data-btn-style="mixed"] #modalContent > .modal-header .modal-actions.has-lb
 .player-controls-row.tight1 .player-divider { margin: 0; }
 .player-controls-row.tight2 { --ctl: 1.45rem; gap: 0.15rem; }
 .player-controls-row.tight2 .player-vol { min-width: 0; font-size: 0.7rem; }
+/* Match radio .bar-tool sizing exactly: intrinsic width, a control-sized minimum, and value-driven growth. */
+#modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    width: auto; height: var(--bar-btn-h); min-width: var(--bar-btn-w); min-height: 0;
+    padding: 0 0.5rem; line-height: 1; gap: 0.35rem; flex: 0 0 auto; white-space: nowrap;
+}
+#modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool svg { width: 14px; height: 14px; flex-shrink: 0; }
+#modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool .btn-val:empty { display: none; }
+body[data-btn-style="icons"] #modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool .btn-txt { display: none; }
+body[data-btn-style="icons"] #modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool { min-width: var(--bar-btn-w); padding-left: 0.35rem; padding-right: 0.35rem; }
+body[data-btn-style="labels"] #modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool svg { display: none; }
+body:is([data-btn-style="labels"], [data-btn-style="full"]) #modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool .btn-txt { display: inline; }
+@container single-player (max-width: 520px) {
+    #modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool { padding-left: 0.35rem; padding-right: 0.35rem; }
+}
+@container single-player (max-width: 400px) {
+    #modalContent.single-file-player .modal-actions .player-top-tools .player-top-tool.bar-tool .btn-txt { display: none; }
+}
 body[data-btn-style="labels"] #modalContent > .modal-header .modal-actions .modal-btn[data-lbl] > svg, body[data-btn-style="labels"] .modal-btn.play-playlist-btn > svg { display: none; }
 body:is([data-btn-style="labels"], [data-btn-style="full"]) .modal-btn.play-playlist-btn .btn-label { display: inline; }
 body[data-btn-style="icons"] .modal-btn.play-playlist-btn .btn-label { display: none; }
@@ -1500,13 +1539,50 @@ body:not(.twin-on) .header-actions[data-narrow-search] #searchBox0:focus-within 
 .gal-thumb.lazy { opacity: 0; }
 .gal-thumb.loaded { opacity: 1; transition: opacity 0.2s; }
 @media (max-width: 640px) {
-    .modal.has-gallery .modal-main { flex-direction: column-reverse; }
-    .gallery-rail, .gallery-rail[data-kind="audio"], .gallery-rail[data-kind="video"] { width: auto; border-right: 0; border-top: var(--bw) solid var(--border-color); padding-bottom: 0; }
-    .gal-head { display: none; }
-    .gal-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 0.4rem; }
-    .gallery-rail[data-kind="image"] .gal-item { width: 4.25rem; }
-    .gallery-rail[data-kind="audio"] .gal-item, .gallery-rail[data-kind="video"] .gal-item { width: 10.5rem; }
+    /* Image previews keep their compact bottom strip; audio/video keep a left rail at every width. */
+    .modal.has-gallery:not(.player-modal) .modal-main { flex-direction: column-reverse; }
+    .modal.has-gallery:not(.player-modal) .gallery-rail { width: auto; border-right: 0; border-top: var(--bw) solid var(--border-color); padding-bottom: 0; }
+    .modal.has-gallery:not(.player-modal) .gal-head { display: none; }
+    .modal.has-gallery:not(.player-modal) .gal-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 0.4rem; }
+    .modal.has-gallery:not(.player-modal) .gallery-rail[data-kind="image"] .gal-item { width: 4.25rem; }
+
+    .modal.player-modal.has-gallery .modal-main { flex-direction: row; }
+    .modal.player-modal.has-gallery .gallery-rail[data-kind="audio"],
+    .modal.player-modal.has-gallery .gallery-rail[data-kind="video"] {
+        flex: 0 0 clamp(5.25rem, 29vw, 7.5rem);
+        width: clamp(5.25rem, 29vw, 7.5rem);
+        max-width: 34%;
+        border-right: var(--bw) solid var(--border-color);
+        border-top: 0;
+        padding-bottom: 0;
+    }
+    .modal.player-modal.has-gallery .gal-head { display: flex; gap: 0.2rem; padding: 0.3rem; font-size: 0.68rem; }
+    .modal.player-modal.has-gallery .gal-list { flex-direction: column; overflow-y: auto; overflow-x: hidden; padding: 0.3rem; }
+    .modal.player-modal.has-gallery .gal-item { gap: 0.3rem; font-size: 0.72rem; }
+    .modal.player-modal.has-gallery .gallery-rail[data-kind="audio"] .gal-item,
+    .modal.player-modal.has-gallery .gallery-rail[data-kind="video"] .gal-item { width: 100%; min-height: 2rem; padding: 0.35rem; }
+    .modal.player-modal.has-gallery[data-gallery="audio"] .audio-icon { width: min(152px, 40vw); height: min(152px, 40vw); }
+    .modal.player-modal.has-gallery[data-gallery="audio"] .preview-audio-container { min-width: 0; padding-inline: 0.25rem; }
 }
+/* A split twin panel can be narrow on a wide desktop too; keep its rail at the left. */
+#modal.tw-narrow .modal.player-modal.has-gallery .modal-main { flex-direction: row; }
+#modal.tw-narrow .modal.player-modal.has-gallery .gallery-rail,
+#modal.tw-narrow .modal.player-modal.has-gallery .gallery-rail[data-kind="audio"],
+#modal.tw-narrow .modal.player-modal.has-gallery .gallery-rail[data-kind="video"] {
+    flex: 0 0 clamp(5.25rem, 29%, 7.5rem);
+    width: clamp(5.25rem, 29%, 7.5rem);
+    max-width: 34%;
+    border-right: var(--bw) solid var(--border-color);
+    border-top: 0;
+}
+#modal.tw-narrow .modal.player-modal.has-gallery .gal-head { display: flex; gap: 0.2rem; padding: 0.3rem; font-size: 0.68rem; }
+#modal.tw-narrow .modal.player-modal.has-gallery .gal-list { flex-direction: column; overflow-y: auto; overflow-x: hidden; padding: 0.3rem; }
+#modal.tw-narrow .modal.player-modal.has-gallery .gal-item { gap: 0.3rem; font-size: 0.72rem; }
+#modal.tw-narrow .modal.player-modal.has-gallery .gallery-rail[data-kind="image"] .gal-item { width: 100%; aspect-ratio: auto; min-height: 3rem; }
+#modal.tw-narrow .modal.player-modal.has-gallery .gallery-rail[data-kind="audio"] .gal-item,
+#modal.tw-narrow .modal.player-modal.has-gallery .gallery-rail[data-kind="video"] .gal-item { width: 100%; min-height: 2rem; padding: 0.35rem; }
+#modal.tw-narrow .modal.player-modal.has-gallery[data-gallery="audio"] .audio-icon { width: min(152px, 40vw); height: min(152px, 40vw); }
+
 @media (prefers-reduced-motion: reduce) { .gal-thumb.loaded { transition: none; } }
 
 .md-toggle { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.3rem 0.85rem; border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8125rem; cursor: pointer; text-decoration: none; flex-shrink: 0; }
@@ -2161,10 +2237,14 @@ body.tw-img-1x .tw-vbody .preview-image, body.tw-img-1x .tw-gal-main .preview-im
 /* Inside a panel the player keeps its normal-window look; a panel up to 640px wide gets the phone layout (JS sets .tw-narrow). */
 #modal.tw-embedded { position: absolute; inset: 0; z-index: 5; transition: none; touch-action: auto; }
 #modal.tw-embedded .modal { max-width: 100%; max-height: 100%; transform: none; transition: none; }
-#modal.tw-embedded .modal.compact-modal { max-width: min(560px, 100%); }
 #modal.tw-embedded .modal.video-modal { height: 100%; }
+#modal.tw-embedded.tw-narrow #modalContent.single-file-player > .modal-header { flex-wrap: wrap; row-gap: 0.35rem; }
+#modal.tw-embedded.tw-narrow #modalContent.single-file-player > .modal-header .modal-title { flex: 1 1 4rem; min-width: 0; }
+#modal.tw-embedded.tw-narrow #modalContent.single-file-player > .modal-header .modal-actions { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; }
+#modal.tw-embedded.tw-narrow #modalContent.single-file-player > .modal-header #focusBtn { order: -10; position: sticky; left: 0; z-index: 2; }
+#modal.tw-embedded.tw-narrow #modalContent.single-file-player > .modal-header #closeBtn { position: sticky; right: 0; z-index: 2; }
 #modal.tw-embedded.tw-narrow, #modal.tw-embedded.tw-narrow:has(.playlist-bar.active) { padding: 0; align-items: center; }
-#modal.tw-embedded.tw-narrow .modal, #modal.tw-embedded.tw-narrow .modal.compact-modal, #modal.tw-embedded.tw-narrow .modal.video-modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+#modal.tw-embedded.tw-narrow .modal, #modal.tw-embedded.tw-narrow .modal.video-modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
 #modal.tw-narrow .preview-audio-container .np-stack { display: block; min-height: 0; }
 #modal.tw-narrow .preview-audio-container .np-stack > * { grid-area: auto; }
 #modal.tw-narrow .preview-audio-container .np-stack:has(.np-song:not(:empty)) .playlist-now-playing { opacity: 1; visibility: visible; }
@@ -2741,6 +2821,8 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
 body.dropping #dropHint { display: flex; }
 @media (forced-colors: active) { #dropHint { background: Canvas; color: CanvasText; outline-color: Highlight; } }
 </style>
+
+
 </head>
 <body>
     <noscript><p class="noscript-msg">File Viewer needs JavaScript to list and preview the files in this repository.</p></noscript>
@@ -3083,11 +3165,12 @@ body.dropping #dropHint { display: flex; }
                 <div class="modal-actions">
                     <button type="button" class="modal-btn play-playlist-btn hidden" id="playPlaylistBtn" title="Play as playlist" aria-label="Play as playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h10M3 12h6M3 18h6"/><circle cx="16" cy="18" r="2.5"/><path d="M18.5 18V6h3"/></svg><span class="btn-label">Play</span></button>
                     <button type="button" class="modal-btn" id="listViewBtn" data-lbl="List" data-need title="Back to the list view (stops the player)" aria-label="Back to the list view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-                    <button type="button" class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+                    <button type="button" class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel" aria-label="Hide the side panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
                     <button type="button" class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
                     <button type="button" class="modal-btn" id="imgFitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit image to view" aria-label="Fit image to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
                     <button type="button" class="modal-btn" id="imgActualBtn" data-lbl="1:1" data-need aria-pressed="false" title="Show actual size (100%)" aria-label="Show actual size"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 9l3-2v10"/></svg></button>
                     <button type="button" class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+                    <div class="player-top-tools" id="playerTopTools" hidden aria-label="Player tools"></div>
                     <button type="button" class="modal-btn favorite-btn" id="favoriteBtn" data-lbl="Star" title="Add to favorites" aria-label="Add file to favorites" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg></button>
                     <button type="button" class="modal-btn" id="infoBtn" data-lbl="Info" data-need aria-pressed="false" title="Show file details" aria-label="File details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
                     <button type="button" class="modal-btn" id="copyLinkBtn" data-lbl="Link" title="Copy link" aria-label="Copy raw file link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 7H4v10h5M15 7h5v10h-5M8 12h8"/></svg></button>
@@ -6356,8 +6439,10 @@ function openEqPanel(mediaEl, host) {
 function attachEqButton(mediaEl) {
     if (!mediaEl || (mediaEl.tagName !== "AUDIO" && mediaEl.tagName !== "VIDEO")) return;
     const info = document.getElementById("streamInfoBtn");
-    const host = info && info.parentElement;
-    if (!host || host.querySelector("#eqBtn")) return;
+    const host = info && info.parentElement; // Keep leveling/EQ and stream info on the media surface.
+    if (!host) return;
+    const old = document.getElementById("eqBtn");
+    if (old) old.remove();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "eqBtn";
@@ -6556,20 +6641,34 @@ function waveAxis(rs, re, t0) {
         },
     };
 }
-// Optional tools (waveform switch, A-B repeat, speed) sit in the playlist bar when one shows (next to Test / Playlist / Songs), else at the end of the controls row. Rebuilt on each wiring so no stale handler remains.
+// Standalone-file utilities live in the modal header; playlist/radio utilities keep their original placement.
+function singleFilePlayerToolsHost() {
+    const modal = document.getElementById("modalContent"), tools = document.getElementById("playerTopTools");
+    if (!tools || !modal || !modal.classList.contains("single-file-player")) return null;
+    tools.hidden = false;
+    return tools;
+}
+function clearPlayerTopTools() {
+    const host = document.getElementById("playerTopTools");
+    if (host) { host.replaceChildren(); host.hidden = true; }
+}
+// Rebuilt on each wiring so no stale handler remains.
 function mountPlayerTool(id, cls, svg, label, val, ctlRow) {
     const old = document.getElementById(id);
     if (old) old.remove();
     const bar = document.getElementById("playlistBar");
-    const inBar = !!(bar && bar.classList.contains("active"));
-    const host = inBar ? bar : ctlRow;
+    const top = singleFilePlayerToolsHost();
+    const inBar = !top && !!(bar && bar.classList.contains("active"));
+    const host = top || (inBar ? bar : ctlRow);
     if (!host) return null;
     const b = document.createElement("button");
     b.type = "button";
     b.id = id;
-    b.className = "playlist-btn " + cls + (inBar ? " bar-tool" : "");
-    b.innerHTML = svg + (val === undefined ? "" : '<span class="btn-val">' + val + "</span>") + (inBar ? '<span class="btn-txt">' + label + "</span>" : "");
+    const barTool = inBar || !!top;
+    b.className = "playlist-btn " + cls + (barTool ? " bar-tool" : "") + (top ? " modal-btn player-top-tool" : "");
+    b.innerHTML = svg + (val === undefined ? "" : '<span class="btn-val">' + val + "</span>") + (barTool ? '<span class="btn-txt">' + label + "</span>" : "");
     host.appendChild(b);
+    if (top) scheduleBtnFit();
     return b;
 }
 // Per-slot analysis: mean loudness and rise rate.
@@ -7308,6 +7407,7 @@ function wireMediaControls(mediaEl) {
         volUpBtn = document.getElementById("volUpBtn"),
         volLabel = document.getElementById("playerVolLabel");
     if (!playBtn || !mediaEl) return;
+    // Shuffle is a transport control: keep it beside Next, as in the radio player.
 
     function updatePlayIcon() {
         const showPlay = mediaEl.paused || streamStopped; // after Stop the button always offers Play (it reconnects)
@@ -7331,7 +7431,10 @@ function wireMediaControls(mediaEl) {
 
     prevBtn.addEventListener("click", goToPrevTrack);
     nextBtn.addEventListener("click", goToNextTrack);
-    shuffleBtn.addEventListener("click", toggleShuffle);
+    shuffleBtn.addEventListener("click", () => {
+        if (document.getElementById("modalContent").classList.contains("single-file-player")) toggleGalleryShuffle();
+        else toggleShuffle();
+    });
 
     let seeking = false;
     // Live streams: use seekable window; trust seekable.start() as rewind bound.
@@ -7559,6 +7662,7 @@ function wireFileTools(mediaEl) {
         mediaEl.playbackRate = r;
         spVal.textContent = r + "\u00d7";
         spBtn.title = `Playback speed ${r}\u00d7 (click to change)`;
+        scheduleBtnFit();
     };
     // where a time sits along the bar (0..1): linear for files, the waveform's axis for cached live streams
     const posOf = (t) => {
@@ -7980,7 +8084,7 @@ function setupEventListeners() {
     const setFocusView = (on, save) => {
         document.getElementById("modalContent").classList.toggle("focus-view", on);
         focusBtn.setAttribute("aria-pressed", on ? "true" : "false");
-        const label = on ? "Show the side panel and player buttons" : "Hide the side panel and player buttons";
+        const label = on ? "Show the side panel" : "Hide the side panel";
         focusBtn.title = label;
         focusBtn.setAttribute("aria-label", label);
         if (save) store.setItem("videoFocusView", on ? "1" : "0");
@@ -10150,13 +10254,23 @@ function updatePlaylistUI() {
         if (gotoDownBtn) gotoDownBtn.disabled = currentPlaylist.length <= 1;
     } else {
         e.classList.remove("active");
-        prevBtns.forEach((btn) => (btn.disabled = true));
-        nextBtns.forEach((btn) => (btn.disabled = true));
+        const singleFile = document.getElementById("modalContent").classList.contains("single-file-player");
+        if (singleFile && gallery && gallery.items.length > 1) {
+            const i = gallery.items.findIndex((it) => it.path === currentFilePath);
+            prevBtns.forEach((btn) => (btn.disabled = galleryShuffle ? galleryShuffleHistoryPos <= 0 : i <= 0));
+            nextBtns.forEach((btn) => (btn.disabled = !galleryShuffle && i >= gallery.items.length - 1));
+        } else {
+            prevBtns.forEach((btn) => (btn.disabled = true));
+            nextBtns.forEach((btn) => (btn.disabled = true));
+        }
     }
+    const singleFile = document.getElementById("modalContent").classList.contains("single-file-player");
+    const galleryCanShuffle = singleFile && gallery && gallery.items.length > 1;
     shuffleBtns.forEach((btn) => {
-        btn.disabled = currentPlaylist.length <= 1;
-        btn.classList.toggle("active", isShuffle);
-        btn.setAttribute("aria-pressed", isShuffle ? "true" : "false");
+        const active = singleFile ? galleryShuffle : isShuffle;
+        btn.disabled = singleFile ? !galleryCanShuffle : currentPlaylist.length <= 1;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
 }
 function refillShuffleBag() {
@@ -10299,7 +10413,7 @@ async function startPlaylistMode() {
           updatePlaylistUI(),
           syncTestUI(true),
           playPlaylistTrack(first))
-        : (disposePlayerResources(document.getElementById("modalBody")), PlayerGlyphs.setActive(false), document.getElementById("modalBody").innerHTML = `
+        : (document.getElementById("modalContent").classList.remove("player-modal", "video-modal"), disposePlayerResources(document.getElementById("modalBody")), PlayerGlyphs.setActive(false), document.getElementById("modalBody").innerHTML = `
       <div class="preview-unavailable">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
         <h3>Empty or invalid playlist</h3>
@@ -10427,6 +10541,7 @@ function renderTextPreview(container, text, fileName, byteTruncated) {
 }
 async function showPlaylistAsText() {
     const body = document.getElementById("modalBody");
+    document.getElementById("modalContent").classList.remove("player-modal", "video-modal");
     disposePlayerResources(body);
     PlayerGlyphs.setActive(false);
     const e = await urlForPath(currentFilePath);
@@ -13619,6 +13734,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
     const id = kind === "video" ? "videoPlayer" : "audioPlayer";
     const flag = cors ? "1" : "0";
     const crossAttr = cors ? 'crossOrigin="anonymous"' : "";
+    document.getElementById("modalContent").classList.add("player-modal");
     let el = n.querySelector("#" + id);
     if (el && el.dataset.cors !== flag) {
         releaseMediaElement(el);
@@ -13628,6 +13744,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
         const other = n.querySelector("#audioPlayer, #videoPlayer");
         if (other) releaseMediaElement(other);
         destroyHls();
+        document.getElementById("modalContent").classList.add("player-modal");
         if (kind === "video") {
             document.getElementById("modalContent").classList.add("video-modal");
             n.innerHTML = `
@@ -14407,7 +14524,12 @@ async function playPlaylistTrack(e) {
 // The other files of the same kind in the open file's folder are listed beside it; kinds are never mixed.
 const GALLERY_LABELS = { image: "Images", audio: "Audio", video: "Video" };
 let gallery = null,
-    openSeq = 0;
+    openSeq = 0,
+    galleryShuffle = false,
+    galleryShuffleBag = [],
+    galleryShuffleHistory = [],
+    galleryShuffleHistoryPos = -1,
+    galleryShufflePendingPath = "";
 function gallerySiblings(dir, kind) {
     if (!fileIndex) return [];
     let items = fileIndex.root;
@@ -14426,9 +14548,17 @@ function galleryItemHtml(it, i, kind) {
     }
     return `<button type="button" class="gal-item" data-i="${i}" title="${name}"><span class="gal-ico">${icons[kind]}</span><span class="gal-name">${name}</span></button>`;
 }
+function resetGalleryShuffle() {
+    galleryShuffle = false;
+    galleryShuffleBag = [];
+    galleryShuffleHistory = [];
+    galleryShuffleHistoryPos = -1;
+    galleryShufflePendingPath = "";
+}
 function hideGallery() {
     const rail = document.getElementById("galleryRail"), modal = document.getElementById("modalContent");
     gallery = null;
+    resetGalleryShuffle();
     rail.hidden = true;
     rail.innerHTML = "";
     modal.classList.remove("has-gallery");
@@ -14502,12 +14632,20 @@ function syncGallery(filePath, kind) {
     if (!gallery || gallery.key !== key) {
         const items = gallerySiblings(dir, kind);
         if (items.length < 2 || !items.some((it) => it.path === filePath)) { hideGallery(); return false; }
+        resetGalleryShuffle();
         gallery = { key, kind, items };
         rail.dataset.kind = kind;
         unobserveLazyIn(rail);
         rail.innerHTML = `<div class="gal-head"><span>${GALLERY_LABELS[kind]}</span><span class="gal-count" id="galCount"></span></div><div class="gal-list">${items.map((it, i) => galleryItemHtml(it, i, kind)).join("")}</div>`;
         if (kind === "image") rail.querySelectorAll(".gal-thumb.lazy").forEach((img) => intersectionObserver.observe(img));
+    } else if (galleryShuffle && filePath !== galleryShufflePendingPath && filePath !== gallery.items[galleryShuffleHistory[galleryShuffleHistoryPos]]?.path) {
+        // A direct selection from the rail becomes the new starting point for the shuffle history.
+        const selected = gallery.items.findIndex((it) => it.path === filePath);
+        galleryShuffleHistory = selected >= 0 ? [selected] : [];
+        galleryShuffleHistoryPos = galleryShuffleHistory.length ? 0 : -1;
+        refillGalleryShuffleBag();
     }
+    if (filePath === galleryShufflePendingPath) galleryShufflePendingPath = "";
     rail.hidden = false;
     modal.classList.add("has-gallery");
     modal.dataset.gallery = kind;
@@ -14525,6 +14663,46 @@ function syncGallery(filePath, kind) {
     try { Marquee.refresh(); } catch (e) { swallow(e); }
     return true;
 }
+function refillGalleryShuffleBag() {
+    if (!gallery) { galleryShuffleBag = []; return; }
+    const current = gallery.items.findIndex((it) => it.path === currentFilePath);
+    galleryShuffleBag = gallery.items.map((_, i) => i).filter((i) => i !== current);
+    for (let i = galleryShuffleBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [galleryShuffleBag[i], galleryShuffleBag[j]] = [galleryShuffleBag[j], galleryShuffleBag[i]];
+    }
+}
+function toggleGalleryShuffle() {
+    if (!gallery || gallery.items.length < 2) return;
+    galleryShuffle = !galleryShuffle;
+    galleryShuffleHistory = galleryShuffle ? [gallery.items.findIndex((it) => it.path === currentFilePath)] : [];
+    galleryShuffleHistoryPos = galleryShuffle ? 0 : -1;
+    galleryShufflePendingPath = "";
+    if (galleryShuffle) refillGalleryShuffleBag();
+    else galleryShuffleBag = [];
+    updatePlaylistUI();
+}
+function galleryShuffleStep(delta) {
+    if (!gallery || !galleryShuffle || gallery.items.length < 2) { galleryStep(delta); return; }
+    let target = -1;
+    if (delta < 0) {
+        if (galleryShuffleHistoryPos <= 0) return;
+        target = galleryShuffleHistory[--galleryShuffleHistoryPos];
+    } else if (galleryShuffleHistoryPos < galleryShuffleHistory.length - 1) {
+        target = galleryShuffleHistory[++galleryShuffleHistoryPos];
+    } else {
+        if (!galleryShuffleBag.length) refillGalleryShuffleBag();
+        target = galleryShuffleBag.pop();
+        if (target == null) return;
+        galleryShuffleHistory = galleryShuffleHistory.slice(0, galleryShuffleHistoryPos + 1);
+        galleryShuffleHistory.push(target);
+        galleryShuffleHistoryPos++;
+    }
+    const it = gallery.items[target];
+    if (!it || it.path === currentFilePath) return;
+    galleryShufflePendingPath = it.path;
+    openFile(it.path, gallery.kind, it.name);
+}
 function galleryStep(delta) {
     if (!gallery) return;
     const i = gallery.items.findIndex((it) => it.path === currentFilePath) + delta;
@@ -14534,11 +14712,12 @@ function galleryStep(delta) {
 }
 // The player's previous/next buttons step through the rail's files (otherwise they're only for playlists).
 function wireGalleryStep() {
-    if (!gallery) return;
+    if (!gallery) { updatePlaylistUI(); return; }
     const i = gallery.items.findIndex((it) => it.path === currentFilePath);
     const prev = document.getElementById("playlistPrev"), next = document.getElementById("playlistNext");
-    if (prev) { prev.disabled = i <= 0; prev.addEventListener("click", () => galleryStep(-1)); }
-    if (next) { next.disabled = i >= gallery.items.length - 1; next.addEventListener("click", () => galleryStep(1)); }
+    if (prev) { prev.addEventListener("click", () => galleryShuffle ? galleryShuffleStep(-1) : galleryStep(-1)); }
+    if (next) { next.addEventListener("click", () => galleryShuffle ? galleryShuffleStep(1) : galleryStep(1)); }
+    updatePlaylistUI();
 }
 
 // ---- File details bar ----
@@ -15366,6 +15545,7 @@ async function openFile(filePath, fileType, fileName, plain) {
         playlistBarEl = document.getElementById("playlistBar"),
         playPlaylistBtn = document.getElementById("playPlaylistBtn");
 
+    clearPlayerTopTools();
     disposePlayerResources(modalEl);
     PlayerGlyphs.setActive(false);
     const oldVideo = modalEl.querySelector("video"), oldAudio = modalEl.querySelector("audio");
@@ -15399,8 +15579,8 @@ async function openFile(filePath, fileType, fileName, plain) {
     playlistBarEl.classList.remove("active");
     if (isPlaylistFile) playPlaylistBtn.classList.remove("hidden");
     else playPlaylistBtn.classList.add("hidden");
-    document.getElementById("modalContent").classList.remove("video-modal", "compact-modal", "image-modal");
-    const galleryOn = syncGallery(filePath, previewKindOverride(fileName) || fileType);
+    document.getElementById("modalContent").classList.remove("video-modal", "image-modal", "player-modal", "single-file-player");
+    syncGallery(filePath, previewKindOverride(fileName) || fileType);
     modalEl.classList.add("active");
     syncBackgroundInert();
     if (!wasOpen) focusWhenReady("closeBtn", "modal");
@@ -15426,7 +15606,8 @@ async function openFile(filePath, fileType, fileName, plain) {
                 bodyEl.innerHTML = `<img class="preview-image" src="${o}" alt="${escapeHtml(fileName)}">`;
                 break;
             case "video":
-                document.getElementById("modalContent").classList.add("video-modal");
+                document.getElementById("modalContent").classList.add("video-modal", "player-modal");
+                if (!isPlaylistFile) document.getElementById("modalContent").classList.add("single-file-player");
                 bodyEl.innerHTML = `
               <div class="preview-media-container">
                 <button type="button" class="player-info-btn" id="streamInfoBtn" title="Copy stream link" aria-label="Copy stream link">${icons.info}</button>
@@ -15450,7 +15631,8 @@ async function openFile(filePath, fileType, fileName, plain) {
                 document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
                 break;
             case "audio":
-                if (!galleryOn) document.getElementById("modalContent").classList.add("compact-modal");
+                document.getElementById("modalContent").classList.add("player-modal");
+                if (!isPlaylistFile) document.getElementById("modalContent").classList.add("single-file-player");
                 bodyEl.innerHTML = `
               <div class="preview-audio-container">
                 <button type="button" class="player-info-btn" id="streamInfoBtn" title="Copy stream link" aria-label="Copy stream link">${icons.info}</button>
@@ -15600,9 +15782,11 @@ function closeModal() {
     if (!recLeaveOk(closeModal)) return;
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (err) { swallow(err); }
     const modalEl = document.getElementById("modal");
+    clearPlayerTopTools();
     disposePlayerResources(modalEl);
     PlayerGlyphs.setActive(false);
     modalEl.classList.remove("active");
+    document.getElementById("modalContent").classList.remove("player-modal");
     syncBackgroundInert();
     runModalCleanups();
     metaReset();
