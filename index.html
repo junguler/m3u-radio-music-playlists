@@ -2364,10 +2364,7 @@ html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]
     background-position: calc(100% - 11px) 55%, calc(100% - 6px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
 }
 
-/* Parent-folder row: quiet the icon */
-.file-card.parent-dir .file-icon { opacity: 0.7; }
-
-/* Stats modal: category icons take the same colors as the file list */
+/* Stats modal icons: no card chrome, just the colored glyph */
 .stats-row-icon.file-icon { background: none; width: 18px; height: 18px; padding: 0; }
 
 /* The "preview not available" modal does not need the full width */
@@ -3692,8 +3689,9 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 .gl .fc{fill:var(--a3)}
 .gl .fs{fill:var(--stage)}
 .gl .fi{fill:var(--ink)}
-.gl .sh{fill:var(--shadow)}
-.gl .pp{fill:none;stroke:var(--pop);stroke-width:4;stroke-linecap:round}
+/* .sh (body shadow) and .pp (emission waves) have no per-glyph token; fall back to the glyph's own ink / mid tone. */
+.gl .sh{fill:var(--shadow, var(--ink))}
+.gl .pp{fill:none;stroke:var(--pop, var(--n2));stroke-width:4;stroke-linecap:round}
 .gl .tx{font-family:inherit;font-weight:800;fill:var(--ink);text-anchor:middle}
 .gl .tb{transform-box:fill-box;transform-origin:center}
 
@@ -4674,7 +4672,7 @@ function loadSettings() {
         updateFontSizeLabel();
     initPreviewFontSize();
     let v = store.getItem("viewMode");
-    if (v === "list") v = "tree"; // the separate list view is gone: the tree view is the same list with the folder tree beside it
+    if (v === "list") v = "tree"; // legacy value: the old list view became the tree view
     if (v === "grid" || v === "tree") {
         currentView = v;
         syncViewBtns();
@@ -9011,8 +9009,8 @@ function handleTreeClick(e) {
         n = e.target.closest(".tree-item");
     if (t && !t.classList.contains("empty")) {
         e.stopPropagation();
-        const n = t.dataset.path;
-        expandedFolders.has(n) ? expandedFolders.delete(n) : expandedFolders.add(n), persistTreeExpanded(), renderTree();
+        const path = t.dataset.path;
+        expandedFolders.has(path) ? expandedFolders.delete(path) : expandedFolders.add(path), persistTreeExpanded(), renderTree();
         return;
     }
     if (n) {
@@ -9138,6 +9136,7 @@ function getFileExtension(name) {
 function getItemDate(item) {
     const raw = item.mtime ?? item.modified ?? item.date ?? item.lastModified ?? item.updated_at ?? item.time;
     if (raw === undefined || raw === null || raw === "") return null;
+    // Numbers under 1e12 are unix seconds (ms epochs start at 1e12, year 33658); anything else parses as a date string.
     const d = typeof raw === "number" ? new Date(raw < 1e12 ? raw * 1000 : raw) : new Date(raw);
     return isNaN(d.getTime()) ? null : d;
 }
@@ -10194,8 +10193,8 @@ function parsePlaylistItems(text, base, asM3u) {
         return [];
     }
 }
-// True when the text is one of the supported playlist formats with at least two playable entries (used to offer
-// Play on txt/csv/json files). Two, not one: a single link alone doesn't make a data or prose file a playlist.
+// True when the text is one of the supported playlist formats with at least two playable entries.
+// Two, not one: a single link alone doesn't make a data or prose file a playlist.
 function looksLikePlaylistText(text) {
     try {
         return parsePlaylistItems(text, "").length > 1;
@@ -10229,7 +10228,8 @@ function updatePlaylistUI() {
         shuffleBtns = document.querySelectorAll(".shuffle-btn"),
         gotoInput = document.getElementById("gotoInput"),
         gotoUpBtn = document.getElementById("gotoUpBtn"),
-        gotoDownBtn = document.getElementById("gotoDownBtn");
+        gotoDownBtn = document.getElementById("gotoDownBtn"),
+        singleFile = document.getElementById("modalContent").classList.contains("single-file-player");
     if (currentPlaylist.length > 0) {
         e.classList.add("active");
         t.textContent = "";
@@ -10254,7 +10254,6 @@ function updatePlaylistUI() {
         if (gotoDownBtn) gotoDownBtn.disabled = currentPlaylist.length <= 1;
     } else {
         e.classList.remove("active");
-        const singleFile = document.getElementById("modalContent").classList.contains("single-file-player");
         if (singleFile && gallery && gallery.items.length > 1) {
             const i = gallery.items.findIndex((it) => it.path === currentFilePath);
             prevBtns.forEach((btn) => (btn.disabled = galleryShuffle ? galleryShuffleHistoryPos <= 0 : i <= 0));
@@ -10264,7 +10263,6 @@ function updatePlaylistUI() {
             nextBtns.forEach((btn) => (btn.disabled = true));
         }
     }
-    const singleFile = document.getElementById("modalContent").classList.contains("single-file-player");
     const galleryCanShuffle = singleFile && gallery && gallery.items.length > 1;
     shuffleBtns.forEach((btn) => {
         const active = singleFile ? galleryShuffle : isShuffle;
@@ -10309,7 +10307,7 @@ function goToNextTrack() {
     if (!recLeaveOk(goToNextTrack)) return;
     if (isShuffle) {
         const nextIdx = getNextShuffleIndex();
-        shuffleHistory.push(nextIdx);
+        recordShuffleJump(nextIdx);
         playPlaylistTrack(nextIdx);
     } else {
         const idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
@@ -13650,7 +13648,7 @@ function skipToNext() {
     announce("Stream unavailable, skipping to next track.");
     if (isShuffle) {
         const nextIdx = getNextShuffleIndex();
-        shuffleHistory.push(nextIdx);
+        recordShuffleJump(nextIdx);
         playPlaylistTrack(nextIdx);
     } else {
         const idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
@@ -15561,7 +15559,8 @@ async function openFile(filePath, fileType, fileName, plain) {
     metaReset();
     let fileUrl = hostedUrl(filePath), loadErr = null;
     try { fileUrl = await urlForPath(filePath); } catch (err) { console.error(err); if (LOCAL.active) loadErr = err; }
-    if (seq !== openSeq) return; // another file was opened (or the preview closed) while this one was loading
+    const stale = () => seq !== openSeq;
+    if (stale()) return; // another file was opened (or the preview closed) while this one was loading
     // The same URL, safe to drop into an HTML attribute string.
     const fileUrlAttr = escapeHtml(fileUrl);
 
@@ -15585,19 +15584,33 @@ async function openFile(filePath, fileType, fileName, plain) {
     syncBackgroundInert();
     if (!wasOpen) focusWhenReady("closeBtn", "modal");
     const o = fileUrlAttr;
+    // One wiring chain shared by the single-file video and audio cases.
+    const wireSingleMedia = (el) => {
+        el.volume = volToEl(currentVolume);
+        el.onvolumechange = (e) => { currentVolume = elToVol(e.target.volume); store.setItem(VOL_KEY, currentVolume); };
+        setupAudioNormalization(el);
+        attachEqButton(el);
+        setupMediaSession(el, fileName);
+        wireMediaControls(el);
+        wireGalleryStep();
+        document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
+    };
     if (loadErr) { showUnavailable(bodyEl, fileName, fileUrl, loadErr); return; }
     try {
         switch (previewKindOverride(fileName) || fileType) {
             case "md-view":
-                await showMarkdownPreview(bodyEl, filePath, fileName, fileUrl);
+                await showMarkdownPreview(bodyEl, filePath, fileName, fileUrl, stale);
+                if (stale()) return;
                 bodyEl.classList.add("scrollable");
                 break;
             case "archive-view":
-                await showArchivePreview(bodyEl, filePath, fileName, fileUrl);
+                await showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale);
+                if (stale()) return;
                 bodyEl.classList.add("scrollable");
                 break;
             case "table-view":
-                await showTablePreview(bodyEl, filePath, fileName, fileUrl);
+                await showTablePreview(bodyEl, filePath, fileName, fileUrl, stale);
+                if (stale()) return;
                 bodyEl.classList.add("scrollable");
                 break;
             case "image":
@@ -15619,16 +15632,7 @@ async function openFile(filePath, fileType, fileName, plain) {
               </div>
             `;
                 const singleVideo = bodyEl.querySelector('video');
-                if (singleVideo) {
-                    singleVideo.volume = volToEl(currentVolume);
-                    singleVideo.onvolumechange = (e) => { currentVolume = elToVol(e.target.volume); store.setItem(VOL_KEY, currentVolume); };
-                    setupAudioNormalization(singleVideo);
-                    attachEqButton(singleVideo);
-                    setupMediaSession(singleVideo, fileName);
-                    wireMediaControls(singleVideo);
-                    wireGalleryStep();
-                }
-                document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
+                if (singleVideo) wireSingleMedia(singleVideo);
                 break;
             case "audio":
                 document.getElementById("modalContent").classList.add("player-modal");
@@ -15646,17 +15650,8 @@ async function openFile(filePath, fileType, fileName, plain) {
               </div>
             `;
                 const singleAudio = bodyEl.querySelector('audio');
-                if (singleAudio) {
-                    singleAudio.volume = volToEl(currentVolume);
-                    singleAudio.onvolumechange = (e) => { currentVolume = elToVol(e.target.volume); store.setItem(VOL_KEY, currentVolume); };
-                    setupAudioNormalization(singleAudio);
-                    attachEqButton(singleAudio);
-                    setupMediaSession(singleAudio, fileName);
-                    wireMediaControls(singleAudio);
-                    wireGalleryStep();
-                }
+                if (singleAudio) wireSingleMedia(singleAudio);
                 wirePlayerIconTap(bodyEl);
-                document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
                 break;
             case "document":
                 if (fileName.toLowerCase().endsWith(".pdf")) {
@@ -15677,11 +15672,13 @@ async function openFile(filePath, fileType, fileName, plain) {
             case "text":
                 try {
                     const { text, truncated } = await fetchTextPreview(fileUrl);
+                    if (stale()) return;
                     renderTextPreview(bodyEl, text, fileName, truncated);
                     // A txt/csv/json file that is really a playlist (a link per line or per row): offer Play like a real playlist file.
                     revealPlaylistPlay(filePath, text, truncated);
                     bodyEl.classList.add("scrollable");
                 } catch (err) {
+                    if (stale()) return;
                     showUnavailable(bodyEl, fileName, fileUrl, err);
                 }
                 break;
@@ -15689,6 +15686,7 @@ async function openFile(filePath, fileType, fileName, plain) {
                 const fontFamily = "PreviewFont" + Date.now();
                 const fontFace = new FontFace(fontFamily, `url(${JSON.stringify(fileUrl)})`);
                 await fontFace.load();
+                if (stale()) return; // also skips the global font swap below
                 swapPreviewFont(fontFace);
                 bodyEl.innerHTML = `
               <div style="padding: 1.5rem; text-align: center; font-family: '${fontFamily}', sans-serif;">
@@ -15704,9 +15702,10 @@ async function openFile(filePath, fileType, fileName, plain) {
                 showUnavailable(bodyEl, fileName, fileUrl);
         }
         const shown = previewKindOverride(fileName) || fileType;
-        if (seq === openSeq && (shown === "image" || shown === "video" || shown === "audio") && !isPlaylistFile) metaAttach(shown, filePath, fileName, bodyEl);
+        if (!stale() && (shown === "image" || shown === "video" || shown === "audio") && !isPlaylistFile) metaAttach(shown, filePath, fileName, bodyEl);
     } catch (err) {
         console.error(err);
+        if (stale()) return;
         showUnavailable(bodyEl, fileName, fileUrl);
     }
 }
@@ -16158,7 +16157,10 @@ function collapseAllFolders() {
     persistTreeExpanded();
     renderTree();
 }
+// One shared hide-timer: a long operation starting after a short one must not inherit the short one's pending hide.
+let opToastTimer = null;
 function opStart(text, onCancel) {
+    clearTimeout(opToastTimer);
     const t = document.getElementById("opToast");
     document.getElementById("opToastText").textContent = text;
     document.getElementById("opBarFill").style.width = "0%";
@@ -16174,8 +16176,9 @@ function opUpdate(text, frac) {
 }
 function opDone(msg, ms) {
     const t = document.getElementById("opToast");
+    clearTimeout(opToastTimer);
     if (msg) { document.getElementById("opToastText").textContent = msg; document.getElementById("opBarFill").style.width = "100%"; document.getElementById("opToastCancel").hidden = true; announce(msg); }
-    setTimeout(() => { t.hidden = true; }, msg ? ms || 2500 : 0);
+    opToastTimer = setTimeout(() => { t.hidden = true; }, msg ? ms || 2500 : 0);
 }
 
 // ---- Markdown / reStructuredText preview ----
@@ -16723,16 +16726,19 @@ function revealPlaylistPlay(filePath, text, truncated) {
     isPlaylistFile = true;
     document.getElementById("playPlaylistBtn").classList.remove("hidden");
 }
-async function showTablePreview(bodyEl, filePath, fileName, fileUrl) {
+// `stale` (openFile's generation guard) is checked after every await so a slow preview never overwrites a newer one.
+async function showTablePreview(bodyEl, filePath, fileName, fileUrl, stale) {
     let res;
-    try { res = await fetchTextPreview(fileUrl); } catch (err) { showUnavailable(bodyEl, fileName, fileUrl, err); return; }
+    try { res = await fetchTextPreview(fileUrl); } catch (err) { if (stale && stale()) return; showUnavailable(bodyEl, fileName, fileUrl, err); return; }
+    if (stale && stale()) return;
     try { mountTable(bodyEl, res.text, res.truncated, fileName); }
     catch (err) { console.error(err); renderTextPreview(bodyEl, res.text, fileName, res.truncated); }
     revealPlaylistPlay(filePath, res.text, res.truncated);
 }
-async function showMarkdownPreview(bodyEl, filePath, fileName, fileUrl) {
+async function showMarkdownPreview(bodyEl, filePath, fileName, fileUrl, stale) {
     let res;
-    try { res = await fetchTextPreview(fileUrl); } catch (err) { showUnavailable(bodyEl, fileName, fileUrl, err); return; }
+    try { res = await fetchTextPreview(fileUrl); } catch (err) { if (stale && stale()) return; showUnavailable(bodyEl, fileName, fileUrl, err); return; }
+    if (stale && stale()) return;
     mountMarkdown(bodyEl, res.text, res.truncated, fileName, libraryMdEnv(filePath));
 }
 
@@ -16982,15 +16988,18 @@ async function arOpen(name, src, onProgress) {
     return tarOpenPlain(src);
 }
 
-async function showArchivePreview(bodyEl, filePath, fileName, fileUrl) {
+async function showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale) {
     bodyEl.innerHTML = '<div class="loading"><div class="spinner"></div><div id="arStatus">Reading archive\u2026</div></div>';
     const status = bodyEl.querySelector("#arStatus");
     let first;
     try {
         const src = await sourceForLibraryFile(filePath, fileUrl);
+        if (stale && stale()) return;
         first = await arOpen(fileName, src, (n) => { if (status.isConnected) status.textContent = `Reading archive\u2026 ${n.toLocaleString()} entries`; });
+        if (stale && stale()) return;
     } catch (err) {
         console.error(err);
+        if (stale && stale()) return;
         bodyEl.innerHTML = "";
         showUnavailable(bodyEl, fileName, fileUrl, null);
         const p = bodyEl.querySelector("p");
@@ -20538,7 +20547,7 @@ function dbgOpen(on, persist = true) {
 }
 function dbgToggle(force) { dbgOpen(force === undefined ? !(dbgPanel && dbgPanel.isOpen()) : force); }
 function dbgBoot() { if (store.getItem(DBG_ON_KEY) === "1") dbgOpen(true, false); }
-// Five cassette taps toggle debug panel (same tap window as preview).
+// Same tap window as the preview glyph.
 let dbgTaps = [];
 function dbgTap() {
     const now = Date.now();
@@ -21406,7 +21415,6 @@ ${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
         root.addEventListener("input", (e) => { if (e.target.matches('[data-ev="filter"]')) { filterText = e.target.value; logDirty = true; schedule(); } });
         root.addEventListener("keydown", onKey);
         root.addEventListener("wheel", onWheel, { passive: false });
-        // reflect the saved settings in the controls
         root.querySelectorAll("[data-shown]").forEach((i) => { i.checked = !!cfg.shown[i.dataset.shown]; });
         root.querySelector('[data-set="font"]').value = String(cfg.font);
         root.querySelector('[data-set="logMax"]').value = String(cfg.logMax);
@@ -22504,7 +22512,6 @@ dbgBoot();
                 if (this.live && this.ms.setLiveSeekableRange && b.length) { try { this.ms.setLiveSeekableRange(b.start(0), bEnd); } catch (e) {} }
                 if (this._shown !== idx) { this._shown = idx; this._emit(Events.LEVEL_SWITCHED, { level: idx }); }
                 this._emit(Events.FRAG_BUFFERED, { frag });
-                // played media beyond the back buffer goes
                 const keep = this.cfg.backBufferLength;
                 if (b.length && el.currentTime - b.start(0) > keep + 10 && !sb.updating) {
                     try { sb.remove(b.start(0), el.currentTime - keep); } catch (e) {}
@@ -22630,17 +22637,21 @@ dbgBoot();
         const narrow = singleDesktop && actions.getBoundingClientRect().width < fontSize * 36;
         actions.toggleAttribute("data-narrow-search", narrow);
     };
+    // Observers (body class flips during selection drags, style mutations) fire more often than the
+    // layout reads here need to run: coalesce to one update per frame.
+    let frame = 0;
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
     if (typeof ResizeObserver === "function") {
-        const ro = new ResizeObserver(update);
+        const ro = new ResizeObserver(schedule);
         ro.observe(actions);
         if (tools) ro.observe(tools);
     }
-    const bodyObserver = new MutationObserver(update);
+    const bodyObserver = new MutationObserver(schedule);
     bodyObserver.observe(body, { attributes: true, attributeFilter: ["class", "data-btn-style", "data-source"] });
-    const rootObserver = new MutationObserver(update);
+    const rootObserver = new MutationObserver(schedule);
     rootObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
-    desktop.addEventListener?.("change", update);
-    window.addEventListener("resize", update, { passive: true });
+    desktop.addEventListener?.("change", schedule);
+    window.addEventListener("resize", schedule, { passive: true });
     update();
 })();
 </script>
