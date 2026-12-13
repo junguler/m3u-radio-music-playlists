@@ -456,6 +456,7 @@ body.compact-density .file-list .file-card { contain-intrinsic-size: auto 34px; 
 }
 .file-card.directory { background: var(--bg-secondary); }
 .file-card.parent-dir .file-name { color: var(--text-secondary); }
+.file-card.parent-dir .file-icon { opacity: 0.7; }
 /* Theme-aware alternating card shades; --card-bg also anchors hover blending. */
 .file-card:nth-child(odd) { --card-bg: color-mix(in srgb, var(--bg-secondary) 100%, white var(--zebra-up)); background: var(--card-bg); }
 .file-card:nth-child(even) { --card-bg: color-mix(in srgb, var(--bg-secondary) 100%, black var(--zebra-down)); background: var(--card-bg); }
@@ -6695,7 +6696,9 @@ function waveSlotAt(st, s, out) {
 }
 function wireWaveform(mediaEl, seek, getRange) {
     const row = seek.parentElement;
-    if (!row || mediaEl.tagName !== "AUDIO") return;
+    // Audio and video both get the seek-bar styles (waveform / visualizer / plain bar) and the cycle button.
+    // For single-file players the button is mounted in the modal top bar; otherwise next to the transport controls.
+    if (!row || (mediaEl.tagName !== "AUDIO" && mediaEl.tagName !== "VIDEO")) return;
     if (waveChoice === "random") rollWave();                   // a new player: a new style
     const mk = (cls) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); return c; };
     const cv = mk("player-wave"), lit = mk("player-wave player-wave-lit");
@@ -14682,24 +14685,30 @@ function toggleGalleryShuffle() {
 }
 function galleryShuffleStep(delta) {
     if (!gallery || !galleryShuffle || gallery.items.length < 2) { galleryStep(delta); return; }
-    let target = -1;
-    if (delta < 0) {
-        if (galleryShuffleHistoryPos <= 0) return;
-        target = galleryShuffleHistory[--galleryShuffleHistoryPos];
-    } else if (galleryShuffleHistoryPos < galleryShuffleHistory.length - 1) {
-        target = galleryShuffleHistory[++galleryShuffleHistoryPos];
-    } else {
-        if (!galleryShuffleBag.length) refillGalleryShuffleBag();
-        target = galleryShuffleBag.pop();
-        if (target == null) return;
-        galleryShuffleHistory = galleryShuffleHistory.slice(0, galleryShuffleHistoryPos + 1);
-        galleryShuffleHistory.push(target);
-        galleryShuffleHistoryPos++;
-    }
-    const it = gallery.items[target];
-    if (!it || it.path === currentFilePath) return;
-    galleryShufflePendingPath = it.path;
-    openFile(it.path, gallery.kind, it.name);
+    // History commits only inside go(): openFile may bounce on recLeaveOk (recording dialog).
+    // Matching the playlist pattern keeps prev/next from pointing at a file that never opened.
+    const go = () => {
+        let target = -1;
+        if (delta < 0) {
+            if (galleryShuffleHistoryPos <= 0) return;
+            target = galleryShuffleHistory[--galleryShuffleHistoryPos];
+        } else if (galleryShuffleHistoryPos < galleryShuffleHistory.length - 1) {
+            target = galleryShuffleHistory[++galleryShuffleHistoryPos];
+        } else {
+            if (!galleryShuffleBag.length) refillGalleryShuffleBag();
+            target = galleryShuffleBag.pop();
+            if (target == null) return;
+            galleryShuffleHistory = galleryShuffleHistory.slice(0, galleryShuffleHistoryPos + 1);
+            galleryShuffleHistory.push(target);
+            galleryShuffleHistoryPos++;
+        }
+        const it = gallery.items[target];
+        if (!it || it.path === currentFilePath) return;
+        galleryShufflePendingPath = it.path;
+        openFile(it.path, gallery.kind, it.name);
+    };
+    if (!recLeaveOk(go)) return;
+    go();
 }
 function galleryStep(delta) {
     if (!gallery) return;
