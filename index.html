@@ -247,7 +247,8 @@ body {
 .settings-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
 .settings-btn svg { width: 16px; height: 16px; }
-.settings-menu { position: absolute; top: 100%; right: 0; margin-top: 0.75rem; min-width: 280px; z-index: 100; display: none; }
+/* Fixed desktop width prevents late content/layout changes from nudging the menu left. */
+.settings-menu { position: absolute; top: 100%; right: 0; margin-top: 0.75rem; width: 340px; max-width: calc(100vw - 1rem); min-width: 280px; z-index: 100; display: none; }
 .settings-menu.active { display: block; }
 .settings-menu-card { background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; }
 .settings-menu-header { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.7rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); gap: 0.5rem; }
@@ -871,7 +872,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
     .player-bar .playlist-btn.player-play-btn { width: 2rem; height: 2rem; padding: 0; }
     .player-bar .playlist-btn.player-play-btn svg { width: 16px; height: 16px; }
     .player-vol { min-width: 2.2rem; font-size: 0.75rem; }
-    .settings-menu.active { position: fixed; inset: 0; top: 0; right: 0; margin: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.85); padding: 0.5rem; z-index: 1000; }
+    .settings-menu.active { position: fixed; inset: 0; width: auto; max-width: none; top: 0; right: 0; margin: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.85); padding: 0.5rem; z-index: 1000; }
     .settings-menu-card { width: 100%; max-width: 360px; max-height: 85vh; max-height: 85dvh; display: flex; flex-direction: column; }
     .settings-menu-body { max-height: none; flex: 1; }
 }
@@ -2960,12 +2961,12 @@ body.dropping #dropHint { display: flex; }
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Button labels</span>
-                                        <select class="sort-select" id="btnStyleSel" aria-label="Choose whether the page's buttons show icons only, icons with labels where an icon alone is unclear, labels only, or icons with labels on every button"><option value="icons">Icons</option><option value="mixed">Icons + labels</option><option value="labels">Labels</option><option value="full">Informative</option></select>
+                                        <select class="sort-select" id="btnStyleSel" aria-label="Choose how button labels appear"><option value="icons">Icons</option><option value="mixed">Icons + labels</option><option value="labels">Labels</option><option value="full">Informative</option></select>
                                     </div>
                                 </div>
                                 <details class="settings-section settings-collapsible">
                                     <summary class="settings-section-title">Buttons</summary>
-                                    <div class="settings-eg">Hide optional controls you do not use. File opening and playback stay available.</div>
+                                    <div class="settings-eg">Hide unused buttons. Core controls stay visible.</div>
                                     <div class="button-visibility-presets" id="buttonVisibilityPresets" role="group" aria-label="Button visibility presets">
                                         <button type="button" class="button-visibility-preset" data-button-preset="hideAll" title="Hide optional controls; keep file loading, core playback and one view">Hide all</button>
                                         <button type="button" class="button-visibility-preset" data-button-preset="hideNone" title="Show every optional control">Hide none</button>
@@ -2979,7 +2980,7 @@ body.dropping #dropHint { display: flex; }
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
-                                    <div class="settings-eg">Off by default. When enabled, secondary controls make room on small screens and narrow panels.</div>
+                                    <div class="settings-eg">Hide secondary buttons on narrow screens.</div>
                                     <div id="buttonVisibilityOptions" class="button-visibility-groups"></div>
                                 </details>
                                 <details class="settings-section settings-collapsible" open>
@@ -2987,71 +2988,71 @@ body.dropping #dropHint { display: flex; }
                                     <div class="settings-row">
                                         <span class="settings-label">Skip off-air streams</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="skipDeadToggle" checked aria-label="Skip streams that tested or played as off air when moving between playlist tracks" />
+                                            <input type="checkbox" id="skipDeadToggle" checked aria-label="Skip offline streams in playlists" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Close windows on outside click</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="closeOutsideToggle" aria-label="Close windows, the player and the sound panel when you click outside them. The Settings and Theme menus always close" />
+                                            <input type="checkbox" id="closeOutsideToggle" aria-label="Close popups when clicking outside" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Open playlists in the player</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="playlistToPlayerToggle" aria-label="Skip the list view and start the player when you open a playlist file (m3u, m3u8, pls, asx, xspf, wpl)" />
+                                            <input type="checkbox" id="playlistToPlayerToggle" aria-label="Open playlist files directly in the player" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Seek bar style</span>
-                                        <select class="sort-select" id="waveStyleSel" aria-label="What the player's seek bar shows: a waveform (the whole file, or a growing picture for live radio), a plain bar, a live visualizer, or a different one each time the player opens"><option value="bar">Plain bar</option><option value="wave">Waveform</option><option value="viz">Visualizer</option><option value="random">Random</option></select>
+                                        <select class="sort-select" id="waveStyleSel" aria-label="Choose waveform, bar, visualizer, or random"><option value="bar">Plain bar</option><option value="wave">Waveform</option><option value="viz">Visualizer</option><option value="random">Random</option></select>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Performance</span>
-                                        <select class="sort-select" id="perfModeSel" aria-label="How much work the seek bar's waveform and visualizer do: Auto uses the lighter Lite settings on weak devices, Full always uses the detailed ones, Lite always uses the cheaper ones"><option value="auto">Auto</option><option value="full">Full detail</option><option value="lite">Lite (saves CPU)</option></select>
+                                        <select class="sort-select" id="perfModeSel" aria-label="Set waveform and visualizer detail"><option value="auto">Auto</option><option value="full">Full detail</option><option value="lite">Lite (saves CPU)</option></select>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Crossfade</span>
-                                        <select class="sort-select" id="crossfadeSel" aria-label="Overlap the end of one track or station with the start of the next"><option value="0">Off</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
+                                        <select class="sort-select" id="crossfadeSel" aria-label="Blend the end of one track into the next"><option value="0">Off</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
                                     </div>
                                 </details>
                                 <details class="settings-section settings-collapsible">
                                     <summary class="settings-section-title">Recording</summary>
                                     <div class="settings-row">
                                         <span class="settings-label">Split whole-stream files</span>
-                                        <select class="sort-select" id="recSplitSel" aria-label="Start a new file after this long when recording a whole stream"><option value="0">Never</option><option value="1800">Every 30 min</option><option value="3600">Every hour</option><option value="7200">Every 2 hours</option></select>
+                                        <select class="sort-select" id="recSplitSel" aria-label="Split long recordings into new files"><option value="0">Never</option><option value="1800">Every 30 min</option><option value="3600">Every hour</option><option value="7200">Every 2 hours</option></select>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Skip clips shorter than</span>
-                                        <select class="sort-select" id="recMinSel" aria-label="Discard song-by-song clips shorter than this (jingles, ads)"><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="0">Keep all</option></select>
+                                        <select class="sort-select" id="recMinSel" aria-label="Skip short song clips"><option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="0">Keep all</option></select>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Keep partial songs</span>
-                                        <label class="switch"><input type="checkbox" id="recKeepToggle" aria-label="Keep the first and last song even though they were only partly recorded" /><span class="switch-slider"></span></label>
+                                        <label class="switch"><input type="checkbox" id="recKeepToggle" aria-label="Keep partly recorded first and last songs" /><span class="switch-slider"></span></label>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Write ID3 tags (MP3)</span>
-                                        <label class="switch"><input type="checkbox" id="recTagsToggle" checked aria-label="Write title, artist and station tags into song-by-song MP3 files" /><span class="switch-slider"></span></label>
+                                        <label class="switch"><input type="checkbox" id="recTagsToggle" checked aria-label="Add title, artist, and station tags" /><span class="switch-slider"></span></label>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Date / time in song names</span>
-                                        <label class="switch"><input type="checkbox" id="recStampToggle" checked aria-label="Add when each song started to its file name, so the files play back in the order they were recorded" /><span class="switch-slider"></span></label>
+                                        <label class="switch"><input type="checkbox" id="recStampToggle" checked aria-label="Add recording time to song filenames" /><span class="switch-slider"></span></label>
                                     </div>
                                     <div class="settings-row" id="recStampFmtRow">
                                         <span class="settings-label">What to add</span>
-                                        <select class="sort-select" id="recStampFmtSel" aria-label="What to add to song-by-song file names"><option value="number">Song number</option><option value="datetime">Date and time</option><option value="time">Time only</option><option value="date">Date only</option><option value="compact">Compact date and time</option></select>
+                                        <select class="sort-select" id="recStampFmtSel" aria-label="Choose filename timestamp format"><option value="number">Song number</option><option value="datetime">Date and time</option><option value="time">Time only</option><option value="date">Date only</option><option value="compact">Compact date and time</option></select>
                                     </div>
                                     <div class="settings-row" id="recStampPosRow">
                                         <span class="settings-label">Where</span>
-                                        <select class="sort-select" id="recStampPosSel" aria-label="Put it before or after the song title"><option value="before">Before the title</option><option value="after">After the title</option></select>
+                                        <select class="sort-select" id="recStampPosSel" aria-label="Place timestamp before or after title"><option value="before">Before the title</option><option value="after">After the title</option></select>
                                     </div>
                                     <div class="settings-eg" id="recStampEg" aria-live="polite"></div>
                                     <div class="settings-row" id="recDirRow">
                                         <span class="settings-label">Save to a folder</span>
-                                        <label class="switch"><input type="checkbox" id="recDirToggle" aria-label="Ask for a folder and save songs straight into it (Chrome and Edge on desktop)" /><span class="switch-slider"></span></label>
+                                        <label class="switch"><input type="checkbox" id="recDirToggle" aria-label="Choose a save folder (Chrome/Edge desktop)" /><span class="switch-slider"></span></label>
                                     </div>
                                 </details>
                                 <details class="settings-section settings-collapsible">
@@ -3062,21 +3063,24 @@ body.dropping #dropHint { display: flex; }
                                     </div>
                                 </details>
                                 <div class="settings-section">
-                                    <div class="settings-section-title">Backup &amp; History</div>
+                                    <div class="settings-section-title">Backup and restore</div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Backup (.json)<span class="settings-note" id="backupMsg" role="status"></span></span>
-                                        <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save settings, favorites, pinned folders and history as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
+                                        <span class="settings-label">JSON<span class="settings-note" id="backupMsg" role="status"></span></span>
+                                        <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Download settings as JSON">Backup</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Restore settings from JSON">Restore&hellip;</button></span>
                                         <input type="file" id="restoreFile" accept=".json,application/json" hidden />
                                     </div>
+                                </div>
+                                <div class="settings-section">
+                                    <div class="settings-section-title">History</div>
                                     <div class="settings-row">
                                         <span class="settings-label">Recent files</span>
-                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="clearRecentBtn" title="Forget the list of recently opened files">Clear history</button></span>
+                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="clearRecentBtn" title="Clear recently opened files">Clear history</button></span>
                                     </div>
                                 </div>
                                 <div class="settings-section">
                                     <div class="settings-row">
                                         <span class="settings-label">Reset all settings</span>
-                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn" title="Favorites, pinned folders and history are kept">Reset&hellip;</button></span>
+                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn" title="Reset settings; keep favorites, pins, and history">Reset&hellip;</button></span>
                                     </div>
                                 </div>
                             </div>
@@ -3104,7 +3108,7 @@ body.dropping #dropHint { display: flex; }
                                     </div>
                                     <div class="settings-row">
                                         <div class="theme-toggle" id="themeToggle" data-tmode="dark" role="group" aria-label="Choose a theme">
-                                            <button type="button" class="theme-btn" data-theme="auto" title="Follow your system color-scheme preference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span class="theme-btn-label">Auto</span></button>
+                                            <button type="button" class="theme-btn" data-theme="auto" title="Follow system color scheme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span class="theme-btn-label">Auto</span></button>
                                             <button type="button" class="theme-btn" data-dark="dark" data-light="light" data-theme="dark" title="Dark / Light theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 14.5A8.5 8.5 0 119.5 4 7 7 0 0020 14.5z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="theme-btn-label lb-d">Dark</span><span class="theme-btn-label lb-l">Light</span></button>
                                             <button type="button" class="theme-btn" data-dark="hc-dark" data-light="hc-light" data-theme="hc-dark" title="High contrast theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><span class="theme-btn-label lb-d">HC Dark</span><span class="theme-btn-label lb-l">HC Light</span></button>
                                             <button type="button" class="theme-btn" data-dark="concrete" data-light="concrete-light" data-theme="concrete" title="Concrete Signal theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="theme-btn-label">Concrete</span></button>
@@ -3113,7 +3117,7 @@ body.dropping #dropHint { display: flex; }
                                             <button type="button" class="theme-btn" data-dark="dither" data-light="dither-light" data-theme="dither" title="Dither theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path d="M3 3h9v9H3zM12 12h9v9h-9z" fill="currentColor"/></svg><span class="theme-btn-label">Dither</span></button>
                                             <button type="button" class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 9v12"/></svg><span class="theme-btn-label">Pivot</span></button>
                                             <button type="button" class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><span class="theme-btn-label">Chalk</span></button>
-                                            <button type="button" class="theme-btn theme-btn-custom" data-theme="custom" title="Vivid theme — the flat, saturated single-color look built from your picked color (color panel + intensity bar). Other themes get a + version of your color."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
+                                            <button type="button" class="theme-btn theme-btn-custom" data-theme="custom" title="Flat, vivid theme in your chosen color"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
                                         </div>
                                     </div>
                                 </div>
@@ -3122,7 +3126,7 @@ body.dropping #dropHint { display: flex; }
                                     <div class="settings-row">
                                         <span class="settings-label">Change color on every visit</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="randomColorToggle" aria-label="Change the color a step at a time on every visit. Without a picked color: the default look, yellow, green, cyan, blue, magenta, red. With a picked color: the default look, then the picked color turned by 45 degrees more each time until it is back to the picked color" />
+                                            <input type="checkbox" id="randomColorToggle" aria-label="Cycle through colors on each visit" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
@@ -5412,8 +5416,8 @@ const BUTTON_VISIBILITY_GROUPS = [
         { key: "twinSource", label: "Panel source selector", selectors: [".tw-src"] }
     ]},
     { title: "Twin-panel tools", items: [
-        { key: "twinFavorites", label: "Favorites tab", selectors: [".tw-favtab"], compactSelectors: [".tw-favtab"] },
-        { key: "twinRecent", label: "Recently opened tab", selectors: [".tw-rectab"], compactSelectors: [".tw-rectab"] },
+        { key: "twinFavorites", label: "Favorites tab", selectors: [".tw-favtab"], compactSelectors: ['.tw-pane:not([data-tab="fav"]) .tw-favtab'] },
+        { key: "twinRecent", label: "Recently opened tab", selectors: [".tw-rectab"], compactSelectors: ['.tw-pane:not([data-tab="recent"]) .tw-rectab'] },
         { key: "twinZip", label: "Download folder ZIP", selectors: [".tw-zip"], compactSelectors: [".tw-zip"] }
     ]},
     { title: "Twin-panel view mode", items: [
@@ -5447,7 +5451,7 @@ function installButtonVisibilityCss() {
     const compactSelectors = BUTTON_VISIBILITY_OPTIONS.flatMap((item) => (item.compactSelectors || []).map((selector) => `body.trim-buttons-compact ${selector}`));
     if (compactSelectors.length) {
         rules.push(`@media (max-width: 760px) {\n${compactSelectors.join(",\n")} { display: none !important; }\n}`);
-        rules.push('@container twp (max-width: 24em) { body.trim-buttons-compact .tw-tools .tw-favtab, body.trim-buttons-compact .tw-tools .tw-rectab, body.trim-buttons-compact .tw-tools .tw-zip { display: none !important; } }');
+        rules.push('@container twp (max-width: 24em) { body.trim-buttons-compact .tw-pane:not([data-tab="fav"]) .tw-tools .tw-favtab, body.trim-buttons-compact .tw-pane:not([data-tab="recent"]) .tw-tools .tw-rectab, body.trim-buttons-compact .tw-tools .tw-zip { display: none !important; } }');
         rules.push('@container preview-modal (max-width: 34em) { body.trim-buttons-compact #focusBtn, body.trim-buttons-compact #fitBtn, body.trim-buttons-compact #imgFitBtn, body.trim-buttons-compact #imgActualBtn, body.trim-buttons-compact #infoBtn, body.trim-buttons-compact #copyLinkBtn, body.trim-buttons-compact #downloadBtn, body.trim-buttons-compact #rawBtn { display: none !important; } }');
         rules.push('@container single-player (max-width: 34em) { body.trim-buttons-compact .player-ab-btn, body.trim-buttons-compact .player-speed-btn, body.trim-buttons-compact .player-wave-btn, body.trim-buttons-compact #infoBtn, body.trim-buttons-compact #copyLinkBtn, body.trim-buttons-compact #downloadBtn, body.trim-buttons-compact #rawBtn { display: none !important; } }');
     }
@@ -5579,7 +5583,10 @@ function initButtonVisibility() {
     applyButtonVisibility();
 }
 
-// Reset only this viewer's preferences; localStorage is shared by every app on the same origin. User data (favorites/pins/history/sources/learned hosts) is preserved.
+// Reset only this viewer's preferences; localStorage is shared by every app on the same origin.
+// MAINTENANCE: when adding/changing a persisted user preference, update this canonical list.
+// It drives Reset and the Debug > Page storage markers; BACKUP_SETTING_KEYS below filters
+// out transient/navigation state. Keep favorites, pins, history, learned hosts and source URLs out.
 const RESET_SETTING_KEYS = [
     "theme", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
     "skipDeadStreams", "treeHidden", "playerBtnStyle", "closeOnOutsideClick",
@@ -15563,7 +15570,7 @@ function renderRecentMain(mainEl) {
         } else {
             html = `<div class="stats-bar">
           <span class="stat">${icons.clock}${list.length} recently opened ${list.length === 1 ? "file" : "files"}</span>
-          <button type="button" class="stat stat-link" data-act="clear-recent" title="Forget the list of recently opened files">Clear history</button>
+          <button type="button" class="stat stat-link" data-act="clear-recent" title="Clear recently opened files">Clear history</button>
         </div>
         <div class="main-content"><div class="file-list list-columns rv-list" id="fileItems">`;
             for (const g of groups) {
@@ -15593,41 +15600,86 @@ function leaveRecent() {
     document.getElementById("treePanel").classList.toggle("visible", treeShown());
 }
 
-// ---- Backup and restore ----
-// localStorage is shared by every app on the same origin, so only the keys named here are ever read, removed or written.
-const BACKUP_DATA_KEYS = ["pinnedFolders", "favoriteFiles", "songsHeard", "noCorsHosts", "extraRecent", "previewJsonUrl", RECENT_KEY];
-const backupKeys = () => Array.from(new Set([...RESET_SETTING_KEYS, ...BACKUP_DATA_KEYS]));
+// ---- Settings backup and restore ----
+// Never back up the shared localStorage wholesale. This allowlist is derived from the
+// reset list, with visit/session state excluded; only explicit user preferences travel.
+const BACKUP_EXCLUDED_STATE_KEYS = new Set(["themeRandomLast", "glyphPos", "treeExpanded", "previewFilesFrom"]);
+const BACKUP_SETTING_KEYS = RESET_SETTING_KEYS.filter((key) => !BACKUP_EXCLUDED_STATE_KEYS.has(key));
+const backupKeys = () => BACKUP_SETTING_KEYS;
+
+// twinState mixes useful layout preferences with the current source/folder paths. Preserve
+// split, orientation, swap, active pane, and each pane's view/sort, but never export paths
+// or a reference to a local/remote source. This also sanitizes legacy v1 backups on restore.
+function backupSettingValue(key, value) {
+    if (key !== "twinState") return value;
+    try {
+        const saved = JSON.parse(value);
+        if (!saved || typeof saved !== "object" || Array.isArray(saved)) return null;
+        const panes = Array.isArray(saved.panes) ? saved.panes.slice(0, 2).map((pane) => {
+            if (!pane || typeof pane !== "object") return null;
+            return {
+                source: "hosted",
+                path: [],
+                view: pane.view === "grid" ? "grid" : "list",
+                sort: typeof pane.sort === "string" ? pane.sort : "name-asc",
+                hosted: []
+            };
+        }).filter(Boolean) : [];
+        const ratio = Number(saved.r);
+        return JSON.stringify({
+            on: saved.on === true,
+            r: Number.isFinite(ratio) ? Math.max(0, Math.min(100, ratio)) : 50,
+            flip: saved.flip === true,
+            vert: saved.vert === true,
+            active: saved.active === 1 ? 1 : 0,
+            panes
+        });
+    } catch (e) { return null; }
+}
 function backupBuild() {
     const data = {};
-    for (const k of backupKeys()) {
-        let v = null;
-        try { v = store.getItem(k); } catch (e) { swallow(e); }
-        if (typeof v === "string") data[k] = v;
+    for (const key of backupKeys()) {
+        let value = null;
+        try { value = store.getItem(key); } catch (e) { swallow(e); }
+        if (typeof value !== "string") continue;
+        const safeValue = backupSettingValue(key, value);
+        if (typeof safeValue === "string") data[key] = safeValue;
     }
-    return { app: "file-viewer-backup", version: 1, created: new Date().toISOString(), data };
+    return { app: "file-viewer-backup", version: 2, kind: "settings", created: new Date().toISOString(), data };
 }
-function backupMsg(t) { const el = document.getElementById("backupMsg"); if (el) el.textContent = t; }
+function backupMsg(message) { const el = document.getElementById("backupMsg"); if (el) el.textContent = message; }
 function backupExport() {
-    const o = backupBuild(), n = Object.keys(o.data).length, name = "file-viewer-backup-" + o.created.slice(0, 10) + ".json";
-    recSave(new Blob([JSON.stringify(o, null, 2)], { type: "application/json" }), name);
+    const backup = backupBuild(), count = Object.keys(backup.data).length;
+    const name = "file-viewer-settings-" + backup.created.slice(0, 10) + ".json";
+    recSave(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }), name);
     backupMsg("");
-    announce(`Backup saved: ${n} items`);
+    announce(`Settings backup saved: ${count} preferences`);
 }
 async function backupRestore(file) {
-    let o = null;
-    try { o = JSON.parse(await file.text()); } catch (e) { swallow(e); }
-    const data = o && o.app === "file-viewer-backup" && o.data && typeof o.data === "object" ? o.data : null;
-    if (!data) { backupMsg("Not a backup file"); return; }
-    const allowed = new Set(backupKeys()), keys = Object.keys(data).filter((k) => allowed.has(k) && typeof data[k] === "string");
-    if (!keys.length) { backupMsg("Backup is empty"); return; }
-    for (const k of allowed) { try { store.removeItem(k); } catch (e) { swallow(e); } }
-    for (const k of keys) { try { store.setItem(k, data[k]); } catch (e) { swallow(e); } }
+    let backup = null;
+    try { backup = JSON.parse(await file.text()); } catch (e) { swallow(e); }
+    const data = backup && backup.app === "file-viewer-backup" &&
+        (backup.version === 1 || backup.version === 2) && backup.data &&
+        typeof backup.data === "object" && !Array.isArray(backup.data) ? backup.data : null;
+    if (!data) { backupMsg("Not a settings backup"); return; }
+
+    const allowed = new Set(backupKeys()), restored = [];
+    for (const [key, value] of Object.entries(data)) {
+        if (!allowed.has(key) || typeof value !== "string") continue;
+        const safeValue = backupSettingValue(key, value);
+        if (typeof safeValue === "string") restored.push([key, safeValue]);
+    }
+    // Do not clear the current settings when the file contains only legacy user data or unknown keys.
+    if (!restored.length) { backupMsg("No saved preferences found"); return; }
+
+    for (const key of allowed) { try { store.removeItem(key); } catch (e) { swallow(e); } }
+    for (const [key, value] of restored) { try { store.setItem(key, value); } catch (e) { swallow(e); } }
     location.reload();
 }
 function wireBackup() {
     $("backupBtn").addEventListener("click", backupExport);
     $("restoreBtn").addEventListener("click", () => $("restoreFile").click());
-    $("restoreFile").addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) backupRestore(f); });
+    $("restoreFile").addEventListener("change", (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ""; if (file) backupRestore(file); });
     $("clearRecentBtn").addEventListener("click", recentClearAsk);
 }
 
@@ -21351,7 +21403,14 @@ function dbgBuild() {
             kv("custom color", E(g("themeCustomColor") || "none") + " \u00b7 intensity " + E(g("themeColorIntensity") || "default") + " \u00b7 muted " + E(g("themeMutedColors") || "\u2014") + " \u00b7 random per visit " + E(g("themeRandomColor") || "off"));
             kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
             kv("outside click", closeOnOutsideClick ? "closes windows (Settings and Theme menus always close)" : "windows stay open (Settings and Theme menus still close)");
+            // DEBUG-MENU MAINTENANCE: keep this live summary aligned with the user-facing settings.
+            // New persisted preferences must join RESET_SETTING_KEYS (for Reset and Debug storage markers)
+            // and BACKUP_SETTING_KEYS below will include it unless it is explicitly transient state.
+            // Add/update a readable diagnostic row here when its active value matters.
             kv("text size", currentFontSize + " px interface \u00b7 " + previewFontSize + " preview");
+            const hiddenLabels = BUTTON_VISIBILITY_OPTIONS.filter((item) => hiddenButtonKeys.has(item.key)).map((item) => item.label);
+            kv("button visibility", (hiddenLabels.length ? hiddenLabels.length + " hidden: " + clip(hiddenLabels.join(", "), 150) : "all optional buttons shown") + " \u00b7 narrow-screen trim " + (compactButtonVisibility ? "on" : "off"));
+            kv("settings backup", BACKUP_SETTING_KEYS.length + " preference keys \u00b7 library/history data excluded");
             kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
             kv("source", (LOCAL.active ? (LOCAL.virtual ? LOCAL.vlabel + " library" : "local folder") : PREVIEW.active ? "preview " + E(PREVIEW.label) : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");
             kv("api / repo library", API_STATS.url || LOCAL.virtual ? E(API_STATS.name || LOCAL.name) + " \u00b7 " + API_STATS.count + " " + API_STATS.unit + " \u00b7 fetched " + API_STATS.opened + " \u00b7 failed " + API_STATS.failed + (API_STATS.last ? " \u00b7 last error: " + E(clip(API_STATS.last, 90)) : "") + " \u00b7 " + E(clip(API_STATS.url || LOCAL.virtual, 80)) : PREVIEW.active && PREVIEW.radioSet.size ? "radio API preview \u00b7 " + PREVIEW.radioSet.size + " playlists" : "none");
