@@ -1314,7 +1314,7 @@ html[data-theme="concrete"] .tw-selbar { background: var(--yellow); color: var(-
 @media (pointer: coarse) { :root { --ctl: 2.25rem; } }
 .player-controls-row .playlist-btn:not(.player-play-btn), .playlist-bar .playlist-controls .playlist-btn, #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) { width: var(--ctl); height: var(--ctl); min-width: 0; min-height: 0; padding: 0; flex-shrink: 0; }
 .playlist-bar .playlist-btn .btn-txt { padding-right: 0.2rem; }
-/* Header action buttons (star, info, link, download, open) are a little larger than playlist-bar ones; Play and Close shrank by 25%, so the header is no taller than before. */
+/* Header action buttons are a little larger than playlist-bar ones; Play and Close shrank 25%, so the header is no taller. */
 #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) { width: max(var(--ctl), 2rem); height: max(var(--ctl), 2rem); }
 #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) svg { width: 17px; height: 17px; }
 /* Desktop: the preview header hugs its buttons (the 0.6rem top and bottom padding was dead space). */
@@ -1735,7 +1735,7 @@ html[data-theme="concrete"] .breadcrumb.fade-end,
 html[data-theme="concrete"] .breadcrumb.fade-start.fade-end { -webkit-mask-image: none; mask-image: none; }
 html[data-theme="concrete"] .header { background: var(--yellow); color: var(--ink); border-bottom: var(--bw) solid var(--line); }
 html[data-theme="concrete"] .logo { color: var(--ink); font-size: 1.15rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; }
-/* The mono face tops out at its regular bold, so weight 900 changes nothing; a thin text stroke thickens the glyphs (text-shadow is disabled in this theme). */
+/* The mono face tops out at its regular bold, so weight 900 changes nothing; a thin text stroke thickens the glyphs. */
 html[data-theme="concrete"] .logo span { -webkit-text-stroke: 0.9px currentColor; paint-order: stroke fill; }
 html[data-theme="concrete"] .header .breadcrumb-item { color: var(--ink); font-weight: 800; }
 @media (hover: hover) {
@@ -2100,7 +2100,7 @@ body.twin-on .header-actions { margin-left: auto; }
 .tw-pane { container: twp / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-primary); border: var(--bw) solid var(--border-color); border-top: 2px solid var(--border-color); transition: opacity 0.12s ease; }
 /* The active panel (target of Tab, the keyboard and the copy-folder button) is framed in the accent colour with a tinted header; the other is quieter. */
 .tw-pane.active { border-top-color: var(--accent); outline: 2px solid var(--accent); outline-offset: calc(-1 * var(--bw) - 1px); z-index: 1; }
-/* 0.9, not lower: the dimming is also applied to the muted metadata text, which must stay readable (4.5:1) in the light themes, where 0.88 dipped just under. */
+/* 0.9, not lower: the dimming also hits the muted metadata text, which must stay 4.5:1 in light themes (0.88 dipped under). */
 .tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.9; }
 .tw-pane:not(.active) .tw-head { background: var(--bg-secondary); color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .tw-pane { transition: none; } }
@@ -2230,7 +2230,7 @@ body.tw-img-1x .tw-vbody .preview-image, body.tw-img-1x .tw-gal-main .preview-im
     .tw-rail .gal-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
     .tw-rail[data-kind="image"] .gal-item { width: 4.25rem; }
 }
-/* Windows opened from the player (playlist, songs heard, recordings) follow it: inside a panel they open inside that panel, over the player, with the normal-window look. */
+/* Windows opened from the player follow it: inside a panel they open inside that panel, over the player, with the normal-window look. */
 .modal-overlay.tw-embedded:not(#modal) { position: absolute; inset: 0; z-index: 6; transition: none; touch-action: auto; }
 .modal-overlay.tw-embedded:not(#modal) .modal { max-width: min(560px, 100%); max-height: 100%; transform: none; transition: none; }
 .modal-overlay.tw-embedded.tw-narrow:not(#modal) { padding: 0; }
@@ -2663,7 +2663,7 @@ html[data-theme="pivot"] .search-input { border-color:var(--border-strong); }
 /* Dither is strictly black and white: the Vivid button's icon follows the text color until a color is picked */
 html[data-theme="dither"] .theme-toggle:not(.custom-color-active) .theme-btn-custom svg { color:currentColor; }
 
-/* Forced-colors: dark themes keep their own contrast-checked palette (Windows' flattens bevels/stripes into plain boxes); light themes stay on the Windows palette. Vivid/Concrete opt out above. */
+/* Forced-colors: dark themes keep their own contrast-checked palette; light themes stay on the Windows palette. Vivid/Concrete opt out above. */
 html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([data-variant="light"]),
 html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([data-variant="light"]) *,
 html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([data-variant="light"]) *::before,
@@ -4511,8 +4511,7 @@ const PlayerGlyphs = (() => {
     return api;
 })();
 
-// Glyph advances on: tile click during playback, replacing a played station, or 1 min real play time.
-// Pauses, stalls, rebuilds, reconnects, and failed starts do not advance it.
+// Glyph advances on: tile click during playback, replacing a played station, or 1 min real play time. Pauses, stalls, rebuilds, reconnects, and failed starts do not advance it.
 const GLYPH_STEP_MS = 60000, GLYPH_REAL_MS = 3000;
 const autoSwapRegistry = new Map();
 let autoSwapVisibilityWired = false;
@@ -4752,8 +4751,7 @@ function saveTheme(e) {
     if (customColor()) applyCustomColor();
     syncThemeColorMeta();
 }
-// Outside-press closes Settings/Theme and swallows the next click.
-// A click on the other menu's button still goes through.
+// Outside-press closes Settings/Theme and swallows the next click. A click on the other menu's button still goes through.
 let menuSwallow = false;
 document.addEventListener("pointerdown", () => { menuSwallow = false; }, true);
 document.addEventListener("click", (e) => {
@@ -4795,8 +4793,7 @@ const MUTED_COLORS_KEY = "themeMutedColors";
 const COLOR_INTENSITY_KEY = "themeColorIntensity";
 const DEFAULT_COLOR_INTENSITY = 60;
 const DEPTH_KEY = "uiDepth";
-// Per-visit color cycle (off by default), one step per load.
-// Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
+// Per-visit color cycle (off by default), one step per load. Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
 const RANDOM_COLOR_KEY = "themeRandomColor", RANDOM_LAST_KEY = "themeRandomLast";
 const RANDOM_COLORS = [null, "#ffd500", "#22c55e", "#06d6e0", "#2f6bff", "#e61fd0", "#ff2d2d"]; // null = default (no tint)
 const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP; // steps 1..8 turn the picked color by 45..360 degrees; step 0 is the default look
@@ -5043,8 +5040,7 @@ function parseCssColor(str) {
     if (m) return "#" + [1, 2, 3].map((i) => clampNum(Math.round(+m[i]), 0, 255).toString(16).padStart(2, "0")).join("");
     return null;
 }
-// Custom color keeps theme lightness structure and applies the picked hue.
-// (high-contrast keeps pure black/white, contrast re-checked). Concrete re-tints its own palette.
+// Custom color keeps theme lightness structure and applies the picked hue. (high-contrast keeps pure black/white, contrast re-checked). Concrete re-tints its own palette.
 function applyTintColor() {
     const rootEl = document.documentElement, root = rootEl.style;
     const activeColor = muteColorAtIntensity(customColor(), colorIntensity);
@@ -5147,8 +5143,7 @@ function applyVividColor() {
     newVals["--bg-tertiary"] = activeColor;
     newVals["--bg-hover"] = activeColor;
     newVals["--accent"] = activeColor;
-    // Borders/hover need a lightness nudge or they'd be invisible
-    // against an identical fill color.
+    // Borders/hover need a lightness nudge or they'd be invisible against an identical fill color.
     newVals["--border-color"] = visibleVariant(activeColor, activeColor, 3, 60);
     newVals["--accent-hover"] = visibleVariant(activeColor, activeColor, 1.6, 30);
     newVals["--accent-solid"] = activeColor;
@@ -5313,8 +5308,7 @@ function renderThemeSwatches() {
         return `<button type="button" class="theme-swatch" data-color="${p.color}" aria-label="${p.name} preset" title="${p.name} — ${p.color}" style="background:${p.color}"></button>`;
     }).join("");
 }
-// Reset only this viewer's preferences; localStorage is shared by every app on the same origin.
-// User data (favorites/pins/history/sources/learned hosts) is preserved.
+// Reset only this viewer's preferences; localStorage is shared by every app on the same origin. User data (favorites/pins/history/sources/learned hosts) is preserved.
 const RESET_SETTING_KEYS = [
     "theme", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
     "skipDeadStreams", "treeHidden", "playerBtnStyle", "closeOnOutsideClick",
@@ -5481,8 +5475,7 @@ function setThumbSize(v) {
 }
 function wireThumbSize() {
     document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".ts-ctl [data-ts]"); if (b) setThumbSize(b.dataset.ts); });
-    // Ctrl+wheel (or trackpad pinch) adjusts grid thumbnail size.
-    // is attached only while Ctrl is held or a pinch is under way, so normal scrolling is never delayed.
+    // Ctrl+wheel (or trackpad pinch) adjusts grid thumbnail size. is attached only while Ctrl is held or a pinch is under way, so normal scrolling is never delayed.
     let last = 0, armed = false, ctrlDown = false, idle = 0;
     const onWheel = (e) => {
         if (!e.ctrlKey || !e.target.closest || !e.target.closest(".file-grid")) return;
@@ -5553,8 +5546,7 @@ function preprocessFiles(nodes, pathPrefix = "") {
     const parentLower = pathPrefix.toLowerCase();
     const parentNorm = parentLower.replace(/[^a-z0-9]+/g, " ").trim();
     for (const node of nodes) {
-        // Sanitize categories in place once (used in class/data attributes).
-        // sizeFormatted is dropped only when a byte size makes it redundant; older indexes carry only the text.
+        // Sanitize categories in place once (used in class/data attributes). sizeFormatted is dropped only when a byte size makes it redundant; older indexes carry only the text.
         if (node.type === "file") {
             if (typeof node.size === "number" || typeof node.sizeFormatted !== "string") delete node.sizeFormatted;
             if (!CAT_SET.has(node.category)) node.category = "other";
@@ -5606,8 +5598,7 @@ function isSubsequence(query, norm) {
     }
     return qi === qn;
 }
-// Fuzzy-subsequence score of `query` in `str`; null if its characters don't all appear in order.
-// Rewards consecutive runs, word-boundary hits and earlier positions.
+// Fuzzy-subsequence score of `query` in `str`; null if its characters don't all appear in order. Rewards consecutive runs, word-boundary hits and earlier positions.
 function fuzzySubsequenceScore(query, str, boundarySet) {
     let qi = 0, score = 0, prevIndex = -2, consecutiveRun = 0, firstIndex = -1;
     const sl = str.length, ql = query.length;
@@ -5631,8 +5622,7 @@ function fuzzySubsequenceScore(query, str, boundarySet) {
     return score;
 }
 
-// Scores an item against the query (null = no match). Tiers rank precise matches above loose ones:
-// Match tiers: full path > all tokens > single token > fuzzy subsequence.
+// Scores an item against the query (null = no match). Tiers rank precise above loose: full path > all tokens > single token > fuzzy subsequence.
 function scoreSearchItem(query, tokens, compactQuery, item) {
     const rawKey = item.searchKey;
     const normKey = item.normalizedKey;
@@ -5681,10 +5671,8 @@ function scoreSearchItem(query, tokens, compactQuery, item) {
 }
 
 // ---- Search filters ----
-// key:value words narrow results and combine with ordinary (fuzzy) words:
-//   ext:m3u,m3u8  type:folder|file|<category>  size:>1mb size:<500kb size:10kb..2mb
-//   newer:7d older:3m (d, w, m, y)  after:2026-01-01 before:2026-06-30  in:folder (path contains)
-//   sort:new|old|big|small|name orders matches instead of by relevance
+// key:value words narrow results and combine with ordinary (fuzzy) words: ext:m3u,m3u8  type:folder|file|<category>  size:>1mb size:<500kb size:10kb..2mb
+//   newer:7d older:3m (d, w, m, y)  after:2026-01-01 before:2026-06-30  in:folder (path contains) sort:new|old|big|small|name orders matches instead of by relevance
 // A leading minus inverts a filter (-ext:json) or excludes a word (-backup).
 const SEARCH_UNITS = { b: 1, kb: 1024, mb: 1048576, gb: 1073741824, tb: 1099511627776 };
 function parseSize(v) {
@@ -5766,8 +5754,7 @@ function showRecentlyChanged() {
 
 // Rank items: apply filters, then fuzzy score (+ current-folder bonus).
 const SEARCH_COLLATOR = new Intl.Collator(undefined, { numeric: true });
-// Refine by rescanning previous matches when the query only narrows.
-// Not used with newer:/older: or when the text has anything but letters, digits and spaces.
+// Refine by rescanning previous matches when the query only narrows. Not used with newer:/older: or when the text has anything but letters, digits and spaces.
 let rankCache = null;
 function rankSearch(items, q, here) {
     const { text, tests, sort, fsig } = parseSearch(q);
@@ -5802,8 +5789,7 @@ function searchFiles(query) {
 }
 
 // ---- Loudness leveler (on by default) ----
-// Audio chain: source -> [compressor] -> leveler -> makeup -> EQ -> limiter -> out (EBU R128 loudness).
-// K-weighted 3s window (silence ignored); limiter handles peaks.
+// Audio chain: source -> [compressor] -> leveler -> makeup -> EQ -> limiter -> out (EBU R128 loudness). K-weighted 3s window (silence ignored); limiter handles peaks.
 const LEVEL_TARGET_LUFS = 16;   // stream loudness at the level gain's output, as -LUFS (-16 LUFS)
 const LEVEL_POST_DB = 14;       // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
@@ -5848,8 +5834,7 @@ function applyLevelModeAll() {
     activeLevelers.forEach((lv) => applyLevelMode(lv));
     updateDeess();
 }
-// Pure leveler control law (testable): e=block energy, now=ms.
-// Returns the dB the level gain should move toward, or null to hold (silence, paused, too little data).
+// Pure leveler control law (testable): e=block energy, now=ms. Returns the dB the level gain should move toward, or null to hold (silence, paused, too little data).
 function levelUpdate(lv, e, now) {
     const blocks = lv.blocks;
     blocks.push({ t: now, e });
@@ -5883,8 +5868,7 @@ function levelUpdate(lv, e, now) {
 function newLevelState(now) {
     return { blocks: [], gainDb: LEVEL_START_DB, lufs: null, lastUpdate: now, fastUntil: now + 6000 };
 }
-// Per-element fade gain prevents clicks on load/pause/start.
-// softPause fades out; station changes cut old and fade in new.
+// Per-element fade gain prevents clicks on load/pause/start. softPause fades out; station changes cut old and fade in new.
 const FADE_IN_S = 0.2, FADE_OUT_S = 0.08;
 function fadeTo(lv, target, secs) {
     if (!lv.fade || !audioCtx) return;
@@ -6043,8 +6027,7 @@ function setupAudioNormalization(mediaElement) {
         ensureAudioGraph();
         // Try during setup, then retry from the media play event if autoplay policy kept it suspended.
         if (audioCtx.state === "suspended") audioCtx.resume().catch((err) => swallow(err));
-        // Reuse the single MediaElementAudioSourceNode per element.
-        // left disconnected it keeps the element silent, since its audio reaches the speakers only through it.
+        // Reuse the single MediaElementAudioSourceNode per element. left disconnected it keeps the element silent, since its audio reaches the speakers only through it.
         let source = mediaSources.get(mediaElement);
         if (!source) {
             source = audioCtx.createMediaElementSource(mediaElement);
@@ -6053,8 +6036,7 @@ function setupAudioNormalization(mediaElement) {
         } else if (levelers.get(mediaElement)) {
             return; // already routed through a live leveler: rebuilding it would reset a playing stream
         }
-        // Leveler is per wiring; reused elements get a fresh leveler.
-        // Clear the node's outputs first (a setup that failed midway may have left it wired straight to audioPost).
+        // Leveler is per wiring; reused elements get a fresh leveler. Clear the node's outputs first (a setup that failed midway may have left it wired straight to audioPost).
         try { source.disconnect(); } catch (e) { swallow(e); }
         // From here the element is heard only through the graph, so a failure below must not leave it unplugged.
         try {
@@ -6105,14 +6087,12 @@ const EQ_GROUPS = [
     ["Speakers and speech", ["Small speakers", "Speech"]],
     ["Genre", ["Rock", "Pop", "Jazz", "Classical", "Electronic", "Hip-hop", "Acoustic", "Metal", "Country", "R&B"]],
 ];
-// De-esser: Linkwitz-Riley split; compress highs only.
-// De-esser threshold tracks volume/mode; makeup gain is neutralized.
+// De-esser: Linkwitz-Riley split; compress highs only. De-esser threshold tracks volume/mode; makeup gain is neutralized.
 const DEESS_HZ = 5500, DEESS_RATIO = 4, DEESS_KNEE = 0;
 const DEESS_THRESH_REL = -28;
 const DEESS_PROG_LEVELED = -2;  // program level at this stage with leveling on (-16 LUFS leveled, +14 dB make-up), at full volume
 const DEESS_PROG_RAW = -12;
-// Crossfeed: delayed low-passed cross-channel mix for headphone comfort.
-// The direct path only loses bass (low shelf), so a centered bass note keeps its level (0.7 + 0.33).
+// Crossfeed: delayed low-passed cross-channel mix for headphone comfort. The direct path only loses bass (low shelf), so a centered bass note keeps its level (0.7 + 0.33).
 const XFEED_HZ = 700, XFEED_DELAY = 0.0003, XFEED_SHELF_DB = -3.1, XFEED_CROSS = 0.33;
 // Widener: mid/side with the side signal raised by WIDE_K. L' = (1+k)/2 L + (1-k)/2 R, R' mirrored;
 // identical content (voices, bass) is untouched, only the difference is widened.
@@ -6195,8 +6175,7 @@ function getEqState() {
 function saveEqState() {
     try { store.setItem(EQ_KEY, JSON.stringify(eqState)); } catch (e) { swallow(e); }
 }
-// While Bypass is held, EQ, mono, crossfeed, widener and balance are skipped to hear the original.
-// Leveling stays on so the comparison isn't decided by loudness.
+// While Bypass is held, EQ, mono, crossfeed, widener and balance are skipped to hear the original. Leveling stays on so the comparison isn't decided by loudness.
 let eqBypass = false;
 function applyEq() {
     const btn = document.getElementById("eqBtn");
@@ -6543,8 +6522,7 @@ function setWaveMode(m) {
 // UI cycles real styles (Random is a Settings-only mode).
 const cycleWaveMode = () => setWaveMode(waveMode === "bar" ? "viz" : waveMode === "viz" ? "wave" : "bar");
 // ---- Performance profile (Settings > Player > Performance) ----
-// Auto selects Lite on weak devices or slow frames; Full/Lite force mode.
-// Debug Performance edits live; some values apply next frame, others next file/player.
+// Auto selects Lite on weak devices or slow frames; Full/Lite force mode. Debug Performance edits live; some values apply next frame, others next file/player.
 const PERF_KEY = "perfMode";
 const PERF_PROFILES = {
     full: { vizMs: 50, vizBars: 48, vizFft: 1024, waveDrawEvery: 2, waveSps: 2, waveNear: 60, waveMaxMb: 40, waveMaxMin: 20, dprCap: 3 },
@@ -6614,8 +6592,7 @@ function wavePct(hist, total, p) {
 }
 const waveFar = (d) => WAVE_FAR_C * Math.log(1 + d / WAVE_FAR_C);
 const waveFarInv = (v) => WAVE_FAR_C * (Math.exp(v / WAVE_FAR_C) - 1);
-// Map time <-> bar position around playhead (1:1 near playhead, compressed tails).
-// With under a minute of cache each side the axis is linear.
+// Map time <-> bar position around playhead (1:1 near playhead, compressed tails). With under a minute of cache each side the axis is linear.
 function waveAxis(rs, re, t0) {
     t0 = Math.min(re, Math.max(rs, t0));
     const b1 = Math.max(rs, t0 - PERF.v.waveNear), b2 = Math.min(re, t0 + PERF.v.waveNear);
@@ -7263,7 +7240,7 @@ function wireWaveform(mediaEl, seek, getRange) {
 }
 
 // ---- Crossfade between tracks and stations ----
-// With a length set, a switch keeps the playing stream alive ("ghost": element parked outside the player), connects the new one and, once it really plays, fades old out and new in together (equal-power, one gain node per stream).
+// With a length set, a switch keeps the playing stream alive ("ghost": element parked outside the player) and crossfades once the new one really plays (equal-power, one gain per stream).
 // A file also advances that many seconds before its end so the tail overlaps. A stream that was not playing (or has no Web Audio) switches as before.
 const XFADE_CHOICES = [0, 2, 4, 6, 8, 12];
 let xfadeSecs = null;
@@ -7858,8 +7835,7 @@ function wireUiOnce() {
     initControlsFit();
     TWIN.init();
 }
-// Two-phase index: lean index renders top level fast; full index hydrates details.
-// Until then an opened folder shows a placeholder.
+// Two-phase index: lean index renders top level fast; full index hydrates details. Until then an opened folder shows a placeholder.
 const LEAN_INDEX_URL = "./file_index_lean.json";
 const FULL_INDEX_URL = "./file_index.json";
 // The head script already started both downloads, so the first request for each just collects it (later ones, e.g. retries, fetch again).
@@ -8412,8 +8388,7 @@ function copyStreamInfo() {
         const item = currentPlaylist[currentPlaylistIndex];
         if (!item || !item.url) return;
 
-        // Preserve original M3U headers; synthesize one for formats that
-        // normalize entries to title + URL without an EXTINF header.
+        // Preserve original M3U headers; synthesize one for formats that normalize entries to title + URL without an EXTINF header.
         const header = String(item.header || "").trim();
         const title = String(item.title || "").replace(/[\r\n]+/g, " ").trim();
         const streamHeader = header || (title ? `#EXTINF:-1,${title}` : "");
@@ -8560,8 +8535,7 @@ function safeJsonParse(str, fallback) {
     }
 }
 // ---- Multi-select (main list and grid; twin panels keep their own copy inside TWIN) ----
-// Selection: click/long-press, Ctrl/Cmd toggle, Shift range, X toggle, Ctrl/Cmd+A/I, Esc clear.
-// While anything is selected a plain click toggles instead of opening.
+// Selection: click/long-press, Ctrl/Cmd toggle, Shift range, X toggle, Ctrl/Cmd+A/I, Esc clear. While anything is selected a plain click toggles instead of opening.
 const SEL = { map: new Map(), anchor: null, folder: "", suppress: false, bar: null };
 function selKeyOf(card) {
     if (!card || card.classList.contains("parent-dir")) return null;
@@ -8767,7 +8741,7 @@ async function selPlayList(list) {
     }
 }
 // ---- Export as .m3u ----
-// One playlist from the selection: playlists are read and their stations merged (duplicates once, logos and tags kept); sounds and videos become one entry each. Local-folder entries (blob: links) can't be saved.
+// One playlist from the selection: playlists are read and merged (duplicates once, logos and tags kept); sounds and videos become one entry each. Local-folder entries (blob:) can't be saved.
 let m3uExportBusy = false;
 async function exportM3u(paths, name) {
     if (m3uExportBusy) return;
@@ -9099,8 +9073,7 @@ function setTreeHidden(h) {
     document.getElementById("treePanel").classList.toggle("visible", treeShown());
     announce(h ? "List without the folder tree" : "Folder tree shown");
 }
-// Choosing a view while twin panels are open leaves twin mode. Choosing the shown view repeats its action:
-// Thumbnails step small/medium/big; Tree resets the folder tree width.
+// Choosing a view while twin panels are open leaves twin mode. Repeating the shown view acts again: Thumbnails steps small/medium/big; Tree resets the tree width.
 function viewBtnClick(v) {
     if (v === "recent" && currentView === "recent" && !document.body.classList.contains("twin-on")) { setView(viewBeforeRecent); return; } // pressed again: back to where it came from
     if (document.body.classList.contains("twin-on")) {
@@ -9240,8 +9213,7 @@ function hashToPath() {
     if (!raw) return [];
     return raw.split("/").filter(Boolean).map(safeDecode);
 }
-// decodeURIComponent throws on a malformed escape (a stray "%"); keep
-// the text as it is instead.
+// decodeURIComponent throws on a malformed escape (a stray "%"); keep the text as it is instead.
 function safeDecode(s) {
     try { return decodeURIComponent(s); } catch (err) { return s; }
 }
@@ -10153,8 +10125,7 @@ function parsePlaylistItems(text, base, asM3u) {
                     const commaIndex = line.indexOf(",");
                     if (commaIndex !== -1) currentTitle = line.substring(commaIndex + 1).trim();
                 } else if (line.startsWith("#")) {
-                    // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP)
-                    // that belong to this entry's header block.
+                    // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP) that belong to this entry's header block.
                     currentHeaderLines.push(line);
                 } else {
                     const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(line) ? line : /\/$/.test(dir) || !dir ? dir + line : abs(line);
@@ -10196,8 +10167,7 @@ function parsePlaylistItems(text, base, asM3u) {
         return [];
     }
 }
-// True when the text is one of the supported playlist formats with at least two playable entries.
-// Two, not one: a single link alone doesn't make a data or prose file a playlist.
+// True when the text is one of the supported playlist formats with at least two playable entries. Two, not one: a single link alone doesn't make a data or prose file a playlist.
 function looksLikePlaylistText(text) {
     try {
         return parsePlaylistItems(text, "").length > 1;
@@ -10576,8 +10546,7 @@ const BTN_STYLES = ["icons", "mixed", "labels", "full"];
 let skipDeadStreams = true;
 let closeOnOutsideClick = false; // off by default: a stray click outside a window no longer closes it
 const CLOSE_OUTSIDE_KEY = "closeOnOutsideClick"; // key kept from when it only covered the player, so saved choices carry over
-// One rule for every window and panel: a press outside closes it only while the setting is on.
-// Settings/Theme menus always close (setupDropdown); do not route them through this.
+// One rule for every window and panel: a press outside closes it only while the setting is on. Settings/Theme menus always close (setupDropdown); do not route them through this.
 function backdropHit(e) { return closeOnOutsideClick && e.target === e.currentTarget; }
 let playlistToPlayer = false; // off by default: opening an m3u/m3u8 shows its list (text) first, and Play starts it
 const PL_TO_PLAYER_KEY = "playlistToPlayer";
@@ -11214,8 +11183,7 @@ async function probeStream(url, signal) {
     if (r && r.s === "bad" && upgraded) return { s: "blocked" };
     return r || { s: "bad" };
 }
-// Tests one stream and stores the result. Resolves to the record, or
-// null if the test was cancelled.
+// Tests one stream and stores the result. Resolves to the record, or null if the test was cancelled.
 async function testStream(url, opts) {
     opts = opts || {};
     const host = hostKey(url);
@@ -12150,8 +12118,7 @@ function startNowPlaying(session) {
                 npDebugSource(session, id, "error", { failures: n, error: msg });
                 if (n >= 3 && !npBad.has(key)) {
                     npBad.add(key);
-                    // Cool down only this failing adapter. It is
-                    // retried even while another source is working.
+                    // Cool down only this failing adapter. It is retried even while another source is working.
                     setTimeout(() => npBad.delete(key), 60000);
                 }
                 return { id, index, error: msg };
@@ -12179,8 +12146,7 @@ function startNowPlaying(session) {
         const available = round.some(([id]) => !npBad.has(id + "|" + url));
         job.timer = setTimeout(() => {
             if (!available) {
-                // Temporary failures are cooled down, not blacklisted
-                // for the rest of the page session.
+                // Temporary failures are cooled down, not blacklisted for the rest of the page session.
                 for (const [id] of sources) npBad.delete(id + "|" + url);
                 for (const key of Array.from(npFails.keys())) if (key.endsWith("|" + url)) npFails.delete(key);
             }
@@ -14507,8 +14473,7 @@ async function playPlaylistTrack(e) {
     syncPlaylistListCurrent(false);
     document.getElementById("modalTitle").textContent = isPlaylistFile && currentFileName ? `${currentFileName} \u2013 ${item.title}` : item.title;
     announce(`Loading: ${item.title}`);
-    // Show a buffering hint right away instead of a silent wait while the
-    // stream URL resolves.
+    // Show a buffering hint right away instead of a silent wait while the stream URL resolves.
     setPlaylistBuffering(true);
 
     const finalUrl = await resolveStreamUrl(item.url, 0, true);
@@ -14565,8 +14530,8 @@ function hideGallery() {
     modal.classList.remove("has-gallery");
     delete modal.dataset.gallery;
 }
-// Shows or updates the rail for the file being opened; true when a rail shows. Rebuilt only when the folder or kind changes, so scroll position survives stepping.
-// Image "fit to view": a lone picture keeps its size by default (fit on = img-fit), with a rail it fills (fit off = img-actual). Saved as "1" (fit), "0" (normal size) or unset (each case's default); twin panels share it.
+// Shows or updates the rail for the open file; true when a rail shows. Rebuilt only when folder or kind changes, so scroll position survives stepping.
+// Image "fit to view": a lone picture keeps its size by default (fit on = img-fit), with a rail it fills (fit off = img-actual). Stored as "1", "0" or unset (per-case defaults); twin panels share it.
 const IMG_FIT_KEY = "imageFitView", IMG_ACTUAL_KEY = "imageActualSize";
 function imgFitOn() {
     const m = document.getElementById("modalContent");
@@ -15672,8 +15637,7 @@ async function openFile(filePath, fileType, fileName, plain) {
             case "playlist":
                 // With "Open playlists in the player" on, skip the list view and start playing (callers that start the list themselves pass plain).
                 if (playlistToPlayer && !plain && isPlaylistFile) { await startPlaylistMode(); break; }
-                // A playlist is also plain text: show the text first (like the hosted repo) and let Play start it.
-                // falls through
+                // A playlist is also plain text: show the text first (like the hosted repo) and let Play start it. falls through
             case "code":
             case "markup":
             case "style":
@@ -15958,8 +15922,7 @@ function closeStatsModal() {
 function encodePathForUrl(path) {
     return String(path).split("/").map(encodeURIComponent).join("/");
 }
-// Hosted files use the site copy unless marked external; large omitted files load from raw GitHub.
-// Shared hosted-URL fallback for the main library and twin panels.
+// Hosted files use the site copy unless marked external; large omitted files load from raw GitHub. Shared hosted-URL fallback for the main library and twin panels.
 function hostedUrlCtx(files, index, path) {
     const f = files.get(path);
     if (PREVIEW.active) return previewUrl(path, f);
@@ -16191,7 +16154,7 @@ function opDone(msg, ms) {
 }
 
 // ---- Markdown / reStructuredText preview ----
-// A small CommonMark-ish parser, no library: headings, emphasis, links, images, code, lists (nested, task), tables, blockquotes, rules, link references and sanitized inline HTML. No footnotes, math or emoji shortcodes; reStructuredText is converted to Markdown first.
+// A small CommonMark-ish parser, no library: headings, emphasis, links, images, code, nested/task lists, tables, blockquotes, rules, link references and sanitized inline HTML. No footnotes, math or emoji shortcodes; reStructuredText becomes Markdown first.
 // Raw HTML never reaches the page as-is: it is parsed in an inert document and rebuilt from an allow-list of tags and attributes.
 const MD_NAME_RE = /\.(md|markdown|mdown|mkd|rst)$/i;
 function isMarkdownName(name) { return MD_NAME_RE.test(name) || /^readme$/i.test(name); }
@@ -18786,8 +18749,7 @@ const Marquee = (() => {
         mo.observe(document.getElementById("modal"), { childList: true, subtree: true, characterData: true });
         queueAll();
     }
-    // Twin panel details bar: one line; overflowing facts marquee as seamless loop.
-    // Hover/touch pauses marquee; periodic refresh keeps loop; width change retunes.
+    // Twin panel details bar: one line; overflowing facts marquee as seamless loop. Hover/touch pauses marquee; periodic refresh keeps loop; width change retunes.
     function fitBar(bar) {
         const run = bar.firstElementChild;
         if (!run || !run.classList.contains("mb-run")) return;
@@ -18834,7 +18796,7 @@ const Marquee = (() => {
     return { refresh: queueAll, fitBar };
 })();
 // ---- Twin panels ----
-// Two independent file panels side by side (stacked on phones), like orthodox file managers, each with its own source (hosted repo or local folder), folder, view type and sort. One is active (Tab switches; clicking activates).
+// Two independent file panels side by side (stacked on phones), like orthodox file managers, each with its own source, folder, view and sort. One is active (Tab switches; clicking activates).
 // Files open in the normal preview window, which holds a single player, so two players never play together. Panel state is remembered; a local folder is not.
 const TWIN_KEY = "twinState";
 // Keep 640px equal to the narrow-screen breakpoint in the style sheet.
@@ -19854,8 +19816,7 @@ const TWIN = (() => {
             openPath: (q) => openPathIn(p, q),
         };
     }
-    // For csv/tsv/json/txt previews that parse as playlists:
-    // show Play (regular data files parse to zero entries).
+    // For csv/tsv/json/txt previews that parse as playlists: show Play (regular data files parse to zero entries).
     function revealInlinePlaylist(p, item, text, truncated) {
         if (kindOf(item) === "playlist" || truncated || !text) return;
         if (!looksLikePlaylistText(text)) return;
@@ -21462,8 +21423,7 @@ ${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
         if (t.dataset.set === "logMax") { cfg.logMax = +t.value; setCap(cfg.logMax); logDirty = true; renderLog(); updSum(); save(); return; }
         if (t.dataset.set === "top") { cfg.top = t.checked; applyFont(); save(); }
     }
-    // Wheel scroll targets the innermost scrollable container under pointer.
-    // (inputs, buttons, the header and a log that reached its end all pass the wheel on to the panel body).
+    // Wheel scroll targets the innermost scrollable container under the pointer (inputs, buttons, the header and a finished log pass the wheel on).
     function canScroll(n, dx, dy) {
         const cs = getComputedStyle(n);
         if (dy && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 && (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return true;
@@ -22638,16 +22598,13 @@ dbgBoot();
         }
         const wasNarrow = actions.hasAttribute("data-narrow-search");
         const searchExpanded = !!searchBox && (searchBox.matches(":focus-within") || searchBox.classList.contains("has-text"));
-        // Focusing or retaining a query temporarily widens the row. Keep its narrow state during
-        // that expansion; otherwise ResizeObserver would see the wider row, undo the state, and
-        // collapse the input again in a layout loop.
+        // Focusing or retaining a query temporarily widens the row; keep its narrow state during that expansion, or ResizeObserver would undo it in a layout loop.
         if (singleDesktop && wasNarrow && searchExpanded) return;
         if (wasNarrow) actions.removeAttribute("data-narrow-search");
         const narrow = singleDesktop && actions.getBoundingClientRect().width < fontSize * 36;
         actions.toggleAttribute("data-narrow-search", narrow);
     };
-    // Observers (body class flips during selection drags, style mutations) fire more often than the
-    // layout reads here need to run: coalesce to one update per frame.
+    // Observers (body class flips during selection drags, style mutations) fire more often than the layout reads here need to run: coalesce to one update per frame.
     let frame = 0;
     const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
     if (typeof ResizeObserver === "function") {
