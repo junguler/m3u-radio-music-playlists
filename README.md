@@ -26,6 +26,7 @@
 * [Me](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#me)
 * [Related projects](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#related-projects)
 * [Friend(s) of the repo](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#friends-of-the-repo)
+* [In the wild](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#in-the-wild)
 * [Acknowledgement](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#acknowledgement-thanks)
 * [Behind the scenes](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#behind-the-scenes)
 * [Legends](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#legends)
@@ -921,6 +922,18 @@ my future plans for this repo are to keep scraping online radio websites, if and
 * [radio by jamalxcode](https://github.com/jamalxcode/radio) + [the player](https://radio.sala.company/), an ai-assisted player made by [@jamalxcode](https://github.com/jamalxcode) that has genuinely interesting features (such as station metadata and a list of songs listened to) which i stole for my own file viewer. among its many data sources, it includes a subset of my own playlists too. this is an active project, so make sure to check back later for improvements
 * [onlyai.fm by Waldemar](https://onlyai.fm/), originally suggested to me in [#74](https://github.com/junguler/m3u-radio-music-playlists/issues/74) by the owner [@LastSamuraj](https://github.com/LastSamuraj). this website is made to submit and listen to ai-generated music, and it has the option of listening to individual songs or to radio stations, of which i have an m3u here: [only-ai_fm](https://github.com/junguler/m3u-radio-music-playlists/blob/main/extras/only-ai_fm.m3u) (named weirdly, hey i can't help myself)
 * [@KevinPfeiffer](https://github.com/KevinPfeiffer) for adding the [sunshine-live.de.m3u](https://github.com/junguler/m3u-radio-music-playlists/blob/main/extras/sunshine-live.de.m3u) playlist. he initially wanted to learn how to scrape websites, so i told him about the cat-catch trick (documented in this readme). he then opened a pull request, but i denied it because this is a solo project and i'm weird like that. he graciously agreed to have his playlist included via my own commit instead
+
+<br>
+
+### In the wild
+these are some of the places that use playlists from this repo and build upon them, they are neither directly related to this repo nor friends of it
+
+* [bbshare.net](https://bbshare.net/) lists this repo as one of the 3 sources it uses to build the website, the author says they are doing their own thing with these playlists and cleaning them up, and this is not just a copy paste job, there is real effort behind it
+* [podcast jukebox](https://radio.10yendama.com/) uses my +checked+ playlist for a simple but effective radio player that does one thing and does it well, it's purely about listening, no bloat
+* [git radio](https://www.linuxsat-support.com/thread/159487-plugin-git-radio/) a linux forum user initially built an iptv plugin to listen to root playlists in this repo as well as other unrelated iptv videos, in later updates it changed to load the +checked+ folder playlists automatically and play them
+* [ts3audiobot](https://claytonia.net/ts3audiobot) a teamspeak bot built to play local, hosted and radio playlists, it uses an example playlist from this repo to teach people how to listen to radio
+* [samotech radio](https://samotech.github.io/Radio/) mostly an arabic focused web radio player that lists this repo as one of its various sources
+* [a pine player post](https://www.pineplayer.com/post/listening-to-internet-radio) mentions using playlists from this repo and converting them to pine player compatible playlists
 
 <br>
 
