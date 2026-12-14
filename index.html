@@ -555,13 +555,21 @@ html:not([data-theme="concrete"]):not([data-theme="hc-dark"]):not([data-theme="h
 #main[data-cols="size"] .list-columns .col-time, #main[data-cols="size"] .list-columns .col-date, #main[data-cols="size"] .list-columns .col-ext { display: none; }
 #main[data-cols] .list-columns .file-list-header, #main[data-cols] .list-columns .file-card { gap: 0.35rem; }
 #main[data-cols="all"] .list-columns .file-list-header, #main[data-cols="all"] .list-columns .file-card { gap: 0.5rem; }
+/* Hiding stars must also remove their grid track; otherwise the icon/name shift into the wrong columns. */
+body.hide-btn-fileStars #main .list-columns { --list-cols: 24px 1fr 70px 90px 100px 80px; }
+body.hide-btn-fileStars #main[data-cols="no-time"] .list-columns { --list-cols: 24px 1fr 70px 90px 100px; }
+body.hide-btn-fileStars #main[data-cols="ext-size"] .list-columns { --list-cols: 24px 1fr 60px 80px; }
+body.hide-btn-fileStars #main[data-cols="size"] .list-columns { --list-cols: 24px 1fr 80px; }
+body.hide-btn-fileStars .file-list-header > .col-star-spacer,
+body.hide-btn-fileStars .file-card.parent-dir > .card-star-spacer,
+body.hide-btn-fileStars .tw-pane .file-card.parent-dir > span[aria-hidden="true"] { display: none !important; }
 .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
 .empty-state svg:not(.empty-state-illustration) { width: 40px; height: 40px; margin-bottom: 0.5rem; opacity: 0.5; }
 .empty-state h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem; color: var(--text-primary); }
 .empty-state p { font-size: 0.85rem; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; padding: 0.5rem; overscroll-behavior: contain; touch-action: pan-y; }
 .modal-overlay.active { opacity: 1; visibility: visible; }
-.modal { background: var(--bg-secondary); border-radius: var(--radius-lg); max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); }
+.modal { background: var(--bg-secondary); border-radius: var(--radius-lg); max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); container: preview-modal / inline-size; }
 .modal.video-modal { height: 95vh; height: 95dvh; }
 /* Clean view is available on both audio and video; media-only controls stay hidden elsewhere. */
 #focusBtn, #fitBtn, #fullscreenBtn, #listViewBtn, #imgFitBtn, #imgActualBtn { display: none; }
@@ -1231,6 +1239,19 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 }
 .settings-collapsible:not([open]) > summary { margin-bottom: 0; }
 .settings-label > span { color: var(--text-muted); }
+.button-visibility-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; padding: 0.2rem 0 0.4rem; }
+.button-visibility-preset { min-width: 0; padding: 0.35rem 0.45rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); font: inherit; font-size: 0.78rem; cursor: pointer; }
+@media (hover: hover) { .button-visibility-preset:hover { color: var(--text-primary); border-color: var(--accent); } }
+.button-visibility-preset[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.button-visibility-compact-row { border-top: var(--bw) solid var(--border-color); margin-top: 0.3rem; padding-top: 0.45rem; }
+.button-visibility-groups { padding-top: 0.2rem; }
+.button-visibility-group + .button-visibility-group { border-top: var(--bw) solid var(--border-color); margin-top: 0.45rem; padding-top: 0.45rem; }
+.button-visibility-group-title { margin-bottom: 0.15rem; }
+.button-visibility-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); column-gap: 0.75rem; }
+.button-visibility-grid .settings-row { gap: 0.35rem; padding: 0.25rem 0; }
+.button-visibility-grid .settings-label { font-size: 0.8rem; line-height: 1.25; }
+@media (max-width: 360px) { .button-visibility-presets { grid-template-columns: 1fr; } }
+
 
 .breadcrumb.fade-start { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.25rem); mask-image: linear-gradient(to right, transparent 0, #000 1.25rem); }
 .breadcrumb.fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
@@ -2154,6 +2175,11 @@ body.twin-on .header-actions { margin-left: auto; }
 @container twp (max-width: 40em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 56px 84px 96px; } .tw-pane .col-time { display: none; } }
 @container twp (max-width: 32em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 56px 84px; } .tw-pane .col-time, .tw-pane .col-date { display: none; } }
 @container twp (max-width: 24em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 80px; } .tw-pane .col-time, .tw-pane .col-date, .tw-pane .col-ext { display: none; } .tw-src-text { display: none; } }
+/* Twin-panel list rows have the same star/icon/name grid; reclaim the star track at each responsive column tier. */
+body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 56px 84px 96px 72px; }
+@container twp (max-width: 40em) { body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 56px 84px 96px; } }
+@container twp (max-width: 32em) { body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 56px 84px; } }
+@container twp (max-width: 24em) { body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 80px; } }
 @container twp (max-width: 30em) { .tw-tools .tw-zip { display: none; } }
 .tw-split { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* The drag handle and tool buttons are siblings so the separator contains no interactive controls. */
@@ -2198,7 +2224,7 @@ html[data-vivid] .settings-control button[aria-pressed="true"] { color: var(--te
 .twin[data-stack] .tw-split { cursor: row-resize; }
 .twin[data-stack] .tw-split-tools { flex-direction: row; }
 .twin[data-stack] .tw-split-tools button { width: 1.4rem; height: 1.4rem; }
-@media (max-width: 640px) { .tw-split-tools [data-act="layout"] { display: none; } }
+/* The divider layout control stays available at every viewport width. */
 /* Edge-drag tucks a panel behind the divider without unmounting its player. */
 .tw-pane[data-curtain] { overflow: hidden; border-width: 0; outline: none; min-width: 0; min-height: 0; }
 .twin[data-curtain] .tw-split { background: var(--accent); }
@@ -2937,6 +2963,25 @@ body.dropping #dropHint { display: flex; }
                                         <select class="sort-select" id="btnStyleSel" aria-label="Choose whether the page's buttons show icons only, icons with labels where an icon alone is unclear, labels only, or icons with labels on every button"><option value="icons">Icons</option><option value="mixed">Icons + labels</option><option value="labels">Labels</option><option value="full">Informative</option></select>
                                     </div>
                                 </div>
+                                <details class="settings-section settings-collapsible">
+                                    <summary class="settings-section-title">Buttons</summary>
+                                    <div class="settings-eg">Hide optional controls you do not use. File opening and playback stay available.</div>
+                                    <div class="button-visibility-presets" id="buttonVisibilityPresets" role="group" aria-label="Button visibility presets">
+                                        <button type="button" class="button-visibility-preset" data-button-preset="hideAll" title="Hide optional controls; keep file loading, core playback and one view">Hide all</button>
+                                        <button type="button" class="button-visibility-preset" data-button-preset="hideNone" title="Show every optional control">Hide none</button>
+                                        <button type="button" class="button-visibility-preset" data-button-preset="musicLover" title="Keep music, player and playlist tools">Music lover</button>
+                                        <button type="button" class="button-visibility-preset" data-button-preset="viewerNerd" title="Keep file browsing and preview tools">Viewer nerd</button>
+                                    </div>
+                                    <div class="settings-row button-visibility-compact-row">
+                                        <span class="settings-label">Trim extras on narrow screens</span>
+                                        <label class="switch">
+                                            <input type="checkbox" id="compactButtonVisibilityToggle" aria-label="Temporarily hide secondary controls on narrow screens and panels" />
+                                            <span class="switch-slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="settings-eg">Off by default. When enabled, secondary controls make room on small screens and narrow panels.</div>
+                                    <div id="buttonVisibilityOptions" class="button-visibility-groups"></div>
+                                </details>
                                 <details class="settings-section settings-collapsible" open>
                                     <summary class="settings-section-title">Media Player</summary>
                                     <div class="settings-row">
@@ -4722,6 +4767,7 @@ function loadSettings() {
     applyDepth(uiDepth, false);
     loadPinnedFolders();
     loadFavoriteFiles();
+    initButtonVisibility();
     initThemeColor();
     updateThemeButtons();
     syncThemeColorMeta();
@@ -5308,6 +5354,231 @@ function renderThemeSwatches() {
         return `<button type="button" class="theme-swatch" data-color="${p.color}" aria-label="${p.name} preset" title="${p.name} — ${p.color}" style="background:${p.color}"></button>`;
     }).join("");
 }
+// Optional interface controls. File loading, core playback, volume, the logo/easter egg, Close, Settings, Theme and twin-panel divider controls stay available.
+const BUTTON_VISIBILITY_KEY = "hiddenButtons";
+const BUTTON_VISIBILITY_COMPACT_KEY = "compactButtonVisibility";
+const BUTTON_VISIBILITY_GROUPS = [
+    { title: "Top bar", items: [
+        { key: "headerSearchClear", label: "Clear search", selectors: ["#searchClearBtn", "#searchClearBtn2"] },
+        { key: "headerFolder", label: "Local folder", selectors: ["#localBtn"] },
+        { key: "headerLoad", label: "Load extra source", selectors: ["#extraBtn"] },
+        { key: "headerShortcuts", label: "Keyboard shortcuts", selectors: ["#shortcutsBtn"], compactSelectors: ["#shortcutsBtn"] },
+        { key: "headerCommands", label: "Command palette", selectors: ["#paletteBtn"], compactSelectors: ["#paletteBtn"] },
+        { key: "headerStats", label: "Library stats", selectors: ["#statsBtn"], compactSelectors: ["#statsBtn"] },
+        { key: "headerLegend", label: "Legend", selectors: ["#legendBtn"], compactSelectors: ["#legendBtn"] }
+    ]},
+    { title: "Main view modes", items: [
+        { key: "viewRecent", label: "Recently opened", selectors: ['.view-toggle > .view-btn[data-view="recent"]'] },
+        { key: "viewGrid", label: "Thumbnails", selectors: ['.view-toggle > .view-btn[data-view="grid"]'] },
+        { key: "viewTree", label: "Tree / list", selectors: ['.view-toggle > .view-btn[data-view="tree"]'] },
+        { key: "viewTwin", label: "Twin panels", selectors: ["#twinBtn"] }
+    ]},
+    { title: "Player extras", items: [
+        { key: "playerAbRepeat", label: "A-B repeat", selectors: [".player-ab-btn"], compactSelectors: [".player-ab-btn"] },
+        { key: "playerSpeed", label: "Playback speed", selectors: [".player-speed-btn"], compactSelectors: [".player-speed-btn"] },
+        { key: "playerWaveStyle", label: "Seek-bar style", selectors: [".player-wave-btn"], compactSelectors: [".player-wave-btn"] }
+    ]},
+    { title: "Playlist tools", items: [
+        { key: "playlistStepper", label: "Track stepper", selectors: [".goto-step-btn"], compactSelectors: [".goto-step-btn"] },
+        { key: "playlistTest", label: "Test playlist", selectors: ["#playlistTest"], compactSelectors: ["#playlistTest"] },
+        { key: "playlistList", label: "Show playlist", selectors: ["#playlistList"], compactSelectors: ["#playlistList"] },
+        { key: "playlistSongs", label: "Songs heard", selectors: ["#playlistSongs"], compactSelectors: ["#playlistSongs"] },
+        { key: "playlistQuality", label: "Stream quality", selectors: ["#playlistQuality"], compactSelectors: ["#playlistQuality"] },
+        { key: "playlistRecording", label: "Recording", selectors: ["#playlistRec"], compactSelectors: ["#playlistRec"] }
+    ]},
+    { title: "Preview display", items: [
+        { key: "previewDisplay", label: "Clean view, fit, actual size and fullscreen", selectors: ["#focusBtn", "#fitBtn", "#imgFitBtn", "#imgActualBtn", "#fullscreenBtn", ".vb-imgfit", ".vb-imgactual"], compactSelectors: ["#focusBtn", "#fitBtn", "#imgFitBtn", "#imgActualBtn", ".vb-imgfit", ".vb-imgactual"] }
+    ]},
+    { title: "Preview file actions", items: [
+        { key: "previewFileActions", label: "Favorite, details, copy link, download and raw file", selectors: ["#favoriteBtn", "#infoBtn", "#copyLinkBtn", "#downloadBtn", "#rawBtn", ".vb-fav", ".vb-info", ".vb-copy", ".vb-dl", ".vb-raw"], compactSelectors: ["#infoBtn", "#copyLinkBtn", "#downloadBtn", "#rawBtn", ".vb-info", ".vb-copy", ".vb-dl", ".vb-raw"] }
+    ]},
+    { title: "Preview navigation", items: [
+        { key: "previewNavigation", label: "Back to list and previous / next file", selectors: ["#listViewBtn", '.tw-vhead [data-vact="prev"]', '.tw-vhead [data-vact="next"]'] }
+    ]},
+    { title: "File and folder tools", items: [
+        { key: "fileStars", label: "File and pinned-item stars", selectors: [".card-star-btn", ".tree-pinned-unpin"] },
+        { key: "folderTools", label: "Pin folder, ZIP folder and collapse folders", selectors: ["#pinFolderBtn", "#zipFolderBtn", "#treeCollapseAll"], compactSelectors: ["#zipFolderBtn", "#treeCollapseAll"] }
+    ]},
+    { title: "Selection tools", items: [
+        { key: "selectionTools", label: "All selection actions", selectors: [
+            '.sel-bar [data-sel="all"]', '.sel-bar [data-sel="invert"]', '.sel-bar [data-sel="m3u"]', '.sel-bar [data-sel="zip"]', '.sel-bar [data-sel="star"]', '.sel-bar [data-sel="copy"]', '.sel-bar [data-sel="share"]', '.sel-bar [data-sel="clear"]',
+            '.tw-selbar [data-sel="all"]', '.tw-selbar [data-sel="invert"]', '.tw-selbar [data-sel="m3u"]', '.tw-selbar [data-sel="zip"]', '.tw-selbar [data-sel="star"]', '.tw-selbar [data-sel="copy"]', '.tw-selbar [data-sel="share"]', '.tw-selbar [data-sel="clear"]'
+        ], compactSelectors: [
+            '.sel-bar [data-sel="all"]', '.sel-bar [data-sel="invert"]', '.sel-bar [data-sel="m3u"]', '.sel-bar [data-sel="zip"]', '.sel-bar [data-sel="star"]', '.sel-bar [data-sel="copy"]', '.sel-bar [data-sel="share"]', '.sel-bar [data-sel="clear"]',
+            '.tw-selbar [data-sel="all"]', '.tw-selbar [data-sel="invert"]', '.tw-selbar [data-sel="m3u"]', '.tw-selbar [data-sel="zip"]', '.tw-selbar [data-sel="star"]', '.tw-selbar [data-sel="copy"]', '.tw-selbar [data-sel="share"]', '.tw-selbar [data-sel="clear"]'
+        ] }
+    ]},
+    { title: "Twin-panel source", items: [
+        { key: "twinSource", label: "Panel source selector", selectors: [".tw-src"] }
+    ]},
+    { title: "Twin-panel tools", items: [
+        { key: "twinFavorites", label: "Favorites tab", selectors: [".tw-favtab"], compactSelectors: [".tw-favtab"] },
+        { key: "twinRecent", label: "Recently opened tab", selectors: [".tw-rectab"], compactSelectors: [".tw-rectab"] },
+        { key: "twinZip", label: "Download folder ZIP", selectors: [".tw-zip"], compactSelectors: [".tw-zip"] }
+    ]},
+    { title: "Twin-panel view mode", items: [
+        { key: "twinGrid", label: "Thumbnail view", selectors: ['.tw-vbtn[data-v="grid"]'] }
+    ]},
+    { title: "Media tools", items: [
+        { key: "mediaTools", label: "Stream information and equalizer", selectors: [".player-info-btn:not(.player-eq-btn)", ".player-eq-btn"] }
+    ]}
+];
+const BUTTON_VISIBILITY_OPTIONS = BUTTON_VISIBILITY_GROUPS.flatMap((group) => group.items);
+const BUTTON_VISIBILITY_MIN_GROUPS = [
+    { title: "Main view modes", fallbackKey: "viewTree", items: BUTTON_VISIBILITY_GROUPS.find((group) => group.title === "Main view modes").items }
+];
+const BUTTON_VISIBILITY_ESSENTIAL_KEYS = new Set(["headerFolder", "headerLoad", "viewTree"]);
+const BUTTON_VISIBILITY_PRESETS = [
+    { key: "hideAll", label: "Hide all", hidden: () => BUTTON_VISIBILITY_OPTIONS.filter((item) => !BUTTON_VISIBILITY_ESSENTIAL_KEYS.has(item.key)).map((item) => item.key) },
+    { key: "hideNone", label: "Hide none", hidden: [] },
+    { key: "musicLover", label: "Music lover", hidden: ["headerShortcuts", "headerCommands", "headerStats", "headerLegend", "previewDisplay", "selectionTools", "folderTools", "twinSource", "twinFavorites", "twinRecent", "twinZip"] },
+    { key: "viewerNerd", label: "Viewer nerd", hidden: ["playerAbRepeat", "playerSpeed", "playerWaveStyle", "playlistStepper", "playlistTest", "playlistList", "playlistSongs", "playlistQuality", "playlistRecording", "mediaTools"] }
+];
+let hiddenButtonKeys = new Set();
+let compactButtonVisibility = false;
+function installButtonVisibilityCss() {
+    if (document.getElementById("buttonVisibilityCss")) return;
+    const style = document.createElement("style");
+    style.id = "buttonVisibilityCss";
+    const rules = BUTTON_VISIBILITY_OPTIONS.map((item) => {
+        const prefix = `body.hide-btn-${item.key} `;
+        return item.selectors.map((selector) => `${prefix}${selector} { display: none !important; }`).join("\n");
+    });
+    const compactSelectors = BUTTON_VISIBILITY_OPTIONS.flatMap((item) => (item.compactSelectors || []).map((selector) => `body.trim-buttons-compact ${selector}`));
+    if (compactSelectors.length) {
+        rules.push(`@media (max-width: 760px) {\n${compactSelectors.join(",\n")} { display: none !important; }\n}`);
+        rules.push('@container twp (max-width: 24em) { body.trim-buttons-compact .tw-tools .tw-favtab, body.trim-buttons-compact .tw-tools .tw-rectab, body.trim-buttons-compact .tw-tools .tw-zip { display: none !important; } }');
+        rules.push('@container preview-modal (max-width: 34em) { body.trim-buttons-compact #focusBtn, body.trim-buttons-compact #fitBtn, body.trim-buttons-compact #imgFitBtn, body.trim-buttons-compact #imgActualBtn, body.trim-buttons-compact #infoBtn, body.trim-buttons-compact #copyLinkBtn, body.trim-buttons-compact #downloadBtn, body.trim-buttons-compact #rawBtn { display: none !important; } }');
+        rules.push('@container single-player (max-width: 34em) { body.trim-buttons-compact .player-ab-btn, body.trim-buttons-compact .player-speed-btn, body.trim-buttons-compact .player-wave-btn, body.trim-buttons-compact #infoBtn, body.trim-buttons-compact #copyLinkBtn, body.trim-buttons-compact #downloadBtn, body.trim-buttons-compact #rawBtn { display: none !important; } }');
+    }
+    style.textContent = rules.join("\n");
+    document.head.appendChild(style);
+}
+function readHiddenButtonKeys() {
+    try {
+        const value = JSON.parse(store.getItem(BUTTON_VISIBILITY_KEY) || "[]");
+        const known = new Set(BUTTON_VISIBILITY_OPTIONS.map((item) => item.key));
+        // Expand the two former grouped settings so existing preferences survive the finer controls.
+        const legacyGroups = {
+            playerExtras: ["playerAbRepeat", "playerSpeed", "playerWaveStyle"],
+            playlistTools: ["playlistStepper", "playlistTest", "playlistList", "playlistSongs", "playlistQuality", "playlistRecording"],
+            twinNavigation: ["twinSource", "twinFavorites", "twinRecent", "twinZip"]
+        };
+        return new Set(Array.isArray(value) ? value.flatMap((key) => legacyGroups[key] || [key]).filter((key) => known.has(key)) : []);
+    } catch (e) { return new Set(); }
+}
+function saveHiddenButtonKeys() {
+    try {
+        if (hiddenButtonKeys.size) store.setItem(BUTTON_VISIBILITY_KEY, JSON.stringify(BUTTON_VISIBILITY_OPTIONS.filter((item) => hiddenButtonKeys.has(item.key)).map((item) => item.key)));
+        else store.removeItem(BUTTON_VISIBILITY_KEY);
+    } catch (e) { swallow(e); }
+}
+function repairButtonVisibilityMinimums(keys) {
+    for (const group of BUTTON_VISIBILITY_MIN_GROUPS) {
+        if (group.items.length && group.items.every((item) => keys.has(item.key))) keys.delete(group.fallbackKey);
+    }
+    return keys;
+}
+function presetButtonKeys(preset) {
+    const keys = new Set(typeof preset.hidden === "function" ? preset.hidden() : preset.hidden);
+    return repairButtonVisibilityMinimums(keys);
+}
+function syncButtonVisibilityUi() {
+    const options = document.getElementById("buttonVisibilityOptions");
+    if (options) options.querySelectorAll("input[data-button-key]").forEach((input) => { input.checked = !hiddenButtonKeys.has(input.dataset.buttonKey); });
+    const presets = document.getElementById("buttonVisibilityPresets");
+    if (presets) presets.querySelectorAll("[data-button-preset]").forEach((button) => {
+        const preset = BUTTON_VISIBILITY_PRESETS.find((item) => item.key === button.dataset.buttonPreset);
+        const target = preset ? presetButtonKeys(preset) : new Set();
+        const active = target.size === hiddenButtonKeys.size && [...target].every((key) => hiddenButtonKeys.has(key));
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+function syncPlayerToolVisibility() {
+    const modal = document.getElementById("modalContent"), host = document.getElementById("playerTopTools");
+    if (!host || !modal || !modal.classList.contains("single-file-player")) return;
+    const tools = Array.from(host.querySelectorAll(".player-top-tool"));
+    host.hidden = !tools.some((button) => getComputedStyle(button).display !== "none");
+}
+function applyButtonVisibility() {
+    BUTTON_VISIBILITY_OPTIONS.forEach((item) => document.body.classList.toggle(`hide-btn-${item.key}`, hiddenButtonKeys.has(item.key)));
+    document.body.classList.toggle("trim-buttons-compact", compactButtonVisibility);
+    syncPlayerToolVisibility();
+    syncButtonVisibilityUi();
+    if (typeof scheduleBtnFit === "function") scheduleBtnFit();
+    if (typeof scheduleControlsFit === "function") scheduleControlsFit();
+}
+function renderButtonVisibilityOptions(host) {
+    if (!host) return;
+    host.innerHTML = BUTTON_VISIBILITY_GROUPS.map((group) => `
+        <section class="button-visibility-group">
+            <div class="settings-section-title button-visibility-group-title">${group.title}</div>
+            <div class="button-visibility-grid">
+                ${group.items.map((item) => `<label class="settings-row"><span class="settings-label">${item.label}</span><span class="switch"><input type="checkbox" data-button-key="${item.key}" aria-label="Show ${item.label}" ${hiddenButtonKeys.has(item.key) ? "" : "checked"}><span class="switch-slider"></span></span></label>`).join("")}
+            </div>
+        </section>`).join("");
+}
+function applyButtonVisibilityPreset(key) {
+    const preset = BUTTON_VISIBILITY_PRESETS.find((item) => item.key === key);
+    if (!preset) return;
+    hiddenButtonKeys = presetButtonKeys(preset);
+    saveHiddenButtonKeys();
+    applyButtonVisibility();
+    announce(`${preset.label} button preset applied`);
+}
+function initButtonVisibility() {
+    installButtonVisibilityCss();
+    hiddenButtonKeys = repairButtonVisibilityMinimums(readHiddenButtonKeys());
+    compactButtonVisibility = store.getItem(BUTTON_VISIBILITY_COMPACT_KEY) === "1";
+    const compactToggle = document.getElementById("compactButtonVisibilityToggle");
+    if (compactToggle) compactToggle.checked = compactButtonVisibility;
+    renderButtonVisibilityOptions(document.getElementById("buttonVisibilityOptions"));
+    const host = document.getElementById("buttonVisibilityOptions");
+    if (host && !host.dataset.wired) {
+        host.dataset.wired = "1";
+        host.addEventListener("change", (event) => {
+            const input = event.target.closest("input[data-button-key]");
+            if (!input) return;
+            const item = BUTTON_VISIBILITY_OPTIONS.find((option) => option.key === input.dataset.buttonKey);
+            if (!item) return;
+            const minGroup = BUTTON_VISIBILITY_MIN_GROUPS.find((entry) => entry.items.includes(item));
+            if (!input.checked && minGroup) {
+                const remaining = minGroup.items.filter((option) => option.key !== item.key && !hiddenButtonKeys.has(option.key));
+                if (!remaining.length) {
+                    input.checked = true;
+                    announce(minGroup.title === "Main view modes" ? "Keep at least one main view visible" : "Keep at least one twin-panel view visible");
+                    return;
+                }
+            }
+            if (input.checked) hiddenButtonKeys.delete(item.key);
+            else hiddenButtonKeys.add(item.key);
+            saveHiddenButtonKeys();
+            applyButtonVisibility();
+        });
+    }
+    const presets = document.getElementById("buttonVisibilityPresets");
+    if (presets && !presets.dataset.wired) {
+        presets.dataset.wired = "1";
+        presets.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-button-preset]");
+            if (button) applyButtonVisibilityPreset(button.dataset.buttonPreset);
+        });
+    }
+    if (compactToggle && !compactToggle.dataset.wired) {
+        compactToggle.dataset.wired = "1";
+        compactToggle.addEventListener("change", () => {
+            compactButtonVisibility = compactToggle.checked;
+            try {
+                if (compactButtonVisibility) store.setItem(BUTTON_VISIBILITY_COMPACT_KEY, "1");
+                else store.removeItem(BUTTON_VISIBILITY_COMPACT_KEY);
+            } catch (e) { swallow(e); }
+            applyButtonVisibility();
+        });
+    }
+    saveHiddenButtonKeys();
+    applyButtonVisibility();
+}
+
 // Reset only this viewer's preferences; localStorage is shared by every app on the same origin. User data (favorites/pins/history/sources/learned hosts) is preserved.
 const RESET_SETTING_KEYS = [
     "theme", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
@@ -5317,7 +5588,8 @@ const RESET_SETTING_KEYS = [
     "themeRandomColor", "themeRandomLast", "previewFontSize", "levelMode2", "eqState",
     "playSpeed", "videoFocusView", "videoFitView", "recOpts", "imageFitView",
     "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
-    "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel"
+    "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel",
+    BUTTON_VISIBILITY_KEY, BUTTON_VISIBILITY_COMPACT_KEY
 ];
 function wireResetAll() {
     const btn = document.getElementById("resetAllBtn");
@@ -6644,7 +6916,7 @@ function mountPlayerTool(id, cls, svg, label, val, ctlRow) {
     b.className = "playlist-btn " + cls + (barTool ? " bar-tool" : "") + (top ? " modal-btn player-top-tool" : "");
     b.innerHTML = svg + (val === undefined ? "" : '<span class="btn-val">' + val + "</span>") + (barTool ? '<span class="btn-txt">' + label + "</span>" : "");
     host.appendChild(b);
-    if (top) scheduleBtnFit();
+    if (top) { syncPlayerToolVisibility(); scheduleBtnFit(); }
     return b;
 }
 // Per-slot analysis: mean loudness and rise rate.
@@ -7752,7 +8024,11 @@ let btnFitRaf = 0;
 const twinFitRO = typeof ResizeObserver === "function" ? new ResizeObserver(() => scheduleBtnFit()) : null;
 function scheduleBtnFit() {
     if (btnFitRaf) return;
-    btnFitRaf = requestAnimationFrame(() => { btnFitRaf = 0; fitBtnLabels(); });
+    btnFitRaf = requestAnimationFrame(() => {
+        btnFitRaf = 0;
+        fitBtnLabels();
+        syncPlayerToolVisibility(); // Responsive CSS can hide/show every tool; keep its wrapper in sync after layout.
+    });
 }
 function initBtnLabelFit() {
     window.addEventListener("resize", scheduleBtnFit);
