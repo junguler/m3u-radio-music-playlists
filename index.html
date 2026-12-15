@@ -825,6 +825,13 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .preview-unavailable svg { width: 40px; height: 40px; margin-bottom: 0.5rem; opacity: 0.5; }
 .preview-unavailable h3 { margin-bottom: 0.25rem; color: var(--text-primary); font-size: 1.05rem; font-weight: 700; }
 .download-btn { display: inline-flex; align-items: center; gap: 0.375rem; margin-top: 0.75rem; padding: 0.5rem 1rem; background: var(--accent-solid, var(--accent)); color: var(--on-accent); text-decoration: none; border-radius: var(--radius); font-weight: 500; font-size: 0.85rem; }
+/* Recovery actions (retry / copy link) share the Download button styling. */
+button.download-btn { border: 0; cursor: pointer; font-family: inherit; appearance: none; }
+.preview-actions { display: flex; justify-content: center; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+.preview-actions .download-btn { margin-top: 0; }
+.preview-err-details { margin-top: 0.9rem; font-size: 0.75rem; color: var(--text-muted); text-align: left; max-width: 34rem; margin-left: auto; margin-right: auto; }
+.preview-err-details summary { cursor: pointer; text-align: center; }
+.preview-err-details pre { margin: 0.4rem 0 0; padding: 0.5rem 0.6rem; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); white-space: pre-wrap; word-break: break-word; font-size: 0.7rem; color: var(--text-secondary); max-height: 8rem; overflow: auto; }
 /* Exempt the retry button icon from the generic unavailable glyph styling. */
 .preview-unavailable .download-btn svg { width: 16px; height: 16px; margin: 0; opacity: 1; flex-shrink: 0; }
 @media (hover: hover) {
@@ -3564,6 +3571,11 @@ const DEBUG = /[?&]debug(?:[=&]|$)/.test(location.search);
 // Debug hooks (null when debug panel is off).
 let dbgSink = null, dbgPanel = null;
 function swallow(err) { if (DEBUG) console.debug("[swallowed]", err); if (dbgSink) dbgSink("swallowed", err); }
+// A stray rejected promise (an aborted preview fetch racing a teardown, for example) must never stay
+// unhandled: record it for the debug panel instead of surfacing a console error mid-session.
+window.addEventListener("unhandledrejection", (e) => {
+    if (dbgSink) dbgSink("unhandled", e.reason);
+});
 // localStorage with in-memory fallback (blocked/private contexts).
 const store = (() => {
     try {
@@ -3593,10 +3605,9 @@ let fileIndex = null,
     suppressHashSync = false;
 
 let searchQuery = "",
-    // Paged search results: hosted folders show all; large local folders page by LPAGE.size.
-    searchResultLimit = 100,
-    folderLimit = 500;
-const FOLDER_PAGE_AT = 2500; // Hosted folders stay whole; local folders use LPAGE.
+    // Paged search results grow 100 at a time; hosted folders page above FOLDER_PAGE_AT, local by LPAGE.size.
+    searchResultLimit = 100;
+const FOLDER_PAGE_AT = 2500; // Hosted folders stay whole up to here and page above it; local folders use LPAGE.
 // LPAGE tracks the main list; each twin panel keeps its own page state.
 const LPAGE = { size: 200, page: 0, n: 0 };
 
@@ -8289,6 +8300,7 @@ function applyFullIndex(full) {
         allFiles = []; filesByPath = new Map(); preprocessFiles(full.root);
         PREVIEW.saved = { fileIndex: full, allFiles, filesByPath };
         fileIndex = keep.fileIndex; allFiles = keep.allFiles; filesByPath = keep.filesByPath;
+        invalidateTreeCache();
         return;
     }
     // If a local folder was opened meanwhile, the hosted library is parked in LOCAL.hosted: work on that, leave the screen alone.
@@ -8301,6 +8313,7 @@ function applyFullIndex(full) {
     allFiles = [];
     filesByPath = new Map();
     preprocessFiles(full.root);
+    invalidateTreeCache();
     if (parked) {
         parked.fileIndex = fileIndex; parked.allFiles = allFiles; parked.filesByPath = filesByPath;
         fileIndex = saved.fileIndex; allFiles = saved.allFiles; filesByPath = saved.filesByPath;
@@ -8983,7 +8996,8 @@ function selEntryOf(card) {
 }
 function selAllEntries() {
     if (currentView === "recent" && !searchQuery) return recentVisible().map((e) => ({ key: "f:" + e.p, type: "f", path: e.p, name: e.n }));
-    const items = searchQuery ? searchFiles(searchQuery) : sortItems(getCurrentItems());
+    // Same order the list shows; reuse the folder sort cache instead of re-sorting the whole folder.
+    const items = searchQuery ? searchFiles(searchQuery) : (LOCAL.active ? lpInfo(LPC, getCurrentItems(), sortBy).all : hostedFolderInfo(getCurrentItems(), sortBy).all);
     return items.map((it) => {
         if (it.type === "directory") {
             const arr = searchQuery ? navPathOf(it) : [...currentPath, it.name];
@@ -9660,7 +9674,6 @@ function handleHashChange() {
 function navigateTo(pathArr) {
     leaveRecent();
     currentPath = pathArr;
-    folderLimit = 500;
     LPAGE.page = 0;
     searchQuery = "";
     document.getElementById("search").value = "";
@@ -9939,9 +9952,21 @@ function updateBreadcrumbFade() {
     el.classList.toggle("fade-start", max > 1 && el.scrollLeft > 1);
     el.classList.toggle("fade-end", max > 1 && el.scrollLeft < max - 1);
 }
+// The tree skip-cache must forget itself whenever the index object underneath it is replaced.
+function invalidateTreeCache() {
+    const el = document.getElementById("treeContent");
+    if (el) el._sig = null;
+}
 function renderTree() {
     if (!fileIndex) return;
     const treeEl = document.getElementById("treeContent");
+
+    // The tree only changes when the expanded set, the active folder, the source, or the index changes.
+    // renders triggered by unrelated things (search keystrokes, sort, load-more) skip the rebuild entirely,
+    // which also preserves tree scroll position.
+    const treeSig = [...expandedFolders].join(",") + "|" + JSON.stringify(currentPath) + "|" + (LOCAL.active ? "L" + (LOCAL.name || "") : "H") + "|" + (fileIndex._treeV || 0);
+    if (treeEl._sig === treeSig) return;
+    treeEl._sig = treeSig;
 
     function countFolders(items) {
         let count = 0;
@@ -10020,8 +10045,14 @@ function renderColumnCells(ext, size, date, time) {
                 <span class="col-time">${time}</span>
               `;
 }
+// Chunked list fill: above ROW_FIRST_CHUNK rows, paint the first batch now and append the rest
+// over animation frames, so one huge innerHTML parse never blocks the main thread.
+const ROW_FIRST_CHUNK = 400, ROW_CHUNK = 350;
+let listFill = null; // the in-flight chunked fill; the next render() marks it dead
+let searchExtSlot = null; // cached extension-slot map for the current search (query + match count keyed)
 function render() {
     if (!fileIndex) return;
+    if (listFill) { listFill.dead = true; listFill = null; }
     renderBreadcrumb();
     if (currentView === "tree") renderTree();
     if (currentView === "recent" && !searchQuery) { renderRecentMain(mainEl); return; }
@@ -10043,14 +10074,18 @@ function render() {
         lpc = lpInfo(LPC, getCurrentItems(), sortBy);
         all = lpc.all;
     } else {
-        all = sortItems(getCurrentItems());
+        // Same cache for hosted folders: sorting a 50k-entry folder on every render (sort click, load-more, paging) is wasted work.
+        lpc = hostedFolderInfo(getCurrentItems(), sortBy);
+        all = lpc.all;
     }
-    const paged = !!lpc && all.length > LPAGE.size;
+    // Local folders page at LPAGE.size; hosted folders show whole up to FOLDER_PAGE_AT and page above that
+    // (a "Show more" click used to render the entire folder, freezing the tab on very large ones).
+    const paged = !!lpc && all.length > (LOCAL.active ? LPAGE.size : FOLDER_PAGE_AT);
     if (paged) { LPAGE.n = all.length; LPAGE.page = lpClamp(LPAGE.page, all.length); }
     else if (!searchQuery) LPAGE.n = 0;
     const visibleItems = searchQuery ? all.slice(0, searchResultLimit)
         : paged ? all.slice(LPAGE.page * LPAGE.size, (LPAGE.page + 1) * LPAGE.size)
-        : !LOCAL.active && all.length > FOLDER_PAGE_AT ? all.slice(0, folderLimit) : all;
+        : all;
 
     if (searchQuery) {
         announce(all.length === 0 ? `No results for "${searchQuery}"` : `${all.length} result${all.length === 1 ? "" : "s"} for "${searchQuery}"`);
@@ -10096,6 +10131,116 @@ function render() {
     let fileCount = lpc ? lpc.nf : 0, folderCount = lpc ? lpc.nd : 0;
     if (!lpc) for (const i of all) { if (i.type === "directory") folderCount++; else fileCount++; }
 
+    const extSeen = new Map();
+    let extSlot = lpc ? lpc.ext : null;
+    if (!lpc) {
+        // Search results: the extension-slot map covers every match; cache it per query+match count so
+        // typing does not re-derive it over the whole result set on every render.
+        const ek = searchQuery + "\u0000" + all.length;
+        if (!searchExtSlot || searchExtSlot.k !== ek) {
+            const m = new Map();
+            [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))]
+                .sort().forEach((x, i) => m.set(x, i % 12));
+            searchExtSlot = { k: ek, m };
+        }
+        extSlot = searchExtSlot.m;
+    }
+    const qText = searchQuery ? searchTextOf(searchQuery) : "";
+    const qShowDate = !!(searchQuery && SEARCH_DATE_SORTS.has(parseSearch(searchQuery).sort));
+    // One row builder for the synchronous first batch and the chunked fill; captures this render's state.
+    const cardRowHtml = (item) => {
+        const iconType = item.type === "directory" ? "folder" : getFileIconType(item.name) || item.category || "other";
+        const ext = item.type === "directory" ? undefined : getFileExtension(item.name).toLowerCase();
+        const escName = escapeHtml(item.name);
+        const xSlot = ext === undefined ? undefined : extSlot.get(ext);
+        let xcAttr = "";
+        if (xSlot !== undefined) {
+            const xe = ext, xn = extSeen.get(xe) || 0;
+            extSeen.set(xe, xn + 1);
+            xcAttr = ` xc xv${xn % 4}" style="--xc:var(--x${xSlot})`;
+        }
+        const iconSvg = currentView === "grid" ? ibIcon(iconType, item.name) : icons[iconType] || icons.other;
+
+        let clickPath, fullDisplayPath, parentDisplayPath, parentPathArr;
+
+        if (searchQuery) {
+            clickPath = item.fullPath;
+            fullDisplayPath = item.fullPath;
+            parentPathArr = navPathOf(item);
+            // Show only the containing folder as a location hint; the full path would duplicate the filename above it.
+            parentDisplayPath = parentPathArr.slice(0, -1).join("/");
+        } else {
+            fullDisplayPath = (currentPath.length ? currentPath.join("/") + "/" : "") + item.name;
+            clickPath = fullDisplayPath;
+            parentPathArr = [...currentPath, item.name];
+        }
+
+        if (item.type === "directory") {
+            return `
+            <div class="file-card directory" data-directory="true" data-path="${escapeHtml(JSON.stringify(parentPathArr))}" tabindex="0" role="link" aria-label="Open folder ${escName}">
+              ${renderStarButton("folder", parentPathArr)}
+              <div class="file-icon folder">${currentView === "grid" ? ibIcon("folder") : icons.folder}</div>
+              <div class="file-info">
+                <span class="file-name">${searchQuery ? highlightMatch(item.name, qText) : escName}</span>
+                <span class="file-meta">${isColumnView && !searchQuery ? "" : `${item.children?.length || 0} ${(item.children?.length || 0) === 1 ? "item" : "items"}`}${searchQuery && parentDisplayPath ? `<span class="file-path">${escapeHtml(parentDisplayPath)}</span>` : ""}</span>
+              </div>
+              ${
+          isColumnView && !searchQuery
+              ? renderColumnCells("", "DIR", escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))
+              : ""
+      }
+            </div>
+          `;
+        }
+        let thumbnailHtml = "";
+        if (item.category === "image") {
+            thumbnailHtml = currentView === "grid"
+                ? `<img class="file-thumbnail lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`
+                : `<img class="file-thumbnail file-thumbnail-inline lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`;
+        }
+        return `
+            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${escapeHtml(item.category)}" data-name="${escName}" tabindex="0" role="link" aria-label="Open file ${escName}">
+              ${renderStarButton("file", clickPath)}
+              ${thumbnailHtml}
+              <div class="file-icon ${iconType}${xcAttr}">${iconSvg}</div>
+              <div class="file-info">
+                <span class="file-name">${searchQuery ? highlightMatch(item.name, qText) : escName}</span>
+                <span class="file-meta">${isColumnView && !searchQuery ? "" : sizeText(item) + (qShowDate ? " \u00b7 " + formatItemDate(item) : "")}${searchQuery && parentDisplayPath ? `<span class="file-path">${escapeHtml(parentDisplayPath)}</span>` : ""}</span>
+              </div>
+              ${
+          isColumnView && !searchQuery
+              ? renderColumnCells(escapeHtml(getFileExtension(item.name)), sizeText(item), escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))
+              : currentView !== "grid" && !searchQuery
+                ? `<span class="file-size">${sizeText(item)}</span>`
+                : ""
+      }
+            </div>
+          `;
+    };
+    const rowsHtml = (from, to) => {
+        let out = "";
+        for (let ri = from; ri < to; ri++) out += cardRowHtml(visibleItems[ri]);
+        return out;
+    };
+    const observeLazy = () => mainEl.querySelectorAll(".file-thumbnail.lazy").forEach((img) => {
+        intersectionObserver.observe(img);
+    });
+    // The bottom pager / show-more sits after the row container; with a chunked fill it is added by the final chunk.
+    const bottomBarHtml = paged ? lpBar(LPAGE.page, all.length)
+        : all.length > visibleItems.length ? `<button type="button" class="load-more-btn" id="loadMoreBtn">Show more (${all.length - visibleItems.length} remaining)</button>` : "";
+    const wireLoadMore = () => {
+        const loadMoreBtn = document.getElementById("loadMoreBtn");
+        if (!loadMoreBtn) return;
+        loadMoreBtn.addEventListener("click", () => pagerGrow(false));
+        // A big folder keeps filling as the bottom comes near; search results stay behind the button.
+        if (!searchQuery && "IntersectionObserver" in window) {
+            const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); pagerGrow(false); } }, { root: mainEl, rootMargin: "900px 0px" });
+            io.observe(loadMoreBtn);
+        }
+    };
+    const total = visibleItems.length;
+    const chunked = total > ROW_FIRST_CHUNK;
+    const firstCount = chunked ? ROW_FIRST_CHUNK : total;
     let html = `
         <div class="stats-bar">
           <span class="stat">
@@ -10143,109 +10288,41 @@ function render() {
             </div>
           `;
     }
-    const extSeen = new Map(), extSlot = lpc ? lpc.ext : new Map();
-    if (!lpc) [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))]
-        .sort().forEach((x, i) => extSlot.set(x, i % 12));
-    const qText = searchQuery ? searchTextOf(searchQuery) : "";
-    const qShowDate = !!(searchQuery && SEARCH_DATE_SORTS.has(parseSearch(searchQuery).sort));
-    for (const item of visibleItems) {
-        const iconType = item.type === "directory" ? "folder" : getFileIconType(item.name) || item.category || "other";
-        const ext = item.type === "directory" ? undefined : getFileExtension(item.name).toLowerCase();
-        const escName = escapeHtml(item.name);
-        const xSlot = ext === undefined ? undefined : extSlot.get(ext);
-        let xcAttr = "";
-        if (xSlot !== undefined) {
-            const xe = ext, xn = extSeen.get(xe) || 0;
-            extSeen.set(xe, xn + 1);
-            xcAttr = ` xc xv${xn % 4}" style="--xc:var(--x${xSlot})`;
-        }
-        const iconSvg = currentView === "grid" ? ibIcon(iconType, item.name) : icons[iconType] || icons.other;
-
-        let clickPath, fullDisplayPath, parentDisplayPath, parentPathArr;
-
-        if (searchQuery) {
-            clickPath = item.fullPath;
-            fullDisplayPath = item.fullPath;
-            parentPathArr = navPathOf(item);
-            // Show only the containing folder as a location hint; the full path would duplicate the filename above it.
-            parentDisplayPath = parentPathArr.slice(0, -1).join("/");
-        } else {
-            fullDisplayPath = (currentPath.length ? currentPath.join("/") + "/" : "") + item.name;
-            clickPath = fullDisplayPath;
-            parentPathArr = [...currentPath, item.name];
-        }
-
-        if (item.type === "directory") {
-            html += `
-            <div class="file-card directory" data-directory="true" data-path="${escapeHtml(JSON.stringify(parentPathArr))}" tabindex="0" role="link" aria-label="Open folder ${escName}">
-              ${renderStarButton("folder", parentPathArr)}
-              <div class="file-icon folder">${currentView === "grid" ? ibIcon("folder") : icons.folder}</div>
-              <div class="file-info">
-                <span class="file-name">${searchQuery ? highlightMatch(item.name, qText) : escName}</span>
-                <span class="file-meta">${isColumnView && !searchQuery ? "" : `${item.children?.length || 0} ${(item.children?.length || 0) === 1 ? "item" : "items"}`}${searchQuery && parentDisplayPath ? `<span class="file-path">${escapeHtml(parentDisplayPath)}</span>` : ""}</span>
-              </div>
-              ${
-          isColumnView && !searchQuery
-              ? renderColumnCells("", "DIR", escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))
-              : ""
-      }
-            </div>
-          `;
-        } else {
-            let thumbnailHtml = "";
-            if (item.category === "image") {
-                thumbnailHtml = currentView === "grid"
-                    ? `<img class="file-thumbnail lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`
-                    : `<img class="file-thumbnail file-thumbnail-inline lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`;
-            }
-            html += `
-            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${escapeHtml(item.category)}" data-name="${escName}" tabindex="0" role="link" aria-label="Open file ${escName}">
-              ${renderStarButton("file", clickPath)}
-              ${thumbnailHtml}
-              <div class="file-icon ${iconType}${xcAttr}">${iconSvg}</div>
-              <div class="file-info">
-                <span class="file-name">${searchQuery ? highlightMatch(item.name, qText) : escName}</span>
-                <span class="file-meta">${isColumnView && !searchQuery ? "" : sizeText(item) + (qShowDate ? " \u00b7 " + formatItemDate(item) : "")}${searchQuery && parentDisplayPath ? `<span class="file-path">${escapeHtml(parentDisplayPath)}</span>` : ""}</span>
-              </div>
-              ${
-          isColumnView && !searchQuery
-              ? renderColumnCells(escapeHtml(getFileExtension(item.name)), sizeText(item), escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))
-              : currentView !== "grid" && !searchQuery
-                ? `<span class="file-size">${sizeText(item)}</span>`
-                : ""
-      }
-            </div>
-          `;
-        }
-    }
+    html += rowsHtml(0, firstCount);
     html += "</div>";
-    if (paged) html += lpBar(LPAGE.page, all.length);
-    else if (all.length > visibleItems.length) {
-        html += `<button type="button" class="load-more-btn" id="loadMoreBtn">Show more (${all.length - visibleItems.length} remaining)</button>`;
-    }
+    if (!chunked) html += bottomBarHtml; // a chunked fill adds the bottom bar with its final chunk
     html += "</div>";
     unobserveLazyIn(mainEl);
     mainEl.innerHTML = html;
-    mainEl.querySelectorAll(".file-thumbnail.lazy").forEach((img) => {
-        intersectionObserver.observe(img);
-    });
-    const loadMoreBtn = document.getElementById("loadMoreBtn");
-    if (loadMoreBtn) {
-        loadMoreBtn.addEventListener("click", () => pagerGrow(false));
-        // A big folder keeps filling as the bottom comes near; search results stay behind the button.
-        if (!searchQuery && "IntersectionObserver" in window) {
-            const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); pagerGrow(false); } }, { root: mainEl, rootMargin: "900px 0px" });
-            io.observe(loadMoreBtn);
-        }
+    observeLazy();
+    if (!chunked) {
+        wireLoadMore();
+    } else {
+        const fileItems = document.getElementById("fileItems");
+        const fill = { dead: false };
+        listFill = fill;
+        let i = firstCount;
+        const sched = window.requestAnimationFrame ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+        const step = () => {
+            if (fill.dead || !fileItems.isConnected) return;
+            const end = Math.min(total, i + ROW_CHUNK);
+            fileItems.insertAdjacentHTML("beforeend", rowsHtml(i, end));
+            i = end;
+            if (i < total) { sched(step); return; }
+            if (bottomBarHtml) fileItems.insertAdjacentHTML("afterend", bottomBarHtml);
+            observeLazy();
+            wireLoadMore();
+            listFill = null;
+        };
+        sched(step);
     }
     syncSortUI();
     updateListHeaderStuck();
     updateDocTitle();
 }
-// Add 100 search results or twice the folder page size; `all` shows everything.
-function pagerGrow(all) {
+// Add 100 search results at a time; huge folders page instead of growing the DOM without bound.
+function pagerGrow() {
     if (searchQuery) searchResultLimit += 100;
-    else folderLimit = all ? Infinity : folderLimit * 2;
     render();
 }
 // ---- Local folder paging: the main list and the twin panels share these ----
@@ -10255,6 +10332,11 @@ const lpClamp = (page, n) => Math.min(Math.max(0, page | 0), lpPages(n) - 1);
 // One folder sorted and counted once per sort order (`slot` is the cache holder: LPC, or a panel's own), so turning pages only slices it.
 function lpInfo(slot, items, mode) {
     if (slot.src === items && slot.mode === mode && slot.all) return slot;
+    Object.assign(slot, { src: items, mode }, computeLp(items, mode));
+    return slot;
+}
+// The heavy part of lpInfo: sort + counts + extension slots for one folder.
+function computeLp(items, mode) {
     const all = sortItems(items, mode), exts = new Set();
     let nf = 0, bytes = 0;
     for (const i of all) {
@@ -10266,7 +10348,16 @@ function lpInfo(slot, items, mode) {
     }
     const ext = new Map();
     [...exts].sort().forEach((x, i) => ext.set(x, i % 12));
-    Object.assign(slot, { src: items, mode, all, names: all.map((i) => i.name), nf, nd: all.length - nf, bytes, ext });
+    return { all, names: all.map((i) => i.name), nf, nd: all.length - nf, bytes, ext };
+}
+// Hosted folders get the same treatment, keyed by the folder's children array (a WeakMap: the entry
+// dies with the folder, and the full-index refresh swaps in new arrays, invalidating old entries).
+const HOSTED_LP = new WeakMap();
+function hostedFolderInfo(items, mode) {
+    let slot = HOSTED_LP.get(items);
+    if (slot && slot.mode === mode && slot.all) return slot;
+    if (!slot) { slot = { src: items }; HOSTED_LP.set(items, slot); }
+    Object.assign(slot, { src: items, mode }, computeLp(items, mode));
     return slot;
 }
 function lpTarget(act, page, n, val) {
@@ -10784,8 +10875,23 @@ async function startPlaylistMode() {
     const wantRandom = randomStart;
     randomStart = false;
     const startedFor = currentFilePath;
-    const e = await urlForPath(currentFilePath),
+    // A playlist read can fail (network, HTTP error, too-large file); every caller gets a card instead of a thrown error.
+    let t, e = null;
+    try {
+        e = await urlForPath(currentFilePath);
+        if (currentFilePath !== startedFor) return;
         t = await parsePlaylistForCurrent(e);
+    } catch (err) {
+        if (currentFilePath !== startedFor) return;
+        console.warn(err);
+        failStreak = 0;
+        const body = document.getElementById("modalBody");
+        document.getElementById("modalContent").classList.remove("player-modal", "video-modal");
+        disposePlayerResources(body);
+        PlayerGlyphs.setActive(false);
+        showUnavailable(body, currentFileName, e || (LOCAL.active ? "" : hostedUrl(startedFor)), err, { retry: startPlaylistMode, reason: "This playlist could not be read." });
+        return;
+    }
     if (currentFilePath !== startedFor) return;
     failStreak = 0;
     const first = wantRandom && t.length > 1 ? Math.floor(Math.random() * t.length) : 0; // Shuffle/Random play begins anywhere in the list
@@ -10842,29 +10948,75 @@ function fetchCacheSet(url, text) {
         fetchCache.delete(oldest);
     }
 }
-async function fetchTextCached(url) {
+async function fetchTextCached(url, signal) {
     if (fetchCache.has(url)) {
         const hit = fetchCache.get(url);
         fetchCacheSet(url, hit);
         return hit;
     }
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
     if (!response.ok) {
         const err = new Error(`HTTP ${response.status}`);
         err.status = response.status;
         throw err;
     }
-    const text = await response.text();
+    // Playlists used to be read whole; a giant "playlist-like" text file must not be read unbounded into memory.
+    if (!response.body || !response.body.getReader) {
+        const all = await response.text();
+        if (all.length > FETCH_TEXT_MAX_BYTES) throw fetchTooBigError();
+        fetchCacheSet(url, all);
+        return all;
+    }
+    const reader = response.body.getReader(), chunks = [];
+    let received = 0;
+    for (;;) {
+        if (signal && signal.aborted) { reader.cancel().catch(() => {}); throw abortError(); }
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        if (received > FETCH_TEXT_MAX_BYTES) { reader.cancel().catch(() => {}); throw fetchTooBigError(); }
+    }
+    const bytes = new Uint8Array(received);
+    let off = 0;
+    for (const c of chunks) { bytes.set(c, off); off += c.length; }
+    const text = new TextDecoder("utf-8").decode(bytes);
     fetchCacheSet(url, text);
     return text;
 }
-// Previews cap large files at MAX_PREVIEW_BYTES; playlist reads remain complete.
+// Upper bound for whole-file playlist reads (previews already cap themselves at MAX_PREVIEW_BYTES).
+const FETCH_TEXT_MAX_BYTES = 8 * 1024 * 1024;
+function fetchTooBigError() {
+    const err = new Error(`This file is too large to read fully (over ${formatFileSize(FETCH_TEXT_MAX_BYTES)}).`);
+    err.tooBig = true;
+    return err;
+}
+function abortError() {
+    try { return new DOMException("The preview was cancelled.", "AbortError"); }
+    catch (err) { const e = new Error("The preview was cancelled."); e.name = "AbortError"; return e; }
+}
+// Timeout reason for fetch guards: DOMException name is a getter-only prototype property, so patching it
+// with Object.assign throws (inside the timer callback, silently killing the abort) — build it instead.
+function timeoutError() {
+    try { return new DOMException("The request timed out.", "TimeoutError"); }
+    catch (err) {
+        const e = abortError();
+        try { Object.defineProperty(e, "name", { value: "TimeoutError", configurable: true }); } catch (e2) { swallow(e2); }
+        return e;
+    }
+}
+// Previews cap large files at MAX_PREVIEW_BYTES; playlist reads remain complete (up to FETCH_TEXT_MAX_BYTES).
 const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
-async function fetchTextPreview(url) {
-    if (fetchCache.has(url)) return { text: await fetchTextCached(url), truncated: false };
+async function fetchTextPreview(url, signal) {
+    // A cached playlist text can exceed the preview cap: clip it here so the preview path never gets an uncapped string.
+    if (fetchCache.has(url)) {
+        const hit = await fetchTextCached(url, signal);
+        if (hit.length > MAX_PREVIEW_BYTES) return { text: hit.slice(0, MAX_PREVIEW_BYTES), truncated: true };
+        return { text: hit, truncated: false };
+    }
     // A local-folder file is read straight from the File (no network), so pages that restrict fetch() can still show it.
     const localFile = LOCAL.active && LOCAL.byUrl && LOCAL.byUrl.get(url);
-    const response = localFile ? { ok: true, status: 200, body: localFile.stream(), text: () => localFile.text() } : await fetch(url);
+    const response = localFile ? { ok: true, status: 200, body: localFile.stream(), text: () => localFile.text() } : await fetch(url, { signal });
     if (!response.ok) {
         const err = new Error(`HTTP ${response.status}`);
         err.status = response.status;
@@ -10879,6 +11031,7 @@ async function fetchTextPreview(url) {
     const chunks = [];
     let received = 0, truncated = false;
     for (;;) {
+        if (signal && signal.aborted) { reader.cancel().catch(() => {}); throw abortError(); }
         const { done, value } = await reader.read();
         if (done) break;
         chunks.push(value);
@@ -10896,11 +11049,13 @@ async function fetchTextPreview(url) {
     } else {
         fetchCacheSet(url, text);
     }
-    return { text, truncated };
+    // Undecodable bytes become U+FFFD; flag it (unless truncation explains it) so the viewer can say why text looks odd.
+    const badEncoding = !truncated && text.includes("\uFFFD");
+    return { text, truncated, badEncoding };
 }
 // DO NOT CHANGE: Each line span owns its newline; separate newline text nodes double spacing and alter copied textContent.
 const MAX_PREVIEW_LINES = 1e4;
-function renderTextPreview(container, text, fileName, byteTruncated) {
+function renderTextPreview(container, text, fileName, byteTruncated, badEncoding) {
     let allLines = text.split("\n");
     // A file that ends in a newline is not one line longer.
     if (allLines.length > 1 && allLines[allLines.length - 1] === "") allLines.pop();
@@ -10916,24 +11071,59 @@ function renderTextPreview(container, text, fileName, byteTruncated) {
     } else if (lineTruncated) {
         notice = `Showing first ${MAX_PREVIEW_LINES.toLocaleString()} of ${allLines.length.toLocaleString()} lines`;
     }
+    const badEncNotice = badEncoding ? `Some characters could not be decoded as UTF-8 — the file may use another encoding.` : "";
     container.innerHTML = `
         ${notice ? `<div class="truncation-notice">${notice} \u2014 download the file to see the rest.</div>` : ""}
+        ${badEncNotice ? `<div class="truncation-notice">${badEncNotice}</div>` : ""}
         <div class="preview-code line-numbers">
           <pre><code>${rendered}</code></pre>
         </div>
       `;
 }
+// JSON and JSONC previews: parse what was downloaded and show it formatted; malformed data falls back to raw text.
+function renderJsonPreview(container, text, fileName, byteTruncated, badEncoding) {
+    let banner = "", pretty = null, parseErr = null;
+    if (!byteTruncated) {
+        try {
+            const parsed = JSON.parse(text);
+            pretty = JSON.stringify(parsed, null, 2);
+            banner = `Formatted JSON \u2014 parsed cleanly.`;
+        } catch (err) { parseErr = err; }
+    }
+    if (pretty !== null) {
+        renderTextPreview(container, pretty, fileName, false, badEncoding);
+        const code = container.querySelector(".preview-code");
+        if (code) {
+            const wired = `<div class="truncation-notice">${banner} <button type="button" class="md-toggle" data-json-raw>Show raw</button></div>`;
+            if (code.previousElementSibling) code.previousElementSibling.insertAdjacentHTML("beforebegin", wired);
+            else code.insertAdjacentHTML("beforebegin", wired);
+        }
+        const rawBtn = container.querySelector("[data-json-raw]");
+        if (rawBtn) rawBtn.addEventListener("click", () => renderTextPreview(container, text, fileName, byteTruncated, badEncoding));
+        return;
+    }
+    renderTextPreview(container, text, fileName, byteTruncated, badEncoding);
+    const msg = parseErr ? String(parseErr.message || "invalid JSON").slice(0, 160) : "the preview shows only the first part of the file";
+    const code = container.querySelector(".preview-code");
+    if (code) code.insertAdjacentHTML("beforebegin", `<div class="truncation-notice">Does not look like valid JSON (${escapeHtml(msg)}) — showing raw text.</div>`);
+}
 async function showPlaylistAsText() {
     const body = document.getElementById("modalBody");
+    const seq = openSeq; // staleness: the preview this runs for can be superseded or closed while it fetches
+    const stale = () => seq !== openSeq;
     document.getElementById("modalContent").classList.remove("player-modal", "video-modal");
     disposePlayerResources(body);
     PlayerGlyphs.setActive(false);
-    const e = await urlForPath(currentFilePath);
+    let e = "";
+    try { e = await urlForPath(currentFilePath); } catch (err) { if (!stale()) showUnavailable(body, currentFileName, "", err, { retry: showPlaylistAsText }); return; }
+    if (stale()) return;
     try {
-        const { text, truncated } = await fetchTextPreview(e);
-        renderTextPreview(document.getElementById("modalBody"), text, currentFileName, truncated);
+        const { text, truncated, badEncoding } = await fetchTextPreview(e, previewCtl && previewCtl.signal);
+        if (stale()) return;
+        renderTextPreview(document.getElementById("modalBody"), text, currentFileName, truncated, badEncoding);
     } catch (err) {
-        showUnavailable(document.getElementById("modalBody"), currentFileName, e, err);
+        if (stale()) return;
+        showUnavailable(document.getElementById("modalBody"), currentFileName, e, err, { retry: showPlaylistAsText });
     }
 }
 
@@ -10941,6 +11131,7 @@ async function showPlaylistAsText() {
 const SLOW_START_MS = 6000;
 const HEALTH_TTL_MS = 6 * 60 * 60 * 1000;
 const HEALTH_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const HEALTH_KEEP_ROWS = 400; // newest health rows kept; older ones are swept on load
 const TEST_SAMPLE_BYTES = 320 * 1024;
 const TEST_SAMPLE_MS = 3000;
 const TEST_MAX_TOTAL = 6;
@@ -11302,6 +11493,11 @@ const streamHealth = {
                             for (const r of all.result || []) {
                                 if (r.t < cutoff) stale.push(r.u);
                                 else if (!this.map.has(r.u)) this.map.set(r.u, r);
+                            }
+                            // Keep the newest rows only: a 7-day window over every stream ever probed grows without bound.
+                            if (this.map.size > HEALTH_KEEP_ROWS) {
+                                const rows = [...this.map.values()].sort((a, b) => (b.t || 0) - (a.t || 0));
+                                for (const r of rows.slice(HEALTH_KEEP_ROWS)) { this.map.delete(r.u); stale.push(r.u); }
                             }
                             if (stale.length) this.remove(stale);
                             resolve();
@@ -14886,6 +15082,7 @@ async function playPlaylistTrack(e) {
 const GALLERY_LABELS = { image: "Images", audio: "Audio", video: "Video" };
 let gallery = null,
     openSeq = 0,
+    previewCtl = null, // aborts the open preview's fetches when the modal closes or another file takes its place
     galleryShuffle = false,
     galleryShuffleBag = [],
     galleryShuffleHistory = [],
@@ -15973,6 +16170,10 @@ async function openFile(filePath, fileType, fileName, plain) {
     const wasOpen = document.getElementById("modal").classList.contains("active");
     if (!wasOpen) rememberModalFocus("modal");
     const seq = ++openSeq;
+    // Cancel whatever the previous preview was still downloading; it can never be shown again.
+    if (previewCtl) previewCtl.abort();
+    previewCtl = new AbortController();
+    const signal = previewCtl.signal;
     const modalEl = document.getElementById("modal"),
         titleEl = document.getElementById("modalTitle"),
         bodyEl = document.getElementById("modalBody"),
@@ -16023,6 +16224,33 @@ async function openFile(filePath, fileType, fileName, plain) {
     if (!wasOpen) focusWhenReady("closeBtn", "modal");
     const o = fileUrlAttr;
     // One wiring chain shared by the single-file video and audio cases.
+    const mediaFailure = async (el) => {
+        if (stale() || !bodyEl.isConnected) return;
+        const me = el.error || (el.querySelector("source") && el.querySelector("source").error);
+        // Reassigned by the diagnostic probe below, so this must stay mutable; a probe failure must
+        // never prevent (or escape) the recovery card.
+        let err = me ? Object.assign(new Error(me.message || "Media error " + me.code), { mediaCode: me.code }) : new Error("The browser raised a media error before playback started.");
+        let reason;
+        if (me && me.code === 4) reason = "This format is not supported by your browser's media player.";
+        else if (me && me.code === 3) reason = "The media could not be decoded — the file may be damaged.";
+        else if (me && me.code === 2) reason = "A network error interrupted the media.";
+        else {
+            // Some browsers raise source failures without a usable MediaError: probe the file so the
+            // card can tell an unsupported format apart from an unreachable one.
+            try {
+                const res = await fetch(fileUrl, { headers: { Range: "bytes=0-4095" }, signal });
+                if (!res.ok && res.status !== 206) {
+                    const e2 = new Error("HTTP " + res.status); e2.status = res.status; err = e2;
+                    reason = res.status === 404 ? "The media file could not be found (404)." : `The server returned an error (HTTP ${res.status}).`;
+                } else {
+                    reason = "The media could not be decoded — the format is likely not supported, or the file is damaged.";
+                }
+            } catch (e2) { err = e2; reason = "The media could not be loaded — a network problem or CORS block interrupted it."; }
+        }
+        if (stale() || !bodyEl.isConnected) return;
+        releaseMediaElement(el);
+        showUnavailable(bodyEl, fileName, fileUrl, err, { retry: () => openFile(filePath, fileType, fileName, plain), reason });
+    };
     const wireSingleMedia = (el) => {
         el.volume = volToEl(currentVolume);
         el.onvolumechange = (e) => { currentVolume = elToVol(e.target.volume); store.setItem(VOL_KEY, currentVolume); };
@@ -16032,22 +16260,27 @@ async function openFile(filePath, fileType, fileName, plain) {
         wireMediaControls(el);
         wireGalleryStep();
         document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
+        // Media load errors fire on the <source> child, not the element; listen to both. Autoplay being
+        // blocked never raises an error event, so a refused autoplay keeps the plain paused player.
+        el.addEventListener("error", () => mediaFailure(el));
+        el.querySelectorAll("source").forEach((s) => s.addEventListener("error", () => mediaFailure(el)));
     };
-    if (loadErr) { showUnavailable(bodyEl, fileName, fileUrl, loadErr); return; }
+    if (loadErr) { showUnavailable(bodyEl, fileName, fileUrl, loadErr, { retry: () => openFile(filePath, fileType, fileName, plain) }); return; }
     try {
+        const retryOpen = () => openFile(filePath, fileType, fileName, plain);
         switch (previewKindOverride(fileName) || fileType) {
             case "md-view":
-                await showMarkdownPreview(bodyEl, filePath, fileName, fileUrl, stale);
+                await showMarkdownPreview(bodyEl, filePath, fileName, fileUrl, stale, signal, retryOpen);
                 if (stale()) return;
                 bodyEl.classList.add("scrollable");
                 break;
             case "archive-view":
-                await showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale);
+                await showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale, signal, retryOpen);
                 if (stale()) return;
                 bodyEl.classList.add("scrollable");
                 break;
             case "table-view":
-                await showTablePreview(bodyEl, filePath, fileName, fileUrl, stale);
+                await showTablePreview(bodyEl, filePath, fileName, fileUrl, stale, signal, retryOpen);
                 if (stale()) return;
                 bodyEl.classList.add("scrollable");
                 break;
@@ -16055,6 +16288,14 @@ async function openFile(filePath, fileType, fileName, plain) {
                 document.getElementById("modalContent").classList.add("image-modal");
                 syncImgFitBtn();
                 bodyEl.innerHTML = `<img class="preview-image" src="${o}" alt="${escapeHtml(fileName)}">`;
+                {
+                    // A missing, blocked, or undecodable image used to fail silently; give it a recovery card.
+                    const img = bodyEl.querySelector("img.preview-image");
+                    if (img) img.addEventListener("error", () => {
+                        if (stale() || !bodyEl.isConnected) return;
+                        showUnavailable(bodyEl, fileName, fileUrl, null, { retry: retryOpen, reason: "The image could not be loaded — it may be missing, blocked by CORS, or in a format this browser cannot decode." });
+                    });
+                }
                 break;
             case "video":
                 document.getElementById("modalContent").classList.add("video-modal", "player-modal");
@@ -16108,21 +16349,29 @@ async function openFile(filePath, fileType, fileName, plain) {
             case "data":
             case "text":
                 try {
-                    const { text, truncated } = await fetchTextPreview(fileUrl);
+                    const { text, truncated, badEncoding } = await fetchTextPreview(fileUrl, signal);
                     if (stale()) return;
-                    renderTextPreview(bodyEl, text, fileName, truncated);
+                    if (/\.jsonc?$/i.test(fileName)) renderJsonPreview(bodyEl, text, fileName, truncated, badEncoding);
+                    else renderTextPreview(bodyEl, text, fileName, truncated, badEncoding);
                     // A txt/csv/json file that is really a playlist (a link per line or per row): offer Play like a real playlist file.
                     revealPlaylistPlay(filePath, text, truncated);
                     bodyEl.classList.add("scrollable");
                 } catch (err) {
                     if (stale()) return;
-                    showUnavailable(bodyEl, fileName, fileUrl, err);
+                    showUnavailable(bodyEl, fileName, fileUrl, err, { retry: retryOpen });
                 }
                 break;
             case "font": {
                 const fontFamily = "PreviewFont" + Date.now();
                 const fontFace = new FontFace(fontFamily, `url(${JSON.stringify(fileUrl)})`);
-                await fontFace.load();
+                // A hung font request must not hold the modal on the spinner forever.
+                let fontTimer;
+                try {
+                    await Promise.race([
+                        fontFace.load(),
+                        new Promise((_, reject) => { fontTimer = setTimeout(() => { const e = new Error("The font took too long to load."); e.name = "TimeoutError"; reject(e); }, 15000); }),
+                    ]);
+                } finally { clearTimeout(fontTimer); }
                 if (stale()) return; // also skips the global font swap below
                 swapPreviewFont(fontFace);
                 bodyEl.innerHTML = `
@@ -16143,28 +16392,66 @@ async function openFile(filePath, fileType, fileName, plain) {
     } catch (err) {
         console.error(err);
         if (stale()) return;
-        showUnavailable(bodyEl, fileName, fileUrl);
+        showUnavailable(bodyEl, fileName, fileUrl, err, { retry: () => openFile(filePath, fileType, fileName, plain) });
     }
 }
-function showUnavailable(containerEl, fileName, fileUrl, err) {
-    let reason = "This file cannot be previewed.";
-    if (err && err.status === 404) reason = "This file could not be found (404).";
+// One-off clipboard write with the same fallback the debug panel uses; resolves when the text is copied.
+function copyPlainText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return Promise.reject(new Error("clipboard unavailable"));
+}
+function copyPlainTextFallback(text) {
+    try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;left:-999px;top:0;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        return Promise.resolve();
+    } catch (err) { return Promise.reject(err); }
+}
+function showUnavailable(containerEl, fileName, fileUrl, err, opts) {
+    let reason;
+    let retryable = false;
+    if (opts && opts.reason) reason = opts.reason;
+    else if (err && err.status === 404) reason = "This file could not be found (404).";
+    else if (err && (err.status === 403 || err.status === 429)) { reason = err.status === 403 ? "Access is forbidden (403) — the file may be private, or the server rate limit was hit." : "Rate limited (429) — too many requests. Try again in a minute."; retryable = true; }
+    else if (err && err.status >= 500) { reason = `The server had a temporary problem (HTTP ${err.status}).`; retryable = true; }
+    else if (err && err.name === "TimeoutError") { reason = "The request timed out."; retryable = true; }
     else if (err && err.status) reason = `The server returned an error (HTTP ${err.status}).`;
-    else if (err && LOCAL.active && LOCAL.vlabel === "GitHub") reason = "This file couldn't be fetched from GitHub (its rate limit, the network, or the file was removed). Open it again to retry.";
+    else if (err && LOCAL.active && LOCAL.vlabel === "GitHub") { reason = "This file couldn't be fetched from GitHub (its rate limit, the network, or the file was removed). Open it again to retry."; retryable = true; }
     else if (err && LOCAL.active && LOCAL.virtual) reason = "This playlist couldn't be fetched from the API (the server may be down or may not allow other sites to read it), or it holds no stations. Open it again to retry.";
-    else if (err && LOCAL.active) reason = "This file couldn't be read from the local folder. If it was changed or moved since the folder was opened, open the folder again.";
-    else if (err) reason = "This file couldn't be loaded — it may be blocked by CORS or a network issue.";
+    else if (err && LOCAL.active) { reason = "This file couldn't be read from the local folder. If it was changed or moved since the folder was opened, open the folder again."; retryable = true; }
+    else if (err && (err.name === "TypeError" || err.name === "NetworkError")) { reason = "This file couldn't be loaded — it may be blocked by CORS or a network issue."; retryable = true; }
+    else if (err && (err.tooBig || (err.message && err.message.length <= 120))) reason = err.message;
+    else if (err) reason = "The file could not be previewed — see technical details below.";
+    else reason = "This file cannot be previewed.";
+    const retryFn = opts && typeof opts.retry === "function" ? opts.retry : null;
+    const detail = err && (err.message || (err.status ? "HTTP " + err.status : "")) ? (err.message || "HTTP " + err.status) : "";
+    const actions = [];
+    if (retryFn) actions.push(`<button type="button" class="download-btn" data-act="pv-retry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v4h-4"/></svg>Try again</button>`);
+    if (fileUrl) actions.push(`<a class="download-btn" href="${escapeHtml(fileUrl)}" download="${escapeHtml(fileName)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>Download</a>`);
+    if (fileUrl) actions.push(`<button type="button" class="download-btn" data-act="pv-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 9h10v12H9zM5 15V3h10"/></svg>Copy link</button>`);
     containerEl.innerHTML = `
         <div class="preview-unavailable">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
           <h3>Preview not available</h3>
           <p>${reason}</p>
-          <a class="download-btn" href="${escapeHtml(fileUrl)}" download="${escapeHtml(fileName)}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
-            Download
-          </a>
+          ${actions.length ? `<div class="preview-actions">${actions.join("")}</div>` : ""}
+          ${detail ? `<details class="preview-err-details"><summary>Technical details</summary><pre>${escapeHtml(String(detail).slice(0, 600))}</pre></details>` : ""}
         </div>
       `;
+    if (retryFn) {
+        const btn = containerEl.querySelector('[data-act="pv-retry"]');
+        if (btn) btn.addEventListener("click", () => { btn.disabled = true; btn.textContent = "Retrying\u2026"; retryFn(); });
+    }
+    const copyBtn = containerEl.querySelector('[data-act="pv-copy"]');
+    if (copyBtn && fileUrl) copyBtn.addEventListener("click", () => {
+        const label = copyBtn.lastChild;
+        copyPlainText(fileUrl).catch(() => copyPlainTextFallback(fileUrl)).then(() => { if (label) label.textContent = " Copied"; setTimeout(() => { if (label) label.textContent = "Copy link"; }, 1500); }).catch(() => { if (label) label.textContent = " Copy failed"; });
+    });
 }
 // Spacebar play/pause for the open preview, replacing native <video>/<audio> controls.
 function toggleModalPlayback() {
@@ -16215,6 +16502,8 @@ function focusWhenReady(buttonId, dialogId) {
 }
 function closeModal() {
     if (!recLeaveOk(closeModal)) return;
+    // Cancel any preview fetch still running; nothing it returns can be shown now.
+    if (previewCtl) { previewCtl.abort(); previewCtl = null; }
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (err) { swallow(err); }
     const modalEl = document.getElementById("modal");
     clearPlayerTopTools();
@@ -16521,13 +16810,27 @@ async function getLocalFile(path) {
     return ent.file;
 }
 // Browser-loadable URL: hosted relative path or lazily created local blob URL (revoked on close).
+// Long sessions opened one URL per previewed file; the map is capped so it cannot grow without bound.
+const LOCAL_URL_CAP = 48;
+function pruneLocalUrls() {
+    if (LOCAL.urls.size <= LOCAL_URL_CAP) return;
+    for (const [p, u] of LOCAL.urls) {
+        if (LOCAL.urls.size <= LOCAL_URL_CAP) break;
+        if (p === currentFilePath) continue; // the open preview keeps its URL
+        // A URL still attached to anything on screen (modal media, visible thumbnails) must survive.
+        if (document.querySelector(`img[src="${u}"], source[src="${u}"], iframe[src="${u}"], audio[src="${u}"], video[src="${u}"]`)) continue;
+        URL.revokeObjectURL(u);
+        LOCAL.urls.delete(p);
+        if (LOCAL.byUrl) LOCAL.byUrl.delete(u);
+    }
+}
 async function urlForPath(path) {
     const ex = EXTRA.get(path);
     if (ex) return ex.url;
     if (!LOCAL.active) return hostedUrl(path);
     const f = await getLocalFile(path); // also drops the old URL when the file has changed on disk
     let u = LOCAL.urls.get(path);
-    if (!u) { u = URL.createObjectURL(f); LOCAL.urls.set(path, u); (LOCAL.byUrl || (LOCAL.byUrl = new Map())).set(u, f); }
+    if (!u) { u = URL.createObjectURL(f); LOCAL.urls.set(path, u); (LOCAL.byUrl || (LOCAL.byUrl = new Map())).set(u, f); pruneLocalUrls(); }
     return u;
 }
 async function blobForPath(path, signal) {
@@ -17159,17 +17462,17 @@ function revealPlaylistPlay(filePath, text, truncated) {
     document.getElementById("playPlaylistBtn").classList.remove("hidden");
 }
 // DO NOT CHANGE: Check `stale` after every await so an older preview cannot replace a newer open.
-async function showTablePreview(bodyEl, filePath, fileName, fileUrl, stale) {
+async function showTablePreview(bodyEl, filePath, fileName, fileUrl, stale, signal, retry) {
     let res;
-    try { res = await fetchTextPreview(fileUrl); } catch (err) { if (stale && stale()) return; showUnavailable(bodyEl, fileName, fileUrl, err); return; }
+    try { res = await fetchTextPreview(fileUrl, signal); } catch (err) { if (stale && stale()) return; showUnavailable(bodyEl, fileName, fileUrl, err, { retry }); return; }
     if (stale && stale()) return;
     try { mountTable(bodyEl, res.text, res.truncated, fileName); }
-    catch (err) { console.error(err); renderTextPreview(bodyEl, res.text, fileName, res.truncated); }
+    catch (err) { console.error(err); renderTextPreview(bodyEl, res.text, fileName, res.truncated, res.badEncoding); }
     revealPlaylistPlay(filePath, res.text, res.truncated);
 }
-async function showMarkdownPreview(bodyEl, filePath, fileName, fileUrl, stale) {
+async function showMarkdownPreview(bodyEl, filePath, fileName, fileUrl, stale, signal, retry) {
     let res;
-    try { res = await fetchTextPreview(fileUrl); } catch (err) { if (stale && stale()) return; showUnavailable(bodyEl, fileName, fileUrl, err); return; }
+    try { res = await fetchTextPreview(fileUrl, signal); } catch (err) { if (stale && stale()) return; showUnavailable(bodyEl, fileName, fileUrl, err, { retry }); return; }
     if (stale && stale()) return;
     mountMarkdown(bodyEl, res.text, res.truncated, fileName, libraryMdEnv(filePath));
 }
@@ -17186,38 +17489,190 @@ function arExt(name) { const b = name.slice(name.lastIndexOf("/") + 1).toLowerCa
 function blobSource(blob) {
     return { size: blob.size, read: async (s, e) => new Uint8Array(await blob.slice(s, e).arrayBuffer()), blob: async () => blob, stream: async () => blob.stream() };
 }
-function httpSource(url, size) {
-    let whole = null;
+// One fetch with a per-attempt timeout, combined with an outer abort signal (preview switching / modal close).
+// Keep the guard armed through body consumption; rejected responses must explicitly abandon their bodies.
+async function fetchWithSignalTimeout(url, opts, ms, outer) {
+    if (outer && outer.aborted) throw abortError();
+    const ctl = new AbortController();
+    let res = null, bodyReader = null, bodyWrapped = null, state = "open", listening = false;
+    let timer = null;
+    const disarm = () => {
+        if (timer !== null) { clearTimeout(timer); timer = null; }
+        if (listening) { outer.removeEventListener("abort", abortFromOuter); listening = false; }
+    };
+    const cancelBody = (reason) => {
+        try {
+            const p = bodyReader ? bodyReader.cancel(reason) : res && res.body && !res.body.locked ? res.body.cancel(reason) : null;
+            return Promise.resolve(p).catch(() => {});
+        } catch (err) { return Promise.resolve(); }
+    };
+    const abortRequest = (next, reason) => {
+        if (state !== "open" && state !== "consuming") return;
+        const wasOpen = state === "open";
+        state = next;
+        try { ctl.abort(reason); } catch (err) { ctl.abort(); }
+        disarm();
+        // A locked body is already being read; aborting the request stops it without disturbing its reader.
+        if (wasOpen) cancelBody(reason);
+    };
+    const abortFromOuter = () => abortRequest("cancelled", abortError());
+    if (ms) timer = setTimeout(() => abortRequest("failed", timeoutError()), ms);
+    if (outer) {
+        outer.addEventListener("abort", abortFromOuter, { once: true });
+        listening = true;
+        if (outer.aborted) abortFromOuter();
+    }
+    try {
+        res = await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
+    } catch (err) {
+        if (state === "open" || state === "consuming") state = ctl.signal.aborted ? "cancelled" : "failed";
+        disarm();
+        throw err;
+    }
+    if (state !== "open") {
+        const reason = ctl.signal.reason || (state === "failed" ? timeoutError() : abortError());
+        cancelBody(reason);
+        throw reason;
+    }
+    // Copy fields and bind methods: native Response getters/methods require their original receiver.
+    const guard = (consume) => async (...args) => {
+        if (state !== "open") throw ctl.signal.reason || new TypeError("Response body is no longer available.");
+        state = "consuming";
+        try {
+            const value = await consume(...args);
+            if (state === "consuming") state = "consumed";
+            return value;
+        } catch (err) {
+            if (state === "consuming") state = "failed";
+            throw err;
+        } finally { disarm(); }
+    };
+    const abandon = (reason) => {
+        if (state !== "open") return Promise.resolve();
+        state = "abandoned";
+        disarm();
+        return cancelBody(reason);
+    };
+    const guarded = {
+        status: res.status,
+        ok: res.ok,
+        redirected: res.redirected,
+        type: res.type,
+        url: res.url,
+        headers: res.headers,
+        arrayBuffer: guard(res.arrayBuffer.bind(res)),
+        blob: guard(res.blob.bind(res)),
+        text: guard(res.text.bind(res)),
+        json: guard(res.json.bind(res)),
+        cancel: abandon,
+    };
+    Object.defineProperty(guarded, "body", {
+        get() {
+            if (!bodyWrapped) {
+                if (!res.body) { state = "consumed"; disarm(); return null; }
+                bodyReader = res.body.getReader();
+                bodyWrapped = new ReadableStream({
+                    async pull(ctrl) {
+                        if (state === "abandoned") { ctrl.close(); return; }
+                        if (state === "cancelled" || state === "failed") { ctrl.error(ctl.signal.reason || abortError()); return; }
+                        if (state !== "open" && state !== "consuming") { ctrl.close(); return; }
+                        state = "consuming";
+                        try {
+                            const { done, value } = await bodyReader.read();
+                            if (done) {
+                                if (state === "consuming") { state = "consumed"; disarm(); ctrl.close(); }
+                                else if (state === "cancelled" || state === "failed") { disarm(); ctrl.error(ctl.signal.reason || abortError()); }
+                                else { disarm(); ctrl.close(); }
+                            } else if (state === "consuming") ctrl.enqueue(value);
+                            else if (state === "cancelled" || state === "failed") ctrl.error(ctl.signal.reason || abortError());
+                            else ctrl.close();
+                        } catch (err) {
+                            if (state === "consuming") state = "failed";
+                            disarm();
+                            ctrl.error(err);
+                        }
+                    },
+                    cancel(reason) {
+                        if (state === "open" || state === "consuming") state = "cancelled";
+                        disarm();
+                        try { return Promise.resolve(bodyReader.cancel(reason)).catch(() => {}); }
+                        catch (err) { return Promise.resolve(); }
+                    },
+                });
+            }
+            return bodyWrapped;
+        },
+        configurable: true,
+    });
+    return guarded;
+}
+// Largest archive this viewer will pull whole when a server ignores Range requests.
+const AR_WHOLE_MAX = 300 * 1024 * 1024;
+function httpSource(url, size, signal) {
+    let whole = null, pending = null;
     const fail = (res) => { const err = new Error("HTTP " + res.status); err.status = res.status; return err; };
+    // Consumes a full-file response into the whole-archive cache (Content-Length and actual size both checked).
+    const takeWhole = async (res) => {
+        const len = +res.headers.get("content-length") || 0;
+        if (len > AR_WHOLE_MAX) {
+            const err = new Error(`This server does not support range requests, and the archive is too large to preview (${formatFileSize(len)}).`);
+            res.cancel();
+            throw err;
+        }
+        const blob = await res.blob();
+        if (blob.size > AR_WHOLE_MAX) throw new Error(`This server does not support range requests, and the archive is too large to preview (over ${formatFileSize(AR_WHOLE_MAX)}).`);
+        src.size = blob.size;
+        whole = blob;
+        return blob;
+    };
+    // A read whose response arrived after another read cached the whole file drops its duplicate.
+    const dropDuplicate = (res) => { res.cancel(); };
     const src = {
         size,
         async read(s, e) {
             if (whole) return new Uint8Array(await whole.slice(s, e).arrayBuffer());
-            const res = await fetch(url, { headers: { Range: `bytes=${s}-${e - 1}` } });
-            if (res.status === 206) return new Uint8Array(await res.arrayBuffer());
-            if (!res.ok) throw fail(res);
-            whole = await res.blob();
-            src.size = whole.size;
+            // Share an in-flight first read: a Range-ignoring server is probed once, not once per concurrent read.
+            if (pending) { await pending.catch(() => {}); if (whole) return new Uint8Array(await whole.slice(s, e).arrayBuffer()); }
+            const job = (async () => {
+                const res = await fetchWithSignalTimeout(url, { headers: { Range: `bytes=${s}-${e - 1}` }, signal }, 30000, signal);
+                if (res.status === 206) return { ranged: new Uint8Array(await res.arrayBuffer()) };
+                if (!res.ok) { const err = fail(res); res.cancel(); throw err; }
+                // HTTP 200 to a Range request: the server ignored Range, so this body IS the whole archive —
+                // consume it once here instead of discarding it and downloading the file again.
+                if (!whole) await takeWhole(res); else dropDuplicate(res);
+                return {};
+            })();
+            const tracked = job.finally(() => { if (pending === tracked) pending = null; });
+            pending = tracked;
+            const r = await tracked;
+            if (r.ranged) return r.ranged;
             return new Uint8Array(await whole.slice(s, e).arrayBuffer());
         },
         async blob() {
-            if (!whole) { const res = await fetch(url); if (!res.ok) throw fail(res); whole = await res.blob(); src.size = whole.size; }
+            if (whole) return whole;
+            if (pending) { await pending.catch(() => {}); if (whole) return whole; }
+            const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
+            if (!res.ok) { const err = fail(res); res.cancel(); throw err; }
+            if (!whole) await takeWhole(res); else dropDuplicate(res);
             return whole;
         },
         async stream() {
             if (whole) return whole.stream();
-            const res = await fetch(url);
-            if (!res.ok) throw fail(res);
+            if (pending) { await pending.catch(() => {}); if (whole) return whole.stream(); }
+            const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
+            if (!res.ok) { const err = fail(res); res.cancel(); throw err; }
+            // Progressive: the tgz scanner streams and enforces its decompressed cap mid-download,
+            // so the body is consumed as a stream, never buffered whole.
             return res.body;
         },
     };
     return src;
 }
-async function sourceForLibraryFile(path, url) {
+async function sourceForLibraryFile(path, url, signal) {
     if (LOCAL.active) return blobSource(await getLocalFile(path));
     const f = filesByPath.get(path);
-    if (!f || !f.size) return blobSource(await httpSource(url, 0).blob());
-    return httpSource(url, f.size);
+    if (!f || !f.size) return blobSource(await httpSource(url, 0, signal).blob());
+    return httpSource(url, f.size, signal);
 }
 
 // DO NOT CHANGE: Enforce the size limit on decompressed bytes, not the ZIP header; reject entries whose actual size differs.
@@ -17419,12 +17874,12 @@ async function arOpen(name, src, onProgress) {
     return tarOpenPlain(src);
 }
 
-async function showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale) {
+async function showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale, signal, retry) {
     bodyEl.innerHTML = '<div class="loading"><div class="spinner"></div><div id="arStatus">Reading archive\u2026</div></div>';
     const status = bodyEl.querySelector("#arStatus");
     let first;
     try {
-        const src = await sourceForLibraryFile(filePath, fileUrl);
+        const src = await sourceForLibraryFile(filePath, fileUrl, signal);
         if (stale && stale()) return;
         first = await arOpen(fileName, src, (n) => { if (status.isConnected) status.textContent = `Reading archive\u2026 ${n.toLocaleString()} entries`; });
         if (stale && stale()) return;
@@ -17432,9 +17887,7 @@ async function showArchivePreview(bodyEl, filePath, fileName, fileUrl, stale) {
         console.error(err);
         if (stale && stale()) return;
         bodyEl.innerHTML = "";
-        showUnavailable(bodyEl, fileName, fileUrl, null);
-        const p = bodyEl.querySelector("p");
-        if (p) p.textContent = (err && err.message) || "This archive could not be read.";
+        showUnavailable(bodyEl, fileName, fileUrl, err, { retry });
         return;
     }
     runArchiveViewer(bodyEl, fileName, first);
@@ -17546,6 +17999,7 @@ function runArchiveViewer(bodyEl, rootName, firstArchive) {
             const dl = bodyEl.querySelector("[data-act=dl]");
             if (dl) { dl.href = trackBlobUrl(blob); dl.download = title; dl.hidden = false; }
             if (nested) {
+                if (stack.length >= 6) { content.innerHTML = `<div class="preview-unavailable"><h3>Cannot open this file</h3><p>Nested archives are limited to 6 levels; this one goes deeper.</p></div>`; return; }
                 content.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
                 const ar = await arOpen(title, blobSource(blob));
                 if (!view || view.entry !== entry) return;
@@ -17798,6 +18252,7 @@ function closeLocalFolder() {
     if (h && h.fileIndex) {
         fileIndex = h.fileIndex; allFiles = h.allFiles; filesByPath = h.filesByPath;
         pinnedFolders = h.pinned; favoriteFiles = h.favorites; expandedFolders = h.expanded;
+        invalidateTreeCache(); // the parked hosted index (possibly a restored preview-original) must force a tree rebuild
         syncModeUi();
         navigateTo(h.path);
     } else {
@@ -18415,6 +18870,7 @@ function installPreviewIndex(index) {
     if (!PREVIEW.saved) PREVIEW.saved = { fileIndex, allFiles, filesByPath };
     fileIndex = index; allFiles = []; filesByPath = new Map();
     preprocessFiles(index.root);
+    invalidateTreeCache();
     if (parked) {
         parked.fileIndex = fileIndex; parked.allFiles = allFiles; parked.filesByPath = filesByPath;
         fileIndex = saved.fileIndex; allFiles = saved.allFiles; filesByPath = saved.filesByPath;
@@ -18452,12 +18908,15 @@ function exitPreview() {
     fetchCacheChars = 0;
     if (parked) {
         parked.fileIndex = saved ? saved.fileIndex : null; parked.allFiles = saved ? saved.allFiles : []; parked.filesByPath = saved ? saved.filesByPath : new Map();
+        // The parked copy may swap back into the live tree later (on closeLocalFolder); clear the skip-cache then.
+        invalidateTreeCache();
         syncModeUi();
         TWIN.refresh();
         return;
     }
     if (saved && saved.fileIndex) {
         fileIndex = saved.fileIndex; allFiles = saved.allFiles; filesByPath = saved.filesByPath;
+        invalidateTreeCache(); // preview and original indices share a signature at the same path: force a rebuild
         syncModeUi();
         navigateTo(previewPathExists(currentPath) ? currentPath : []);
     } else {
@@ -19249,7 +19708,7 @@ const TWIN_STACK_MQ = window.matchMedia ? window.matchMedia("(max-width: 640px)"
 async function twinLocalUrl(path) {
     const f = await getLocalFile(path);
     let u = LOCAL.urls.get(path);
-    if (!u) { u = URL.createObjectURL(f); LOCAL.urls.set(path, u); (LOCAL.byUrl || (LOCAL.byUrl = new Map())).set(u, f); }
+    if (!u) { u = URL.createObjectURL(f); LOCAL.urls.set(path, u); (LOCAL.byUrl || (LOCAL.byUrl = new Map())).set(u, f); pruneLocalUrls(); }
     return u;
 }
 const TWIN = (() => {
@@ -19530,6 +19989,24 @@ const TWIN = (() => {
             if (timer || (p.sel && p.sel.suppress)) e.preventDefault();
         });
     }
+    // Append pane list rows in animation-frame batches (mirrors the main list's chunked fill), scoped to one pane.
+    function twAppendRows(sc, rowsEl, rowsHtml, from, total, done, p) {
+        if (p.fill) p.fill.dead = true;
+        const fill = { dead: false };
+        p.fill = fill;
+        let i = from;
+        const sched = window.requestAnimationFrame ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+        const step = () => {
+            if (fill.dead || !rowsEl || !rowsEl.isConnected) return;
+            const end = Math.min(total, i + ROW_CHUNK);
+            rowsEl.insertAdjacentHTML("beforeend", rowsHtml(i, end));
+            i = end;
+            if (i < total) { sched(step); return; }
+            if (p.fill === fill) p.fill = null;
+            done();
+        };
+        sched(step);
+    }
     function renderList(p, keepScroll) {
         const s = p.sel;
         if (s && s.map.size && (p.tab !== "files" || p.filter.trim() || s.folder !== twsFolder(p))) { s.map.clear(); s.anchor = null; }
@@ -19539,6 +20016,7 @@ const TWIN = (() => {
     function renderListBody(p, keepScroll) {
         const pn = paneEl(p.id);
         if (!pn) return;
+        if (p.fill) { p.fill.dead = true; p.fill = null; } // a pending chunked fill never outlives the rebuild
         const sc = pn.querySelector(".tw-scroll");
         const top = keepScroll ? sc.scrollTop : 0;
         if (p.tab === "fav") { renderFavs(p, top); return; }
@@ -19559,14 +20037,15 @@ const TWIN = (() => {
             return;
         }
         const grid = p.view === "grid";
-        // Cache each local-folder sort; pagination slices the cached order for navigation and selection.
-        const lp = p.source === "local" ? lpInfo(p.lp || (p.lp = {}), items, p.sort) : null;
-        let all = lp ? lp.all : sortItems(items, p.sort);
+        // Cache each folder sort (local and hosted alike); pagination slices the cached order for navigation and selection.
+        const lp = lpInfo(p.lp || (p.lp = {}), items, p.sort);
+        const all = lp.all;
         p.results = [];
-        p.order = lp ? lp.names : all.map((i) => i.name);
-        const nf = lp ? lp.nf : all.filter((i) => i.type === "file").length, nd = all.length - nf;
-        const bytes = lp ? lp.bytes : all.reduce((a, i) => a + (i.type === "file" ? getItemSize(i) : 0), 0);
-        const paged = !!lp && all.length > LPAGE.size;
+        p.order = lp.names;
+        const nf = lp.nf, nd = all.length - nf;
+        const bytes = lp.bytes;
+        // Hosted folders page above FOLDER_PAGE_AT like the main list; they used to render every row at once.
+        const paged = all.length > (p.source === "local" ? LPAGE.size : FOLDER_PAGE_AT);
         let shown = all;
         if (paged) {
             const pk = p.source + "\u0000" + p.path.join("/");
@@ -19579,20 +20058,14 @@ const TWIN = (() => {
         } else p.pk = "";
         p.summary = `${nf} ${nf === 1 ? "file" : "files"}, ${nd} ${nd === 1 ? "folder" : "folders"}${nf ? " \u00b7 " + formatFileSize(bytes) : ""}`;
         const hcol = (key, label, cls) => `<span class="col ${cls}" data-sort="${key}">${label}<span class="sort-arrow">${sortArrow(key, p.sort)}</span></span>`;
-        let html = (paged ? lpBar(p.page, all.length) : "") + `<div class="${grid ? "file-grid" : "file-list list-columns"}">`;
-        if (!grid) html += `<div class="file-list-header"><span class="col-star-spacer" aria-hidden="true"></span><span class="col-icon-spacer" aria-hidden="true"></span>${hcol("name", "Name", "col-name")}${hcol("ext", "Ext", "col-ext")}${hcol("size", "Size", "col-size")}${hcol("date", "Date", "col-date")}${hcol("date", "Time", "col-time")}</div>`;
-        if (p.path.length) {
-            html += `<div class="file-card directory parent-dir" role="link" tabindex="-1" data-up="1" aria-label="Go to parent folder">${grid ? "" : '<span aria-hidden="true"></span>'}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">..</span><span class="file-meta"></span></div>${grid ? "" : renderColumnCells("", "", "", "")}</div>`;
-        }
-        const extSeen = new Map(), extSlot = lp ? lp.ext : new Map();
-        if (!lp) [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))].sort().forEach((x, i) => extSlot.set(x, i % 12));
+        const extSeen = new Map(), extSlot = lp.ext;
         const base = p.path.length ? p.path.join("/") + "/" : "";
-        for (const item of shown) {
+        // One row builder for the first paint and the chunked fill (see twAppendRows).
+        const cardRow = (item) => {
             p.map.set(item.name, item);
             const name = escapeHtml(item.name);
             if (item.type === "directory") {
-                html += `<div class="file-card directory" role="link" tabindex="-1" data-n="${name}" data-t="d" aria-label="Open folder ${name}">${starHtml(c, "folder", [...p.path, item.name])}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${grid && !c.fileIndex.partial ? (item.children ? item.children.length : 0) + " items" : ""}</span></div>${grid ? "" : renderColumnCells("", "DIR", escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))}</div>`;
-                continue;
+                return `<div class="file-card directory" role="link" tabindex="-1" data-n="${name}" data-t="d" aria-label="Open folder ${name}">${starHtml(c, "folder", [...p.path, item.name])}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${grid && !c.fileIndex.partial ? (item.children ? item.children.length : 0) + " items" : ""}</span></div>${grid ? "" : renderColumnCells("", "DIR", escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))}</div>`;
             }
             const iconType = getFileIconType(item.name) || item.category || "other";
             const xe = getFileExtension(item.name).toLowerCase(), xSlot = extSlot.get(xe);
@@ -19601,22 +20074,43 @@ const TWIN = (() => {
             const full = base + item.name;
             const thumb = grid && item.category === "image"
                 ? `<img class="file-thumbnail lazy" ${p.source === "local" ? `data-tlocal="${escapeHtml(full)}"` : `data-src="${escapeHtml(hostedUrlIn(c, full))}"`} alt="" decoding="async">` : "";
-            html += `<div class="file-card" role="link" tabindex="-1" data-n="${name}" data-t="f" aria-label="Open file ${name}">${starHtml(c, "file", full)}${thumb}<div class="file-icon ${iconType}${xc}">${grid ? ibIcon(iconType, item.name) : icons[iconType] || icons.other}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${grid ? sizeText(item) : ""}</span></div>${grid ? "" : renderColumnCells(escapeHtml(getFileExtension(item.name)), sizeText(item), escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))}</div>`;
+            return `<div class="file-card" role="link" tabindex="-1" data-n="${name}" data-t="f" aria-label="Open file ${name}">${starHtml(c, "file", full)}${thumb}<div class="file-icon ${iconType}${xc}">${grid ? ibIcon(iconType, item.name) : icons[iconType] || icons.other}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${grid ? sizeText(item) : ""}</span></div>${grid ? "" : renderColumnCells(escapeHtml(getFileExtension(item.name)), sizeText(item), escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))}</div>`;
+        };
+        const rowsHtml = (from, to) => {
+            let out = "";
+            for (let ri = from; ri < to; ri++) out += cardRow(shown[ri]);
+            return out;
+        };
+        let html = (paged ? lpBar(p.page, all.length) : "") + `<div class="${grid ? "file-grid" : "file-list list-columns"}">`;
+        if (!grid) html += `<div class="file-list-header"><span class="col-star-spacer" aria-hidden="true"></span><span class="col-icon-spacer" aria-hidden="true"></span>${hcol("name", "Name", "col-name")}${hcol("ext", "Ext", "col-ext")}${hcol("size", "Size", "col-size")}${hcol("date", "Date", "col-date")}${hcol("date", "Time", "col-time")}</div>`;
+        if (p.path.length) {
+            html += `<div class="file-card directory parent-dir" role="link" tabindex="-1" data-up="1" aria-label="Go to parent folder">${grid ? "" : '<span aria-hidden="true"></span>'}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">..</span><span class="file-meta"></span></div>${grid ? "" : renderColumnCells("", "", "", "")}</div>`;
         }
+        const rowsTotal = shown.length;
+        const chunked = rowsTotal > ROW_FIRST_CHUNK;
+        const firstCount = chunked ? ROW_FIRST_CHUNK : rowsTotal;
+        html += rowsHtml(0, firstCount);
         html += "</div>";
-        if (paged) html += lpBar(p.page, all.length);
+        if (paged && !chunked) html += lpBar(p.page, all.length);
         if (!all.length) html += emptyHtml("Empty folder.");
         unobserveLazyIn(sc);
         sc.innerHTML = html;
         sc.scrollTop = top;
-        if (intersectionObserver) sc.querySelectorAll(".file-thumbnail.lazy").forEach((img) => intersectionObserver.observe(img));
+        const observeLazy = () => { if (intersectionObserver) sc.querySelectorAll(".file-thumbnail.lazy").forEach((img) => intersectionObserver.observe(img)); };
+        observeLazy();
         setStatus(p, null);
-        if (p.reveal !== null) {
-            const target = Array.from(sc.querySelectorAll(".file-card")).find((el) => el.dataset.n === p.reveal);
-            if (target) { if (p.focusIt) target.focus({ preventScroll: true }); target.scrollIntoView({ block: "center" }); }
-            else if (p.focusIt) focusCursor(p);
-            p.reveal = null; p.focusIt = false;
-        }
+        const finishList = () => {
+            if (paged && chunked) sc.querySelector(".file-grid, .file-list").insertAdjacentHTML("afterend", lpBar(p.page, all.length));
+            observeLazy();
+            if (p.reveal !== null) {
+                const target = Array.from(sc.querySelectorAll(".file-card")).find((el) => el.dataset.n === p.reveal);
+                if (target) { if (p.focusIt) target.focus({ preventScroll: true }); target.scrollIntoView({ block: "center" }); }
+                else if (p.focusIt) focusCursor(p);
+                p.reveal = null; p.focusIt = false;
+            }
+        };
+        if (!chunked) finishList();
+        else twAppendRows(sc, sc.querySelector(".file-grid, .file-list"), rowsHtml, firstCount, rowsTotal, finishList, p);
     }
     const RES_STEP = 100;
     // Keep one header box per panel at every width; `isStacked` only controls whether panels stack.
@@ -19639,24 +20133,36 @@ const TWIN = (() => {
         if (fresh) announce(all.length ? p.summary : `No results for \u201c${raw}\u201d`);
         const qText = searchTextOf(q);
         const qShowDate = !!(q && SEARCH_DATE_SORTS.has(parseSearch(q).sort));
-        let html = `<div class="${grid ? "file-grid" : "file-list"} tw-res">`;
-        shown.forEach((item, idx) => {
+        const cardRow = (item, idx) => {
             const dir = item.type === "directory", name = escapeHtml(item.name);
             const iconType = dir ? "folder" : getFileIconType(item.name) || item.category || "other";
             const where = escapeHtml(navPathOf(item).slice(0, -1).join("/"));
             const thumb = grid && !dir && item.category === "image"
                 ? `<img class="file-thumbnail lazy" ${p.source === "local" ? `data-tlocal="${escapeHtml(item.fullPath)}"` : `data-src="${escapeHtml(hostedUrlIn(c, item.fullPath))}"`} alt="" decoding="async">` : "";
             const meta = dir ? (grid && !c.fileIndex.partial ? (item.children ? item.children.length : 0) + " items" : "") : sizeText(item) + (qShowDate ? " \u00b7 " + formatItemDate(item) : "");
-            html += `<div class="file-card${dir ? " directory" : ""}" role="link" tabindex="-1" data-r="${idx}" aria-label="${dir ? "Open folder " : "Open file "}${name}">${starHtml(c, dir ? "folder" : "file", dir ? navPathOf(item) : item.fullPath)}${thumb}<div class="file-icon ${iconType}">${grid ? ibIcon(iconType, item.name) : icons[iconType] || icons.other}</div><div class="file-info"><span class="file-name">${highlightMatch(item.name, qText)}</span><span class="file-meta">${meta}${where ? `<span class="file-path">${where}</span>` : ""}</span></div></div>`;
-        });
-        html += "</div>";
-        if (!all.length) html += emptyHtml(`No results for \u201c${escapeHtml(raw)}\u201d.`);
-        else if (all.length > shown.length) html += `<button type="button" class="load-more-btn tw-more">Show more (${all.length - shown.length} remaining)</button>`;
+            return `<div class="file-card${dir ? " directory" : ""}" role="link" tabindex="-1" data-r="${idx}" aria-label="${dir ? "Open folder " : "Open file "}${name}">${starHtml(c, dir ? "folder" : "file", dir ? navPathOf(item) : item.fullPath)}${thumb}<div class="file-icon ${iconType}">${grid ? ibIcon(iconType, item.name) : icons[iconType] || icons.other}</div><div class="file-info"><span class="file-name">${highlightMatch(item.name, qText)}</span><span class="file-meta">${meta}${where ? `<span class="file-path">${where}</span>` : ""}</span></div></div>`;
+        };
+        const rowsHtml = (from, to) => {
+            let out = "";
+            for (let ri = from; ri < to; ri++) out += cardRow(shown[ri], ri);
+            return out;
+        };
+        const tailHtml = !all.length ? emptyHtml(`No results for \u201c${escapeHtml(raw)}\u201d.`)
+            : all.length > shown.length ? `<button type="button" class="load-more-btn tw-more">Show more (${all.length - shown.length} remaining)</button>` : "";
+        const rowsTotal = shown.length, chunked = rowsTotal > ROW_FIRST_CHUNK;
+        const firstCount = chunked ? ROW_FIRST_CHUNK : rowsTotal;
+        let html = `<div class="${grid ? "file-grid" : "file-list"} tw-res">` + rowsHtml(0, firstCount) + "</div>";
+        if (!chunked) html += tailHtml;
         sc.innerHTML = html;
         sc.scrollTop = top;
-        if (intersectionObserver) sc.querySelectorAll(".file-thumbnail.lazy").forEach((img) => intersectionObserver.observe(img));
+        const observeLazy = () => { if (intersectionObserver) sc.querySelectorAll(".file-thumbnail.lazy").forEach((img) => intersectionObserver.observe(img)); };
+        observeLazy();
         setStatus(p, null);
         p.reveal = null; p.focusIt = false;
+        if (chunked) twAppendRows(sc, sc.querySelector(".tw-res"), rowsHtml, firstCount, rowsTotal, () => {
+            if (tailHtml) sc.querySelector(".tw-res").insertAdjacentHTML("afterend", tailHtml);
+            observeLazy();
+        }, p);
     }
     // Clicking a result opens it in its panel (file opens within its folder context).
     function openResult(p, idx) {
@@ -20221,6 +20727,9 @@ const TWIN = (() => {
         if (p.mode === "media") { closePreview(p, true); if (p.mode !== "list") return; }
         const pn = paneEl(p.id), view = pn.querySelector(".tw-view"), body = pn.querySelector(".tw-vbody");
         runCleanups(p);
+        // Cancel whatever this pane's previous inline preview was still fetching.
+        if (p.ctl) p.ctl.abort();
+        p.ctl = new AbortController();
         p.backHook = null;
         const mySeq = ++p.seq, full = item.xpath || fullOf(p, item.name);
         if (p.source === "hosted") recentNote(full, item.name, item.category);
@@ -20269,6 +20778,8 @@ const TWIN = (() => {
     }
     async function renderInline(p, item, full, body, mySeq) {
         const stale = () => p.seq !== mySeq;
+        const signal = p.ctl ? p.ctl.signal : null;
+        const retryInline = () => openInline(p, item);
         const c = ctxOf(p.source);
         let url = "";
         try {
@@ -20277,7 +20788,7 @@ const TWIN = (() => {
                 if (!c) throw new Error("source unavailable");
                 url = p.source === "local" ? await twinLocalUrl(full) : hostedUrlIn(c, full);
             }
-        } catch (err) { if (!stale()) showUnavailable(body, item.name, "", err); return; }
+        } catch (err) { if (!stale()) showUnavailable(body, item.name, "", err, { retry: retryInline }); return; }
         if (stale()) return;
         const view = paneEl(p.id).querySelector(".tw-view");
         view.querySelector('[data-vlink="raw"]').href = url;
@@ -20291,28 +20802,36 @@ const TWIN = (() => {
                     const img = `<img class="preview-image" src="${escapeHtml(url)}" alt="${escapeHtml(item.name)}">`;
                     // As in the player window, an open picture gets a rail of the other pictures of its folder.
                     const names = p.order.filter((n) => { const it = p.map.get(n); return it && it.type === "file" && kindOf(it) === "image"; });
-                    if (names.length < 2 || !names.includes(item.name)) { body.innerHTML = img; break; }
-                    p.gal = names;
-                    view.querySelector(".vb-imgfit").hidden = true; // a picture with a rail already fills the panel
-                    const idx = names.indexOf(item.name);
-                    const thumb = (n) => `<img class="gal-thumb lazy" ${p.source === "local" ? `data-tlocal="${escapeHtml(fullOf(p, n))}"` : `data-src="${escapeHtml(hostedUrlIn(c, fullOf(p, n)))}"`} alt="" decoding="async">`;
-                    body.classList.add("tw-has-rail");
-                    unobserveLazyIn(body);
-                    body.innerHTML = `<aside class="gallery-rail tw-rail" data-kind="image" aria-label="Pictures in this folder"><div class="gal-head"><span>Images</span><span class="gal-count">${idx + 1} / ${names.length}</span></div><div class="gal-list">${names.map((n, i) => `<button type="button" class="gal-item${i === idx ? " active" : ""}" data-rn="${escapeHtml(n)}" title="${escapeHtml(n)}" aria-label="${escapeHtml(n)}"${i === idx ? ' aria-current="true"' : ""}><span class="gal-ico">${icons.image}</span>${thumb(n)}</button>`).join("")}</div></aside><div class="tw-gal-main">${img}</div>`;
-                    if (intersectionObserver) body.querySelectorAll(".gal-thumb.lazy").forEach((im) => intersectionObserver.observe(im));
-                    const act = body.querySelector(".gal-item.active");
-                    if (act) act.scrollIntoView({ block: "center", inline: "center" });
+                    if (names.length < 2 || !names.includes(item.name)) body.innerHTML = img;
+                    else {
+                        p.gal = names;
+                        view.querySelector(".vb-imgfit").hidden = true; // a picture with a rail already fills the panel
+                        const idx = names.indexOf(item.name);
+                        const thumb = (n) => `<img class="gal-thumb lazy" ${p.source === "local" ? `data-tlocal="${escapeHtml(fullOf(p, n))}"` : `data-src="${escapeHtml(hostedUrlIn(c, fullOf(p, n)))}"`} alt="" decoding="async">`;
+                        body.classList.add("tw-has-rail");
+                        unobserveLazyIn(body);
+                        body.innerHTML = `<aside class="gallery-rail tw-rail" data-kind="image" aria-label="Pictures in this folder"><div class="gal-head"><span>Images</span><span class="gal-count">${idx + 1} / ${names.length}</span></div><div class="gal-list">${names.map((n, i) => `<button type="button" class="gal-item${i === idx ? " active" : ""}" data-rn="${escapeHtml(n)}" title="${escapeHtml(n)}" aria-label="${escapeHtml(n)}"${i === idx ? ' aria-current="true"' : ""}><span class="gal-ico">${icons.image}</span>${thumb(n)}</button>`).join("")}</div></aside><div class="tw-gal-main">${img}</div>`;
+                        if (intersectionObserver) body.querySelectorAll(".gal-thumb.lazy").forEach((im) => intersectionObserver.observe(im));
+                        const act = body.querySelector(".gal-item.active");
+                        if (act) act.scrollIntoView({ block: "center", inline: "center" });
+                    }
+                    // A missing, blocked, or undecodable image used to fail silently; give it a recovery card.
+                    const imErr = body.querySelector("img.preview-image");
+                    if (imErr) imErr.addEventListener("error", () => {
+                        if (stale() || !body.isConnected) return;
+                        showUnavailable(body, item.name, url, null, { retry: retryInline, reason: "The image could not be loaded — it may be missing, blocked by CORS, or in a format this browser cannot decode." });
+                    });
                     break;
                 }
                 case "md-view": {
-                    const res = await fetchTextPreview(url);
+                    const res = await fetchTextPreview(url, signal);
                     if (stale()) return;
                     mountMarkdown(body, res.text, res.truncated, item.name, mdEnv(p, c, full));
                     body.classList.add("scrollable");
                     break;
                 }
                 case "table-view": {
-                    const res = await fetchTextPreview(url);
+                    const res = await fetchTextPreview(url, signal);
                     if (stale()) return;
                     mountTable(body, res.text, res.truncated, item.name);
                     revealInlinePlaylist(p, item, res.text, res.truncated);
@@ -20321,7 +20840,7 @@ const TWIN = (() => {
                 }
                 case "archive-view": {
                     const f = c.filesByPath.get(full);
-                    const src = p.source === "local" ? blobSource(await getLocalFile(full)) : !f || !f.size ? blobSource(await httpSource(url, 0).blob()) : httpSource(url, f.size);
+                    const src = p.source === "local" ? blobSource(await getLocalFile(full)) : !f || !f.size ? blobSource(await httpSource(url, 0, signal).blob()) : httpSource(url, f.size, signal);
                     body.innerHTML = '<div class="loading"><div class="spinner"></div><div class="ar-status">Reading archive\u2026</div></div>';
                     const status = body.querySelector(".ar-status");
                     const first = await arOpen(item.name, src, (n) => { if (status && status.isConnected) status.textContent = `Reading archive\u2026 ${n.toLocaleString()} entries`; });
@@ -20338,9 +20857,10 @@ const TWIN = (() => {
                     else showUnavailable(body, item.name, url);
                     break;
                 case "code": case "markup": case "style": case "data": case "text": case "playlist": {
-                    const { text, truncated } = await fetchTextPreview(url);
+                    const { text, truncated, badEncoding } = await fetchTextPreview(url, signal);
                     if (stale()) return;
-                    renderTextPreview(body, text, item.name, truncated);
+                    if (/\.jsonc?$/i.test(item.name)) renderJsonPreview(body, text, item.name, truncated, badEncoding);
+                    else renderTextPreview(body, text, item.name, truncated, badEncoding);
                     revealInlinePlaylist(p, item, text, truncated);
                     body.classList.add("scrollable");
                     break;
@@ -20348,7 +20868,13 @@ const TWIN = (() => {
                 case "font": {
                     const fam = "PreviewFont" + Date.now();
                     const face = new FontFace(fam, `url(${JSON.stringify(url)})`);
-                    await face.load();
+                    let fontTimer;
+                    try {
+                        await Promise.race([
+                            face.load(),
+                            new Promise((_, reject) => { fontTimer = setTimeout(() => { const e = new Error("The font took too long to load."); e.name = "TimeoutError"; reject(e); }, 15000); }),
+                        ]);
+                    } finally { clearTimeout(fontTimer); }
                     if (stale()) return;
                     swapPreviewFont(face);
                     body.innerHTML = `<div style="padding: 1.5rem; text-align: center; font-family: '${fam}', sans-serif;"><p style="font-size: 2rem; margin-bottom: 0.75rem;">The quick brown fox jumps over the lazy dog</p><p style="font-size: 1.5rem; margin-bottom: 0.5rem;">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p><p style="font-size: 1.5rem; margin-bottom: 0.5rem;">abcdefghijklmnopqrstuvwxyz</p><p style="font-size: 1.5rem;">0123456789!@#$%^&amp;*()</p></div>`;
@@ -20368,7 +20894,7 @@ const TWIN = (() => {
             }
         } catch (err) {
             console.error(err);
-            if (!stale()) showUnavailable(body, item.name, url, err);
+            if (!stale()) showUnavailable(body, item.name, url, err, { retry: retryInline });
         }
     }
     function metaRowsFor(p, item, full) {
@@ -20428,6 +20954,7 @@ const TWIN = (() => {
     function closeInline(p, quiet) {
         const name = p.viewItem && p.viewItem.name;
         p.seq++;
+        if (p.ctl) { p.ctl.abort(); p.ctl = null; }
         runCleanups(p);
         p.backHook = null;
         p.viewItem = null;
