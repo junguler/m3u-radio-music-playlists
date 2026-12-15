@@ -1,9 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!--
+        Reading the source? Secrets are in here, all on the same rule: five taps,
+        five seconds (SECRET_TAP_MS).
+        1. Five quick presses on the Theme menu button (the one that opens this file's
+           theme settings) unlock the Psychedelic strength control: Off / Calm /
+           Psycho / Acid trip hue-rotates ANY theme. Search this file for
+           "psychedelic". Nothing runs until a strength is picked, and Reset clears
+           the whole thing.
+        2. Five quick presses on the cassette logo open the debug panel; it has a hue
+           rotation toggle that can slowly spin the colors of ANY theme.
+        3. Five quick presses on the logo name (the words, not the icon) open a hidden
+           dialog that can list and load files from a GitHub repo — the hidden repo menu.
+        4. Five quick taps on the Settings (options) menu button restore the hardcoded
+           settings backup that ships dormant inside this file (the JSON island near the
+           end of the body, id "hardcodedSettingsBackup"): a full demo profile, applied
+           through the same validated path as an uploaded backup file.
+        Everything else about them is commented where they live.
+    -->
     <meta charset="UTF-8" />
     <script>(function(){try{window.__idx={};var L="./file_index_lean.json",F="./file_index.json";function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("Failed to load "+u);return r.json();});}var lp=get(L);lp.catch(function(){});window.__idx[L]=lp;var fp=lp.then(function(){},function(){}).then(function(){return get(F);});fp.catch(function(){});window.__idx[F]=fp;}catch(e){}})();</script>
-    <script>(function(){try{var t=localStorage.getItem("theme"),de=document.documentElement;if(t==="concrete-custom"){t="concrete";localStorage.setItem("theme",t);}if(t==="vivid")de.setAttribute("data-vivid","1");else if(t&&t!=="auto"){var m=/^(.+)-light$/.exec(t);if(m&&/^(concrete|phosphor|dialup|dither|pivot|neonchalk)$/.test(m[1])){de.setAttribute("data-theme",m[1]);de.setAttribute("data-variant","light");}else de.setAttribute("data-theme",t);}}catch(e){}})();</script>
+    <script>(function(){try{var t=localStorage.getItem("theme"),de=document.documentElement;if(t==="concrete-custom"){t="concrete";localStorage.setItem("theme",t);}if(t==="psychedelic"||t==="psychedelic-light"){var psyLight=t==="psychedelic-light",psyPm=localStorage.getItem("psychedelicMode");t="auto";localStorage.setItem("theme","auto");if(psyPm!=="off"&&psyPm!=="calm"&&psyPm!=="psycho"&&psyPm!=="acid"){psyPm="calm";localStorage.setItem("psychedelicMode","calm");}if(localStorage.getItem("psychedelicUnlocked")!=="1")localStorage.setItem("psychedelicUnlocked","1");if(psyLight&&localStorage.getItem("themeMode")!=="light")localStorage.setItem("themeMode","light");}if(t==="vivid")de.setAttribute("data-vivid","1");else if(t&&t!=="auto"){var m=/^(.+)-light$/.exec(t);if(m&&/^(concrete|phosphor|dialup|dither|pivot|neonchalk)$/.test(m[1])){de.setAttribute("data-theme",m[1]);de.setAttribute("data-variant","light");}else de.setAttribute("data-theme",t);}var pm=localStorage.getItem("psychedelicMode");if(localStorage.getItem("psychedelicUnlocked")==="1"&&(pm==="calm"||pm==="psycho"||pm==="acid"))de.setAttribute("data-psy-mode",pm);/* psychedelic effect strength (the Theme-menu control the 5-tap unlock reveals); the Psychedelic-theme migration above runs first, so a migrated Calm is applied here before first paint *//* hue rotation is a debug-menu effect (Debug > Page state); restore it before first paint so the page never flashes unfiltered */var hc=JSON.parse(localStorage.getItem("hueCycle")||"null");if(hc&&hc.on){var f=(v,lo,hi,fb)=>(typeof v==="number"&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fb);de.setAttribute("data-huecycle","1");de.style.setProperty("--hue-cycle-period",f(hc.period,4,120,30)+"s");de.style.setProperty("--hue-cycle-deg",f(hc.deg,10,360,90)+"deg");de.style.setProperty("--hue-cycle-steps",String(f(hc.steps,1,60,30)));}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark light" />
@@ -335,6 +353,16 @@ body {
 .variant-btn.active svg { color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 .variant-btn .theme-btn-label { color: var(--text-secondary) !important; }
 .variant-btn:disabled { opacity: 0.45; cursor: default; }
+/* Psychedelic effect strength (Off / Calm / Psycho / Acid trip): the same segmented
+   look as the theme picker, four across. Hidden entirely until the theme is unlocked. */
+.psy-toggle { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.psy-mode-btn { padding: 0.25rem 0.5rem; background: none; border: none; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm); font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
+@media (hover: hover) {
+.psy-mode-btn:hover { background: var(--bg-hover); }
+}
+.psy-mode-btn.active { background: var(--bg-primary); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.psy-mode-btn .theme-btn-label { color: var(--text-secondary) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#psyModeSection[hidden] { display: none; } /* .settings-section layouts must not resurrect it */
 #themeToggle[data-tmode="dark"] .ic-l, #themeToggle[data-tmode="dark"] .lb-l, #themeToggle[data-tmode="light"] .ic-d, #themeToggle[data-tmode="light"] .lb-d { display: none; }
 #variantToggle { width: 100%; }
 #themeToggle { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2777,6 +2805,51 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
     /* the sorted/hovered column header is yellow text on the black header in the dark look; on the white header it uses the dark golden accent text */
     html[data-theme="concrete"][data-variant="light"] .file-list-header .col.active,
     html[data-theme="concrete"][data-variant="light"] .file-list-header .col:hover { color: var(--accent-text); }
+
+/* =====================================================================================
+   PSYCHEDELIC — the hidden hue-rotation layer. Not a theme: the Theme menu offers no
+   Psychedelic entry. Press the Theme button in the header 5 times (within 5 seconds)
+   and the menu gains a Psychedelic strength control (Off / Calm / Psycho / Acid trip)
+   that dresses ANY theme in the same slow spin — data-psy-mode on <html> carries the
+   choice. It stays for future visits until Settings > Reset clears it. Hue rotation
+   ONLY: no rainbow chrome, no saturation pumping, nothing else moves. Nothing runs
+   while locked, and nothing runs after the unlock either until a strength is picked.
+   Keep it cheap: every animation below is a stepped CSS filter — no JavaScript loop,
+   no per-frame repaint, and it all stops for prefers-reduced-motion users. The
+   :where() keeps every mode rule at the same specificity as the Debug hue-rotation
+   rule at the bottom of this block, so that toggle can take over whenever it is on.
+   ===================================================================================== */
+/* ---- CALM: hue drift over the whole page; steps() = one GPU color pass per step
+   (no main-thread work, no repaints between steps). Full spectrum in 80 s, one step
+   per second; light looks get the gentler 100 s. */
+@keyframes psy-drift { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+html[data-psy-mode="calm"] body { animation: psy-drift 80s steps(80, end) infinite; }
+html[data-psy-mode="calm"]:where([data-variant="light"], [data-theme="light"], [data-theme="hc-light"]) body { animation-duration: 100s; animation-timing-function: steps(100, end); }
+/* ---- PSYCHO: the same rotation, the spectrum spinning ~3x faster. ---- */
+html[data-psy-mode="psycho"] body { animation: psy-drift 24s steps(48, end) infinite; }
+/* ---- ACID TRIP: the whole trip in eight seconds. Still stepped (4 color passes per
+   second on the compositor) — loud, not heavy. ---- */
+html[data-psy-mode="acid"] body { animation: psy-drift 8s steps(32, end) infinite; }
+/* Color shifts are not motion, but a visitor who asked the OS for less motion gets the
+   drift standing still. (The Debug hue-rotation toggle below keeps working: it is an
+   explicit diagnostic the owner turns on on purpose.) */
+@media (prefers-reduced-motion: reduce) {
+    html[data-psy-mode] body { animation: none; }
+}
+/* ---- Hue rotation as a tool, not a theme: Debug > Page state can spin ANY theme's
+   colors. Persisted as the "hueCycle" setting (Reset clears it); data-huecycle is set
+   before first paint by the boot script, so it never flashes. Range is the hue-rotate
+   span in degrees, period the seconds for one swing (the animation ping-pongs so small
+   ranges never snap), steps is how many color changes per swing — lower it to trade
+   smoothness for battery. Sits AFTER the psychedelic rules so it wins the cascade. */
+@keyframes hue-cycle-kf { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(var(--hue-cycle-deg, 90deg)); } }
+html[data-huecycle="1"] body { animation: hue-cycle-kf var(--hue-cycle-period, 30s) steps(var(--hue-cycle-steps, 30), end) infinite alternate; }
+/* The unlock is reflected in the DOM by updatePsyModeUI(): until it fires, the
+   Psychedelic section is not offered at all — hidden, not merely grayed. The pop
+   marks the moment it first appears. */
+#psyModeSection.just-unlocked { animation: psy-pop 1.2s steps(2, end) 4; }
+@keyframes psy-pop { 50% { box-shadow: inset 0 0 0 2px var(--accent); } }
+
 /* light twins give back the forced-colors opt-out of the dark themes, so a light high-contrast setup still gets the Windows palette */
 html[data-variant="light"][data-theme],
 html[data-variant="light"][data-theme] *,
@@ -3118,6 +3191,19 @@ body.dropping #dropHint { display: flex; }
                                             <button type="button" class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 9v12"/></svg><span class="theme-btn-label">Pivot</span></button>
                                             <button type="button" class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><span class="theme-btn-label">Chalk</span></button>
                                             <button type="button" class="theme-btn theme-btn-custom" data-theme="custom" title="Flat, vivid theme in your chosen color"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- The one that is not here until you ask five times: a strength
+                                     control for any theme, revealed with the unlock. -->
+                                <div class="settings-section" id="psyModeSection" hidden>
+                                    <div class="settings-section-title">Psychedelic</div>
+                                    <div class="settings-row">
+                                        <div class="theme-toggle psy-toggle" id="psyModeToggle" role="group" aria-label="Psychedelic effect strength, applies to any theme">
+                                            <button type="button" class="psy-mode-btn" data-psy-mode="off" title="No psychedelic effects"><span class="theme-btn-label">Off</span></button>
+                                            <button type="button" class="psy-mode-btn" data-psy-mode="calm" title="Calm: the slow drift, one hue step per second"><span class="theme-btn-label">Calm</span></button>
+                                            <button type="button" class="psy-mode-btn" data-psy-mode="psycho" title="Psycho: the same hue rotation, the spectrum spinning three times faster"><span class="theme-btn-label">Psycho</span></button>
+                                            <button type="button" class="psy-mode-btn" data-psy-mode="acid" title="Acid trip: the whole hue rotation in eight seconds"><span class="theme-btn-label">Acid trip</span></button>
                                         </div>
                                     </div>
                                 </div>
@@ -4713,6 +4799,9 @@ function loadSettings() {
     e === "vivid" ? document.documentElement.setAttribute("data-vivid", "1") : document.documentElement.removeAttribute("data-vivid");
     if (e && e !== "auto" && e !== "vivid") applyThemeAttrs(e);
     else { document.documentElement.removeAttribute("data-theme"); document.documentElement.removeAttribute("data-variant"); }
+    applyPsyMode(); // psychedelic effect strength (also set pre-paint by the boot script)
+    updatePsyModeUI(); // reveals the strength control when unlocked
+    applyHueCycle(); // debug-menu hue rotation (also set pre-paint by the boot script)
     const t = store.getItem("fontSize");
     t &&
         ((currentFontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, parseInt(t) || 16))),
@@ -5287,6 +5376,92 @@ function resetCustomColor() {
     updateThemeButtons();
     updateRandomColorUI();
 }
+// ---- The hidden Psychedelic theme. Five presses on the Theme menu button within the
+// ---- Psychedelic: the hidden hue-rotation layer. Not a theme and not a menu entry:
+// five taps on the Theme menu button (psyTap, the SECRET_TAP_MS window) unlock the
+// Psychedelic strength control (Off / Calm / Psycho / Acid trip) that the Theme menu
+// then offers for EVERY theme, for every future visit until Reset clears it
+// (PSY_UNLOCK_KEY is in RESET_SETTING_KEYS). No hint in the UI on purpose — the hint
+// is in this file's comments; you were meant to find it by reading the source.
+const PSY_UNLOCK_KEY = "psychedelicUnlocked";
+const psyUnlocked = () => store.getItem(PSY_UNLOCK_KEY) === "1";
+let psyTaps = [];
+function psyTap() {
+    const now = Date.now();
+    psyTaps = psyTaps.filter((t) => now - t < SECRET_TAP_MS);
+    psyTaps.push(now);
+    if (psyTaps.length >= 5) { psyTaps = []; psyUnlock(); }
+}
+function psyUnlock() {
+    if (psyUnlocked()) return;
+    try { store.setItem(PSY_UNLOCK_KEY, "1"); } catch (e) { swallow(e); return; }
+    updatePsyModeUI(); // the strength control in the Theme menu appears with the unlock
+    const row = document.getElementById("psyModeSection");
+    if (row) { row.classList.add("just-unlocked"); setTimeout(() => row.classList.remove("just-unlocked"), 5200); }
+    announce("Psychedelic unlocked: the Theme menu now has a strength control that hue-rotates any theme.");
+}
+// ---- One strength for whatever theme is active. Stored as "psychedelicMode"
+// (off/calm/psycho/acid, cleared by Reset). Applied as data-psy-mode on <html>, which
+// the CSS block up top turns into the calm/psycho/acid trips — hue rotation only.
+// Unlocking alone changes nothing: the effect starts only after a strength is picked,
+// and "off" is the explicit choice to keep the page standing still.
+const PSY_MODE_KEY = "psychedelicMode";
+const PSY_MODES = ["off", "calm", "psycho", "acid"];
+const psyStoredMode = () => { const m = store.getItem(PSY_MODE_KEY); return PSY_MODES.includes(m) ? m : ""; };
+function psyEffectMode() {
+    if (!psyUnlocked()) return null;
+    const m = psyStoredMode();
+    return m === "off" || !m ? null : m;
+}
+function applyPsyMode() {
+    const m = psyEffectMode(), de = document.documentElement;
+    m ? de.setAttribute("data-psy-mode", m) : de.removeAttribute("data-psy-mode");
+}
+function updatePsyModeUI() {
+    const row = document.getElementById("psyModeSection");
+    if (row) row.hidden = !psyUnlocked();
+    const eff = psyEffectMode() || "off";
+    document.querySelectorAll(".psy-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.psyMode === eff));
+}
+function setPsyMode(v) {
+    if (!PSY_MODES.includes(v)) return;
+    try { store.setItem(PSY_MODE_KEY, v); } catch (e) { swallow(e); }
+    applyPsyMode();
+    updatePsyModeUI();
+}
+// ---- Hue rotation for any theme (Debug > Page state). One stored JSON setting:
+// { on, period, deg, steps } — period is seconds for one swing, deg the hue-rotate
+// span (the "intensity"), steps the number of color changes per swing (the effective
+// framerate of the drift). Applied as data-huecycle + three CSS variables; the actual
+// animation is the stepped CSS rule that sits after the psychedelic rules in the
+// stylesheet, so it also takes over Psychedelic's own drift while it is on.
+const HUE_CYCLE_KEY = "hueCycle";
+const HUE_CYCLE_DEF = { on: false, period: 30, deg: 90, steps: 30 };
+const hueCycleClamp = (v, lo, hi, fb) => { if (v === undefined || v === null || v === "") return fb; const n = Number(v); return isFinite(n) ? clampNum(Math.round(n), lo, hi) : fb; }; // null would Number() to 0 and clamp to the minimum, so it falls back first
+function hueCycleRead() {
+    let s = null;
+    try { s = JSON.parse(store.getItem(HUE_CYCLE_KEY) || "null"); } catch (e) { swallow(e); }
+    return Object.assign({}, HUE_CYCLE_DEF, s && typeof s === "object" ? s : {}, {
+        period: hueCycleClamp(s && s.period, 4, 120, HUE_CYCLE_DEF.period),
+        deg: hueCycleClamp(s && s.deg, 10, 360, HUE_CYCLE_DEF.deg),
+        steps: hueCycleClamp(s && s.steps, 1, 60, HUE_CYCLE_DEF.steps),
+        on: !!(s && s.on),
+    });
+}
+function applyHueCycle() {
+    const s = hueCycleRead(), de = document.documentElement;
+    if (!s.on) { de.removeAttribute("data-huecycle"); return; }
+    de.setAttribute("data-huecycle", "1");
+    de.style.setProperty("--hue-cycle-period", s.period + "s");
+    de.style.setProperty("--hue-cycle-deg", s.deg + "deg");
+    de.style.setProperty("--hue-cycle-steps", String(s.steps));
+}
+function setHueCycleSetting(patch) {
+    const s = Object.assign(hueCycleRead(), patch);
+    try { store.setItem(HUE_CYCLE_KEY, JSON.stringify(s)); } catch (e) { swallow(e); }
+    applyHueCycle();
+    return s;
+}
 function renderIntensityBar() {
     const wrap = document.getElementById("colorIntensityControl");
     if (!wrap) return;
@@ -5596,6 +5771,7 @@ const RESET_SETTING_KEYS = [
     "playSpeed", "videoFocusView", "videoFitView", "recOpts", "imageFitView",
     "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
     "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel",
+    "psychedelicUnlocked", "psychedelicMode", "hueCycle",
     BUTTON_VISIBILITY_KEY, BUTTON_VISIBILITY_COMPACT_KEY
 ];
 function wireResetAll() {
@@ -5631,6 +5807,7 @@ function wireThemeColorPicker() {
         if (themeModeOf(cur)) saveTheme(themeCounterpart(cur, mode)); // the active theme flips to its twin
         else updateThemeButtons(); // Auto / Vivid: only the list changes
     }));
+    document.querySelectorAll(".psy-mode-btn").forEach((b) => b.addEventListener("click", () => setPsyMode(b.dataset.psyMode)));
     if (input) input.addEventListener("input", (e) => setCustomColor(e.target.value));
     if (resetBtn) resetBtn.addEventListener("click", () => resetCustomColor());
     const rnd = document.getElementById("randomColorToggle");
@@ -5718,6 +5895,8 @@ function updateThemeButtons() {
         });
     });
     if (toggle) toggle.classList.toggle("custom-color-active", customActive);
+    applyPsyMode(); // the Psychedelic theme defaults to Calm, so switching themes can change the effective strength
+    updatePsyModeUI();
 }
 // Interface text size range in px (the A- / A+ buttons in Settings).
 const FONT_SIZE_MIN = 10, FONT_SIZE_MAX = 26;
@@ -8545,7 +8724,13 @@ function setupEventListeners() {
     document.getElementById("treeContent").addEventListener("keydown", handleTreeKeydown);
 
     setupDropdown("settingsBtn", "settingsMenu", "settingsDropdown");
+    // Five taps on the Settings (options) menu button inside SECRET_TAP_MS restore the
+    // hardcoded settings backup at the bottom of the body — the same secret window the
+    // logo taps and the theme unlock below use.
+    document.getElementById("settingsBtn").addEventListener("click", demoTap);
     setupDropdown("themeColorBtn", "themeColorMenu", "themeColorDropdown");
+    // Five presses on the Theme menu (open/close counts as a press) unlock the Psychedelic theme.
+    document.getElementById("themeColorBtn").addEventListener("click", psyTap);
     document.querySelectorAll(".theme-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (btn.dataset.theme === "custom") {
@@ -15655,13 +15840,14 @@ function backupExport() {
     backupMsg("");
     announce(`Settings backup saved: ${count} preferences`);
 }
-async function backupRestore(file) {
-    let backup = null;
-    try { backup = JSON.parse(await file.text()); } catch (e) { swallow(e); }
+// Shared apply path for both the uploaded file and the hardcoded backup: validate the
+// envelope, keep only known string keys, wipe the old settings, write the new ones.
+// Returns true when something was applied (the caller reloads).
+function backupApply(backup) {
     const data = backup && backup.app === "file-viewer-backup" &&
         (backup.version === 1 || backup.version === 2) && backup.data &&
         typeof backup.data === "object" && !Array.isArray(backup.data) ? backup.data : null;
-    if (!data) { backupMsg("Not a settings backup"); return; }
+    if (!data) { backupMsg("Not a settings backup"); return false; }
 
     const allowed = new Set(backupKeys()), restored = [];
     for (const [key, value] of Object.entries(data)) {
@@ -15670,17 +15856,44 @@ async function backupRestore(file) {
         if (typeof safeValue === "string") restored.push([key, safeValue]);
     }
     // Do not clear the current settings when the file contains only legacy user data or unknown keys.
-    if (!restored.length) { backupMsg("No saved preferences found"); return; }
+    if (!restored.length) { backupMsg("No saved preferences found"); return false; }
 
     for (const key of allowed) { try { store.removeItem(key); } catch (e) { swallow(e); } }
     for (const [key, value] of restored) { try { store.setItem(key, value); } catch (e) { swallow(e); } }
-    location.reload();
+    return true;
+}
+async function backupRestore(file) {
+    let backup = null;
+    try { backup = JSON.parse(await file.text()); } catch (e) { swallow(e); }
+    if (backupApply(backup)) location.reload();
 }
 function wireBackup() {
     $("backupBtn").addEventListener("click", backupExport);
     $("restoreBtn").addEventListener("click", () => $("restoreFile").click());
     $("restoreFile").addEventListener("change", (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ""; if (file) backupRestore(file); });
     $("clearRecentBtn").addEventListener("click", recentClearAsk);
+}
+
+// ---- The hardcoded settings backup (the demo profile) ----
+// A settings backup ships inside the page itself: the JSON data island near the end
+// of the body (id "hardcodedSettingsBackup"). It is dormant —
+// nothing reads it by default — until five taps land on the Settings (options) menu
+// button inside SECRET_TAP_MS, the same window the logo secrets and the theme unlock
+// use. The tap path then runs the island through the exact same validated restore as
+// an uploaded file (unknown keys dropped, twinState sanitized) and reloads. Reset
+// clears everything it applied; the island is markup and simply waits again.
+let demoTaps = [];
+function demoTap() {
+    const now = Date.now();
+    demoTaps = demoTaps.filter((t) => now - t < SECRET_TAP_MS);
+    demoTaps.push(now);
+    if (demoTaps.length >= 5) { demoTaps = []; applyDemoBackup(); }
+}
+function applyDemoBackup() {
+    let backup = null;
+    try { backup = JSON.parse(document.getElementById("hardcodedSettingsBackup").textContent); } catch (e) { swallow(e); }
+    if (backup && backupApply(backup)) location.reload();
+    else announce("The hardcoded settings backup could not be applied");
 }
 
 // ---- Command palette ----
@@ -15731,6 +15944,10 @@ function palItems() {
     document.querySelectorAll("#themeToggle .theme-btn").forEach((b) => {
         const l = b.querySelector(".theme-btn-label"), name = ((l && (l.dataset.base || l.textContent)) || b.title || "").replace(/\+$/, "");
         add("Theme", "Theme: " + name, () => b.click(), b.classList.contains("active") ? "current" : "", "appearance " + (b.title || ""));
+    });
+    [["off", "Off"], ["calm", "Calm"], ["psycho", "Psycho"], ["acid", "Acid trip"]].forEach(([v, name]) => {
+        if (!psyUnlocked()) return; // the strength control rides on the same secret as ever
+        add("Theme", "Psychedelic effect: " + name, () => setPsyMode(v), (psyEffectMode() || "off") === v ? "current" : "", "psychedelic strength hue spin trip colors any theme");
     });
     recentVisible().slice(0, 8).forEach((e) => add("Recent files", e.n, () => { const it = filesByPath.get(e.p); openFile(e.p, it ? it.category : e.c, e.n); }, recentDir(e.p), e.p));
     if (!LOCAL.active) {
@@ -21380,9 +21597,17 @@ function dbgBuild() {
         },
     };
 
+    // Hue-cycle draft shared by start(), the slider handlers and tick(): a single
+    // in-memory object. Every change merges into it — NOT into a fresh localStorage
+    // read — because the persistence write is debounced by 300 ms; rebuilding from
+    // storage on each event let a later change discard an earlier still-unsaved one.
+    // The pending timer serializes this object itself, so the last write always
+    // carries the complete combined state. start() re-reads storage only when no
+    // write is pending.
+    let huecDraft = null, huecSaveT = 0;
     DEFS.page = {
         ms: 1000,
-        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-tools"><label>local folder page size <select data-lps>${[50, 100, 200, 500, 1000, 2000].map((n) => `<option>${n}</option>`).join("")}</select></label><span class="dbg-note">Edits last until reload.</span></div><div class="dbg-sub2">localStorage (read-only; \u25cf = a setting the Reset button clears)</div><div class="dbg-sx"><table class="dbg-t"><thead><tr><th>key</th><th>size</th><th>value</th></tr></thead><tbody data-k="ls"></tbody></table></div>`,
+        html: `<div class="dbg-kv" data-k="kv"></div><div class="dbg-tools"><label>local folder page size <select data-lps>${[50, 100, 200, 500, 1000, 2000].map((n) => `<option>${n}</option>`).join("")}</select></label><span class="dbg-note">Edits last until reload.</span></div><div class="dbg-tools"><label><input type="checkbox" data-huec="on"> hue rotation (every theme)</label><label>speed <input type="range" data-huec="period" min="4" max="120" step="1" style="width:80px"></label><label>intensity <input type="range" data-huec="deg" min="10" max="360" step="5" style="width:80px"></label><label>framerate <input type="range" data-huec="steps" min="1" max="60" step="1" style="width:80px"></label><span class="dbg-note" data-k="huecval"></span></div><div class="dbg-sub2">localStorage (read-only; \u25cf = a setting the Reset button clears)</div><div class="dbg-sx"><table class="dbg-t"><thead><tr><th>key</th><th>size</th><th>value</th></tr></thead><tbody data-k="ls"></tbody></table></div>`,
         start() {
             const sel = S.page.body.querySelector("[data-lps]");
             if (sel) sel.value = String(LPAGE.size);
@@ -21393,6 +21618,54 @@ function dbgBuild() {
                 lpSetSize(v);
                 push("setting", "local folder page size " + v);
             });
+            // Hue rotation: stepped CSS filter on <body>, works on every theme. Applied
+            // live while dragging; the setting itself is debounced into localStorage
+            // ("hueCycle", cleared by Reset) and restored before paint by the boot script.
+            const huecApply = (patch) => {
+                if (!huecDraft) huecDraft = hueCycleRead();
+                Object.assign(huecDraft, patch);
+                huecDraft.on = !!huecDraft.on; // the draft gets the same defaults/validation/clamping a storage read applies
+                huecDraft.period = hueCycleClamp(huecDraft.period, 4, 120, HUE_CYCLE_DEF.period);
+                huecDraft.deg = hueCycleClamp(huecDraft.deg, 10, 360, HUE_CYCLE_DEF.deg);
+                huecDraft.steps = hueCycleClamp(huecDraft.steps, 1, 60, HUE_CYCLE_DEF.steps);
+                const s = huecDraft, de = document.documentElement;
+                if (s.on) {
+                    de.setAttribute("data-huecycle", "1");
+                    de.style.setProperty("--hue-cycle-period", s.period + "s");
+                    de.style.setProperty("--hue-cycle-deg", s.deg + "deg");
+                    de.style.setProperty("--hue-cycle-steps", String(s.steps));
+                } else de.removeAttribute("data-huecycle");
+                for (const k of ["period", "deg", "steps"]) { const el = S.page.body.querySelector(`[data-huec="${k}"]`); if (el && el.value !== String(s[k])) el.value = String(s[k]); }
+                const on = S.page.body.querySelector("[data-huec=on]");
+                if (on && on.checked !== s.on) on.checked = s.on;
+                const out = S.page.body.querySelector("[data-k=huecval]");
+                if (out) out.textContent = s.on ? s.period + " s \u00b7 " + s.deg + "\u00b0 \u00b7 " + s.steps + " steps/swing" : "off";
+                if (huecSaveT) nCT(huecSaveT);
+                huecSaveT = nST(() => { huecSaveT = 0; try { store.setItem(HUE_CYCLE_KEY, JSON.stringify(s)); } catch (e2) { swallow(e2); } }, 300);
+            };
+            const huecSync = () => {
+                if (!huecDraft) huecDraft = hueCycleRead();
+                const s = huecDraft, on = S.page.body.querySelector("[data-huec=on]");
+                if (on) on.checked = s.on;
+                for (const k of ["period", "deg", "steps"]) { const el = S.page.body.querySelector(`[data-huec="${k}"]`); if (el) el.value = String(s[k]); }
+                const out = S.page.body.querySelector("[data-k=huecval]");
+                if (out) out.textContent = s.on ? s.period + " s \u00b7 " + s.deg + "\u00b0 \u00b7 " + s.steps + " steps/swing" : "off";
+            };
+            listen(S.page, S.page.body, "input", (e) => {
+                const el = e.target.closest ? e.target.closest("[data-huec]") : null;
+                if (!el || el.dataset.huec === "on") return;
+                huecApply({ [el.dataset.huec]: Number(el.value), on: true }); // moving a slider switches the effect on
+            });
+            listen(S.page, S.page.body, "change", (e) => {
+                const el = e.target.closest ? e.target.closest("[data-huec]") : null;
+                if (!el) return;
+                if (el.dataset.huec === "on") {
+                    huecApply({ on: el.checked });
+                    push("setting", "hue rotation " + (el.checked ? "on: speed/intensity/framerate apply to any theme" : "off"));
+                } else push("setting", "hue rotation " + el.dataset.huec + " = " + el.value + (el.dataset.huec === "steps" ? "/swing" : el.dataset.huec === "deg" ? "\u00b0" : "s"));
+            });
+            if (!huecSaveT) huecDraft = hueCycleRead(); // fresh activation with no write pending: storage is the truth
+            huecSync();
         },
         stop() {},
         tick() {
@@ -21401,6 +21674,8 @@ function dbgBuild() {
             kv("theme", E(g("theme") || "auto") + " \u00b7 applied data-theme=" + E(de.getAttribute("data-theme") || "\u2014"));
             kv("variant", "mode " + E(g("themeMode") || "default") + " \u00b7 data-variant=" + E(de.getAttribute("data-variant") || "\u2014") + " \u00b7 data-vivid=" + E(de.getAttribute("data-vivid") || "\u2014") + " \u00b7 data-depth=" + E(de.getAttribute("data-depth") || "\u2014"));
             kv("custom color", E(g("themeCustomColor") || "none") + " \u00b7 intensity " + E(g("themeColorIntensity") || "default") + " \u00b7 muted " + E(g("themeMutedColors") || "\u2014") + " \u00b7 random per visit " + E(g("themeRandomColor") || "off"));
+            const hcs = huecDraft || hueCycleRead(); // the draft is authoritative while this section runs
+            kv("psychedelic / hue", (psyUnlocked() ? "unlocked (Theme menu strength control)" : "locked \u2014 5 presses on the Theme menu button") + " \u00b7 effect " + E(psyStoredMode() || "off") + (de.getAttribute("data-psy-mode") ? " \u2192 active: " + E(de.getAttribute("data-psy-mode")) : "") + " \u00b7 hue rotation " + (de.getAttribute("data-huecycle") === "1" ? "on \u00b7 " + hcs.period + " s \u00b7 " + hcs.deg + "\u00b0 \u00b7 " + hcs.steps + " steps/swing" : "off (sliders above)"));
             kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
             kv("outside click", closeOnOutsideClick ? "closes windows (Settings and Theme menus always close)" : "windows stay open (Settings and Theme menus still close)");
             // DEBUG-MENU MAINTENANCE: keep this live summary aligned with the user-facing settings.
@@ -21828,6 +22103,31 @@ ${edges.map((e) => `<div class="dbg-r" data-e="${e}"></div>`).join("")}`;
 
 init();
 dbgBoot();
+    </script>
+    <!-- Hardcoded settings backup: a dormant demo profile shipped inside the page.
+         Nothing reads it by default. Five taps on the Settings (options) menu button
+         within five seconds restore it through the normal validated backup path and
+         reload the page; Settings > Reset clears whatever it applied. -->
+    <script type="application/json" id="hardcodedSettingsBackup">
+{
+  "app": "file-viewer-backup",
+  "version": 2,
+  "kind": "settings",
+  "created": "2026-12-15T09:16:42.893Z",
+  "data": {
+    "theme": "concrete",
+    "themeMode": "dark",
+    "playerVolumeUi": "0.25",
+    "compactDensity": "0",
+    "thumbSize": "m",
+    "themeCustomColor": "#740aff",
+    "themeColorIntensity": "100",
+    "themeRandomColor": "1",
+    "twinState": "{\"on\":true,\"r\":50,\"flip\":true,\"vert\":false,\"active\":0,\"panes\":[{\"source\":\"hosted\",\"path\":[],\"view\":\"list\",\"sort\":\"name-asc\",\"hosted\":[]},{\"source\":\"hosted\",\"path\":[],\"view\":\"list\",\"sort\":\"name-asc\",\"hosted\":[]}]}",
+    "perfMode": "full",
+    "hiddenButtons": "[\"headerFolder\",\"headerShortcuts\",\"headerCommands\",\"headerStats\",\"headerLegend\",\"viewRecent\",\"viewGrid\",\"viewTree\",\"playerAbRepeat\",\"playerSpeed\",\"previewFileActions\",\"fileStars\",\"twinFavorites\",\"twinRecent\",\"twinZip\",\"twinGrid\"]"
+  }
+}
     </script>
     <script type="text/plain" id="hlsSrc">
     /* Lightweight RFC 8216 HLS engine using Media Source Extensions; no dependencies.
