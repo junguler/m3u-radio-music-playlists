@@ -16237,8 +16237,9 @@ async function openFile(filePath, fileType, fileName, plain) {
         else {
             // Some browsers raise source failures without a usable MediaError: probe the file so the
             // card can tell an unsupported format apart from an unreachable one.
+            let res;
             try {
-                const res = await fetch(fileUrl, { headers: { Range: "bytes=0-4095" }, signal });
+                res = await fetch(fileUrl, { headers: { Range: "bytes=0-4095" }, signal });
                 if (!res.ok && res.status !== 206) {
                     const e2 = new Error("HTTP " + res.status); e2.status = res.status; err = e2;
                     reason = res.status === 404 ? "The media file could not be found (404)." : `The server returned an error (HTTP ${res.status}).`;
@@ -16246,6 +16247,11 @@ async function openFile(filePath, fileType, fileName, plain) {
                     reason = "The media could not be decoded — the format is likely not supported, or the file is damaged.";
                 }
             } catch (e2) { err = e2; reason = "The media could not be loaded — a network problem or CORS block interrupted it."; }
+            finally {
+                if (res && res.body) {
+                    try { await res.body.cancel(); } catch {}
+                }
+            }
         }
         if (stale() || !bodyEl.isConnected) return;
         releaseMediaElement(el);
@@ -17611,16 +17617,39 @@ const AR_WHOLE_MAX = 300 * 1024 * 1024;
 function httpSource(url, size, signal) {
     let whole = null, pending = null;
     const fail = (res) => { const err = new Error("HTTP " + res.status); err.status = res.status; return err; };
-    // Consumes a full-file response into the whole-archive cache (Content-Length and actual size both checked).
+    // Consume a full-file response incrementally; never buffer beyond the whole-archive limit.
     const takeWhole = async (res) => {
         const len = +res.headers.get("content-length") || 0;
         if (len > AR_WHOLE_MAX) {
             const err = new Error(`This server does not support range requests, and the archive is too large to preview (${formatFileSize(len)}).`);
-            res.cancel();
+            try { await res.cancel(err); } catch {}
             throw err;
         }
-        const blob = await res.blob();
-        if (blob.size > AR_WHOLE_MAX) throw new Error(`This server does not support range requests, and the archive is too large to preview (over ${formatFileSize(AR_WHOLE_MAX)}).`);
+        const parts = [];
+        let total = 0, reader = null, blob;
+        try {
+            const body = res.body;
+            if (body) {
+                reader = body.getReader();
+                for (;;) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    total += value.byteLength;
+                    if (total > AR_WHOLE_MAX) {
+                        const err = new Error(`This server does not support range requests, and the archive is too large to preview (over ${formatFileSize(AR_WHOLE_MAX)}).`);
+                        try { await reader.cancel(err); } catch {}
+                        throw err;
+                    }
+                    parts.push(value);
+                }
+            }
+            blob = new Blob(parts, { type: res.headers.get("content-type") || "" });
+        } finally {
+            if (reader) {
+                try { reader.releaseLock(); } catch {}
+            }
+            parts.length = 0;
+        }
         src.size = blob.size;
         whole = blob;
         return blob;
