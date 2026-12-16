@@ -3663,8 +3663,8 @@ const VOL_KEY = "playerVolumeUi";
 let currentFontSize = 16,
     vividColor = null,
     bootColor, // Per-visit color step (not persisted): undefined=none, null=default, else color.
-    randomColorOn = false,
-    colorIntensity = 60,
+    randomColorOn = true,
+    colorIntensity = 100,
     uiDepth = 1;
 
 let pinnedFolders = [],
@@ -4948,7 +4948,7 @@ function setupDropdown(btnId, menuId, dropdownId) {
 const CUSTOM_COLOR_KEY = "themeCustomColor";
 const MUTED_COLORS_KEY = "themeMutedColors";
 const COLOR_INTENSITY_KEY = "themeColorIntensity";
-const DEFAULT_COLOR_INTENSITY = 60;
+const DEFAULT_COLOR_INTENSITY = 100;
 const DEPTH_KEY = "uiDepth";
 // Color per visit (Theme & Color menu, off by default): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
 // Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
@@ -5853,7 +5853,7 @@ function initThemeColor() {
     colorIntensity = [20, 40, 60, 80, 100].includes(parsedIntensity) ? parsedIntensity : DEFAULT_COLOR_INTENSITY;
     updateColorIntensityUI();
     renderIntensityBar();
-    randomColorOn = store.getItem(RANDOM_COLOR_KEY) === "1"; // off by default
+    randomColorOn = store.getItem(RANDOM_COLOR_KEY) !== "0"; // on by default; an explicit off choice is preserved
     const storedColor = store.getItem(CUSTOM_COLOR_KEY);
     if (storedColor) {
         vividColor = storedColor;
@@ -21664,7 +21664,7 @@ const TWIN = (() => {
             if (TWIN_STACK_MQ && TWIN_STACK_MQ.addEventListener) TWIN_STACK_MQ.addEventListener("change", applyLayout);
             $("twinBtn").addEventListener("click", () => { if (T.on) resetLayout(); else setOn(true); });
             applyLayout();
-            if (s && s.on) setOn(true, true);
+            if (!s || s.on) setOn(true, true); // Twin is the fresh-install default; preserve an explicit saved-off choice.
         },
     };
     return api;
