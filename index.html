@@ -17609,7 +17609,7 @@ function blobSource(blob) {
     return { size: blob.size, read: async (s, e) => new Uint8Array(await blob.slice(s, e).arrayBuffer()), blob: async () => blob, stream: async () => blob.stream() };
 }
 // One fetch with a per-attempt timeout, combined with an outer abort signal (preview switching / modal close).
-// The timeout is a stall guard (re-armed on every body chunk); keep it armed through body consumption; rejected responses must explicitly abandon their bodies.
+// The timeout is a stall guard (re-armed when headers arrive and again on every body chunk); keep it armed through body consumption; rejected responses must explicitly abandon their bodies.
 async function fetchWithSignalTimeout(url, opts, ms, outer) {
     if (outer && outer.aborted) throw abortError();
     const ctl = new AbortController();
@@ -17635,8 +17635,9 @@ async function fetchWithSignalTimeout(url, opts, ms, outer) {
         if (wasOpen) cancelBody(reason);
     };
     const abortFromOuter = () => abortRequest("cancelled", abortError());
-    // The timer is a stall guard: it covers the wait for headers and is re-armed on every body chunk, so a slow
-    // but steady download never trips it; only a connection that stops delivering does.
+    // The timer is a stall guard: it covers the wait for headers, is re-armed the moment headers arrive so the
+    // body gets its own full interval, and is re-armed on every body chunk, so a slow but steady download never
+    // trips it; only a connection that stops delivering does.
     const arm = () => {
         if (!ms) return;
         if (timer !== null) clearTimeout(timer);
@@ -17660,6 +17661,7 @@ async function fetchWithSignalTimeout(url, opts, ms, outer) {
         cancelBody(reason);
         throw reason;
     }
+    arm(); // headers arrived: restart the stall clock so the body gets a full interval of its own
     // Buffered reads (arrayBuffer, blob, text, json) run through the same read loop as the stream getter below, so
     // the stall guard is re-armed on every chunk whichever way the body is consumed.
     const collect = async () => {
@@ -18936,6 +18938,7 @@ async function repoRefSplits(owner, repo, rest) {
         if (names.length) break; // branches first; tags only when no branch matched
     }
     if (!names.length) return complete ? [] : null;
+    if (!complete) return null; // a full page may have more refs after it, so the requested branch may be missing; let the caller walk every length
     return names.map((n) => n.split("/").length).sort((a, b) => b - a);
 }
 async function repoLibrary(spec) {
