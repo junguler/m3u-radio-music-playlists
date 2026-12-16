@@ -111,7 +111,7 @@ html[data-theme="hc-dark"] {
     --bg-secondary: #000000;
     --bg-tertiary: #000000;
     --bg-hover: #262626;
-    --border-color: #9370ff;
+    --border-color: #ffffff;
     --text-primary: #ffffff;
     --text-secondary: #ffffff;
     --text-muted: #a3a3a3;
@@ -136,7 +136,7 @@ html[data-theme="hc-light"] {
     --bg-secondary: #ffffff;
     --bg-tertiary: #ffffff;
     --bg-hover: #d9d9d9;
-    --border-color: #6c8f00;
+    --border-color: #000000;
     --text-primary: #000000;
     --text-secondary: #000000;
     --text-muted: #5c5c5c;
@@ -2930,6 +2930,10 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
 #dropHint { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 1rem; pointer-events: none; text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); background: color-mix(in srgb, var(--bg-primary) 85%, transparent); outline: 4px dashed var(--accent); outline-offset: -14px; }
 body.dropping #dropHint { display: flex; }
 @media (forced-colors: active) { #dropHint { background: Canvas; color: CanvasText; outline-color: Highlight; } }
+/* Dither: solid plate behind the mode chip so the stripe pattern never cuts its text; visible knob and the theme's hard border/shadow on ON switches (knob #fff on track #f5f5f5 was invisible). */
+html[data-theme="dither"] #modeChip { background:#0a0a0a; }
+html[data-theme="dither"] .switch input:checked + .switch-slider { background:#f5f5f5; border:1px solid #f5f5f5; box-shadow:2px 2px 0 #f5f5f5; }
+html[data-theme="dither"] .switch input:checked + .switch-slider::before { background:#0a0a0a; }
 </style>
 
 
@@ -5011,13 +5015,13 @@ const THEME_BASE = {
     },
     "hc-dark": {
         "--bg-primary": "#000000", "--bg-secondary": "#000000", "--bg-tertiary": "#000000",
-        "--bg-hover": "#262626", "--border-color": "#9370ff", "--text-primary": "#ffffff",
+        "--bg-hover": "#262626", "--border-color": "#ffffff", "--text-primary": "#ffffff",
         "--text-secondary": "#ffffff", "--text-muted": "#a3a3a3", "--accent": "#00ffff",
         "--accent-hover": "#33ffff", "--success": "#00ffff", "--warning": "#ff37cb", "--danger": "#ff4444"
     },
     "hc-light": {
         "--bg-primary": "#ffffff", "--bg-secondary": "#ffffff", "--bg-tertiary": "#ffffff",
-        "--bg-hover": "#d9d9d9", "--border-color": "#6c8f00", "--text-primary": "#000000",
+        "--bg-hover": "#d9d9d9", "--border-color": "#000000", "--text-primary": "#000000",
         "--text-secondary": "#000000", "--text-muted": "#5c5c5c", "--accent": "#0033cc",
         "--accent-hover": "#002299", "--success": "#006b2d", "--warning": "#8a4b00", "--danger": "#b00020"
     }
