@@ -87,13 +87,13 @@ html[data-theme="light"] {
     --shadow-lg: none;
     --accent-glow: rgba(91, 33, 182, 0.22);
 }
-/* High contrast dark: classic Windows high-contrast black (black, white text, cyan title accent, magenta links, purple buttons). */
+/* High contrast dark: classic Windows high-contrast black (black, white text, cyan accent, white borders). */
 html[data-theme="hc-dark"] {
     --bg-primary: #000000;
     --bg-secondary: #000000;
     --bg-tertiary: #000000;
     --bg-hover: #262626;
-    --border-color: #9370ff;
+    --border-color: #ffffff;
     --text-primary: #ffffff;
     --text-secondary: #ffffff;
     --text-muted: #a3a3a3;
@@ -120,7 +120,7 @@ html[data-theme="hc-light"] {
     --bg-secondary: #ffffff;
     --bg-tertiary: #ffffff;
     --bg-hover: #d9d9d9;
-    --border-color: #6c8f00;
+    --border-color: #000000;
     --text-primary: #000000;
     --text-secondary: #000000;
     --text-muted: #5c5c5c;
@@ -1876,7 +1876,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                     <div class="settings-section-title">Backup</div>
                                     <div class="settings-row">
                                         <span class="settings-label">Backup (.json)<span class="settings-note" id="backupMsg" role="status"></span></span>
-                                        <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save settings, favorites, pinned folders and history as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
+                                        <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save settings and the songs-heard history as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
                                         <input type="file" id="restoreFile" accept=".json,application/json" hidden />
                                     </div>
                                     
@@ -1936,9 +1936,9 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                         <div class="intensity-bar-wrap color-intensity-wrap">
                                             <span class="intensity-bar-label">Vivid</span>
                                             <div class="intensity-bar" id="colorIntensityControl" role="group" aria-label="Color intensity: vivid on the left, muted on the right">
-                                                <button type="button" class="intensity-seg" data-intensity="100" title="Vivid (100%)" aria-label="Vivid"></button>
+                                                <button type="button" class="intensity-seg" data-intensity="100" title="Vivid (100%, default)" aria-label="Vivid, default"></button>
                                                 <button type="button" class="intensity-seg" data-intensity="80" title="80%" aria-label="80%"></button>
-                                                <button type="button" class="intensity-seg" data-intensity="60" title="60% (default)" aria-label="60%, default"></button>
+                                                <button type="button" class="intensity-seg" data-intensity="60" title="60%" aria-label="60%"></button>
                                                 <button type="button" class="intensity-seg" data-intensity="40" title="40%" aria-label="40%"></button>
                                                 <button type="button" class="intensity-seg" data-intensity="20" title="Muted (20%)" aria-label="Muted"></button>
                                             </div>
@@ -2168,8 +2168,8 @@ const VOL_KEY = "playerVolumeUi";
 let currentFontSize = 16,
     vividColor = null,
     bootColor, // this visit's color step (never saved): undefined = none, null = the default look, otherwise a color
-    randomColorOn = false,
-    colorIntensity = 60,
+    randomColorOn = true,
+    colorIntensity = 100,
     uiDepth = 1;
 let modalFocusReturn = new Map();
 // Time to wait for a track to start loading before skipping it as unreachable.
@@ -3269,9 +3269,9 @@ document.addEventListener("click", (e) => {
 const CUSTOM_COLOR_KEY = "themeCustomColor";
 const MUTED_COLORS_KEY = "themeMutedColors";
 const COLOR_INTENSITY_KEY = "themeColorIntensity";
-const DEFAULT_COLOR_INTENSITY = 60;
+const DEFAULT_COLOR_INTENSITY = 100;
 const DEPTH_KEY = "uiDepth";
-// Color per visit (Theme & Color menu, off by default): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
+// Color per visit (Theme & Color menu, on by default; an explicit off choice is kept): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
 // Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
 const RANDOM_COLOR_KEY = "themeRandomColor", RANDOM_LAST_KEY = "themeRandomLast";
 const RANDOM_COLORS = [null, "#ffd500", "#22c55e", "#06d6e0", "#2f6bff", "#e61fd0", "#ff2d2d"];
@@ -3335,13 +3335,13 @@ const THEME_BASE = {
     },
     "hc-dark": {
         "--bg-primary": "#000000", "--bg-secondary": "#000000", "--bg-tertiary": "#000000",
-        "--bg-hover": "#262626", "--border-color": "#9370ff", "--text-primary": "#ffffff",
+        "--bg-hover": "#262626", "--border-color": "#ffffff", "--text-primary": "#ffffff",
         "--text-secondary": "#ffffff", "--text-muted": "#a3a3a3", "--accent": "#00ffff",
         "--accent-hover": "#33ffff", "--success": "#00ffff", "--warning": "#ff37cb", "--danger": "#ff4444"
     },
     "hc-light": {
         "--bg-primary": "#ffffff", "--bg-secondary": "#ffffff", "--bg-tertiary": "#ffffff",
-        "--bg-hover": "#d9d9d9", "--border-color": "#6c8f00", "--text-primary": "#000000",
+        "--bg-hover": "#d9d9d9", "--border-color": "#000000", "--text-primary": "#000000",
         "--text-secondary": "#000000", "--text-muted": "#5c5c5c", "--accent": "#0033cc",
         "--accent-hover": "#002299", "--success": "#006b2d", "--warning": "#8a4b00", "--danger": "#b00020"
     }
@@ -3855,14 +3855,14 @@ function initThemeColor() {
     const input = document.getElementById("themeColorInput");
     let storedIntensity = store.getItem(COLOR_INTENSITY_KEY);
     if (storedIntensity == null) {
-        // Migrate the old binary "Muted colors" toggle; otherwise default to 60%.
+        // Migrate the old binary "Muted colors" toggle; otherwise default to 100%.
         storedIntensity = store.getItem(MUTED_COLORS_KEY) === "1" ? "20" : String(DEFAULT_COLOR_INTENSITY);
     }
     const parsedIntensity = parseInt(storedIntensity, 10);
     colorIntensity = [20, 40, 60, 80, 100].includes(parsedIntensity) ? parsedIntensity : DEFAULT_COLOR_INTENSITY;
     updateColorIntensityUI();
     renderIntensityBar();
-    randomColorOn = store.getItem(RANDOM_COLOR_KEY) === "1"; // off by default
+    randomColorOn = store.getItem(RANDOM_COLOR_KEY) !== "0"; // on by default; an explicit off choice is preserved
     const storedColor = store.getItem(CUSTOM_COLOR_KEY);
     if (storedColor) {
         vividColor = storedColor;
