@@ -673,11 +673,16 @@ async function fetchWithTimeout(url, opts, ms, outerSignal) {
 // UTF-16 code units, which undercounts multi-byte UTF-8 text (received can never exceed the
 // response's real size, so a file of exactly max bytes ends with done and truncated=false).
 // Characters split across chunks stay intact because the bytes are joined before the single
-// decode below.
+// decode below; the no-stream fallback cuts the same byte limit on a character boundary.
 async function readTextLimited(res, max) {
     if (!res.body || !res.body.getReader) {
-        const full = await res.text();
-        return { text: full.slice(0, max), truncated: new TextEncoder().encode(full).length > max };
+        // No streaming available: buffer once, encode, and cut at max UTF-8 bytes on a
+        // character boundary (a code-unit slice undercounts multi-byte text and can split
+        // a surrogate pair, leaving a broken trailing character).
+        const bytes = new TextEncoder().encode(await res.text());
+        let cut = Math.min(bytes.length, max);
+        while (cut > 0 && (bytes[cut] & 0xC0) === 0x80) cut--; // step back onto a lead byte
+        return { text: new TextDecoder("utf-8").decode(bytes.subarray(0, cut)), truncated: bytes.length > max };
     }
     const reader = res.body.getReader();
     const chunks = [];
