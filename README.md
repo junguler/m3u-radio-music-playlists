@@ -532,347 +532,425 @@ here is a list of websites i've already scraped and included m3u streams from in
 <table>
 <thead>
 <tr>
+<th>#</th>
 <th>Website</th>
 <th>Folder</th>
 <th>Script</th>
 </tr>
 </thead>
 <tbody><tr>
+<td>01</td>
 <td><a href="http://radio.pervii.com/en/online-playlists-m3u.htm">http://radio.pervii.com/...-playlists-m3u.htm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists">root</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio.pervii.sh">radio.pervii.sh</a></td>
 </tr>
 <tr>
+<td>02</td>
 <td><a href="https://www.internet-radio.com/">https://www.internet-radio.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/internet-radio">/internet-radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/internet-radio.sh">internet-radio.sh</a></td>
 </tr>
 <tr>
+<td>03</td>
 <td><a href="https://liveonlineradio.net/">https://liveonlineradio.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/live_online_radio">/live_online_radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/live_online_radio.sh">live_online_radio.sh</a></td>
 </tr>
 <tr>
+<td>04</td>
 <td><a href="https://onlineradiobox.com/">https://onlineradiobox.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/online_radio_box">/online_radio_box</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/online_radio_box.sh">online_radio_box.sh</a></td>
 </tr>
 <tr>
+<td>05</td>
 <td><a href="https://www.radio.net/">https://www.radio.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio.net">/radio.net</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio.net.sh">radio.net.sh</a></td>
 </tr>
 <tr>
+<td>06</td>
 <td><a href="https://www.radioguide.fm/">https://www.radioguide.fm/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_guide.fm">/radio_guide.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_guide.fm.sh">radio_guide.fm.sh</a></td>
 </tr>
 <tr>
+<td>07</td>
 <td><a href="https://streema.com/">https://streema.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/streema">/streema</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/streema.sh">streema.sh</a></td>
 </tr>
 <tr>
+<td>08</td>
 <td><a href="http://www.hit-tuner.net/">http://www.hit-tuner.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/hit_tuner.net">/hit_tuner.net</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/hit_tuner.net.sh">hit_tuner.net.sh</a></td>
 </tr>
 <tr>
+<td>09</td>
 <td><a href="https://online-radio.eu/">https://online-radio.eu/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/online_radio.eu">/online_radio.eu</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/online_radio.eu.sh">online_radio.eu.sh</a></td>
 </tr>
 <tr>
+<td>10</td>
 <td><a href="https://pea.fm">https://pea.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/pea.fm">/pea.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/pea.fm.sh">pea.fm.sh</a></td>
 </tr>
 <tr>
+<td>11</td>
 <td><a href="https://radioonlinelive.com/">https://radioonlinelive.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_online_live">/radio_online_live</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_online_live.sh">radio_online_live.sh</a></td>
 </tr>
 <tr>
+<td>12</td>
 <td><a href="https://radiostationusa.fm/">https://radiostationusa.fm/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_station_usa.fm">/radio_station_usa.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_station_usa.fm.sh">radio_station_usa.fm.sh</a></td>
 </tr>
 <tr>
+<td>13</td>
 <td><a href="https://zeno.fm/">https://zeno.fm/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/zeno.fm">/zeno.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/zeno.fm.sh">zeno.fm.sh</a></td>
 </tr>
 <tr>
+<td>14</td>
 <td><a href="https://openradio.app">https://openradio.app</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/openradio.app">/openradio.app</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/openradio.app.sh">openradio.app.sh</a></td>
 </tr>
 <tr>
+<td>15</td>
 <td><a href="https://vtuner.com/setupapp/guide/asp/BrowseStations/startpage.asp">https://vtuner.com/.../startpage.asp</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/vtuner">/vtuner</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/vtuner.sh">vtuner.sh</a></td>
 </tr>
 <tr>
+<td>16</td>
 <td><a href="https://laut.fm/">https://laut.fm/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/laut.fm">/laut.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/laut.fm.sh">laut.fm.sh</a></td>
 </tr>
 <tr>
+<td>17</td>
 <td><a href="https://www.allradio.net/">https://www.allradio.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/allradio.net">/allradio.net</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/allradio.net.sh">allradio.net.sh</a></td>
 </tr>
 <tr>
+<td>18</td>
 <td><a href="https://www.getmeradio.com/">https://www.getmeradio.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/get-me_radio">/get-me_radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/get-me_radio.sh">get-me_radio.sh</a></td>
 </tr>
 <tr>
+<td>19</td>
 <td><a href="https://vo-radio.com/">https://vo-radio.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/vo-radio">/vo-radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/vo-radio.sh">vo-radio.sh</a></td>
 </tr>
 <tr>
+<td>20</td>
 <td><a href="https://radiovolna.net/en/">https://radiovolna.net/en/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-volna">/radio-volna</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-volna.sh">radio-volna.sh</a></td>
 </tr>
 <tr>
+<td>21</td>
 <td><a href="https://escuchar.radio/">https://escuchar.radio/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/escuchar.radio">/escuchar.radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/escuchar.radio.sh">escuchar.radio.sh</a></td>
 </tr>
 <tr>
+<td>22</td>
 <td><a href="https://radiotrucker.com">https://radiotrucker.com</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-trucker">/radio-trucker</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-trucker.sh">radio-trucker.sh</a></td>
 </tr>
 <tr>
+<td>23</td>
 <td><a href="https://radiomap.eu">https://radiomap.eu</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_map.eu">/radio_map.eu</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_map.eu.sh">radio_map.eu.sh</a></td>
 </tr>
 <tr>
+<td>24</td>
 <td><a href="https://worldradiomap.com/">https://worldradiomap.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/world-radio_map">/world-radio_map</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/world-radio_map.sh">world-radio_map.sh</a></td>
 </tr>
 <tr>
+<td>25</td>
 <td><a href="https://radiotolive.com/">https://radiotolive.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-to_live">/radio-to_live</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-to_live.sh">radio-to_live.sh</a></td>
 </tr>
 <tr>
+<td>26</td>
 <td><a href="https://webradiodirectory.com/">https://webradiodirectory.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/web-radio_directory">/web-radio_directory</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/web-radio_directory.sh">web-radio_directory.sh</a></td>
 </tr>
 <tr>
+<td>27</td>
 <td><a href="http://dir.xiph.org/">http://dir.xiph.org/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/icecast">/icecast</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/icecast.sh">icecast.sh</a></td>
 </tr>
 <tr>
+<td>28</td>
 <td><a href="http://radio.alltrack.org/">http://radio.alltrack.org/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-alltrack">/radio-alltrack</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-alltrack.sh">radio-alltrack.sh</a></td>
 </tr>
 <tr>
+<td>29</td>
 <td><a href="https://www.liveradio.ie">https://www.liveradio.ie</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/liveradio.ie">/liveradio.ie</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/liveradio.ie.sh">liveradio.ie.sh</a></td>
 </tr>
 <tr>
+<td>30</td>
 <td><a href="http://keepone.net/">http://keepone.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/keep_one">/keep_one</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/Keep_one.sh">Keep_one.sh</a></td>
 </tr>
 <tr>
+<td>31</td>
 <td><a href="https://www.allonlineradio.com/">https://www.allonlineradio.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/all-online_radio">/all-online_radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/all-online_radio.sh">all-online_radio.sh</a></td>
 </tr>
 <tr>
+<td>32</td>
 <td><a href="https://raddio.net/">https://raddio.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/raddio.net">/raddio.net</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/raddio.net.sh">raddio.net.sh</a></td>
 </tr>
 <tr>
+<td>33</td>
 <td><a href="https://deso.fm/">https://deso.fm/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/deso.fm">/deso.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/deso.fm.sh">deso.fm.sh</a></td>
 </tr>
 <tr>
+<td>34</td>
 <td><a href="https://thenonstopradio.com">https://thenonstopradio.com</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/non-stop-radio">/non-stop-radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/non-stop-radio.sh">non-stop-radio.sh</a></td>
 </tr>
 <tr>
+<td>35</td>
 <td><a href="https://radio.menu/">https://radio.menu/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio.menu">/radio.menu</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio.menu.sh">radio.menu.sh</a></td>
 </tr>
 <tr>
+<td>36</td>
 <td><a href="https://top-radio.org/">https://top-radio.org/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/top-radio">/top-radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/top-radio.sh">top-radio.sh</a></td>
 </tr>
 <tr>
+<td>37</td>
 <td><a href="https://www.streamfinder.com/">https://www.streamfinder.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/stream_finder">/stream_finder</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/stream_finder.sh">stream_finder.sh</a></td>
 </tr>
 <tr>
+<td>38</td>
 <td><a href="https://liveradio24.com/">https://liveradio24.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/live-radio-24">/live-radio-24</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/live-radio-24.sh">live-radio-24.sh</a></td>
 </tr>
 <tr>
+<td>39</td>
 <td><a href="http://myradiobox.com/">http://myradiobox.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/my_radio-box">/my_radio-box</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/my_radio-box.sh">my_radio-box.sh</a></td>
 </tr>
 <tr>
+<td>40</td>
 <td><a href="https://radiomatik.com/">https://radiomatik.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_matik">/radio_matik</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_matik.sh">radio_matik.sh</a></td>
 </tr>
 <tr>
+<td>41</td>
 <td><a href="https://fmcube.net/">https://fmcube.net/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/fm_cube">/fm_cube</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/fm_cube.sh">fm_cube.sh</a></td>
 </tr>
 <tr>
+<td>42</td>
 <td><a href="https://oiradio.co/">https://oiradio.co/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/oi_radio">/oi_radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/oi_radio.sh">oi_radio.sh</a></td>
 </tr>
 <tr>
+<td>43</td>
 <td><a href="https://live365.com/listen">https://live365.com/listen</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/live_365">/live_365</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/live_365.sh">live_365.sh</a></td>
 </tr>
 <tr>
+<td>44</td>
 <td><a href="https://www.rcast.net/dir">https://www.rcast.net/dir</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/rcast.net">/rcast.net</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/rcast.net.sh">rcast.net.sh</a></td>
 </tr>
 <tr>
+<td>45</td>
 <td><a href="http://directory.shoutcast.com/">http://directory.shoutcast.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/shoutcast">/shoutcast</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/shoutcast.sh">shoutcast.sh</a></td>
 </tr>
 <tr>
+<td>46</td>
 <td><a href="https://radio.garden/">https://radio.garden/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio.garden">/radio.garden</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio.garden.sh">radio.garden.sh</a></td>
 </tr>
 <tr>
+<td>47</td>
 <td><a href="https://tunein.com/explorer/">https://tunein.com/explorer/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/tune_in">/tune_in</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/tune_in.sh">tune_in.sh</a></td>
 </tr>
 <tr>
+<td>48</td>
 <td><a href="https://kuasark.com/en/">https://kuasark.com/en/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/kuasark">/kuasark</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/kuasark.sh">kuasark.sh</a></td>
 </tr>
 <tr>
+<td>49</td>
 <td><a href="https://radiomixer.net/en">https://radiomixer.net/en</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-mixer">/radio-mixer</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-mixer.sh">radio-mixer.sh</a></td>
 </tr>
 <tr>
+<td>50</td>
 <td><a href="https://radio-tune.com/">https://radio-tune.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_tune">/radio_tune</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_tune.sh">radio_tune.sh</a></td>
 </tr>
 <tr>
+<td>51</td>
 <td><a href="https://appradiofm.com/radio">https://appradiofm.com/radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/app_radio-fm">/app_radio-fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/app_radio-fm.sh">app_radio-fm.sh</a></td>
 </tr>
 <tr>
+<td>52</td>
 <td><a href="https://radioly.app/">https://radioly.app/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-ly">/radio-ly</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-ly.sh">radio-ly.sh</a></td>
 </tr>
 <tr>
+<td>53</td>
 <td><a href="https://radiostationslive.com/">https://radiostationslive.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-stations_live">/radio-stations_live</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-stations_live.sh">radio-stations_live.sh</a></td>
 </tr>
 <tr>
+<td>54</td>
 <td><a href="https://radio.streamitter.com/">https://radio.streamitter.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/strea-m-itter">/strea-m-itter</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/strea-m-itter.sh">strea-m-itter.sh</a></td>
 </tr>
 <tr>
+<td>55</td>
 <td><a href="https://radiospinner.com/">https://radiospinner.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio_spinner">/radio_spinner</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio_spinner.sh">radio_spinner.sh</a></td>
 </tr>
 <tr>
+<td>56</td>
 <td><a href="https://zinmusic.com/">https://zinmusic.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/zin_music">/zin_music</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/zin_music.sh">zin_music.sh</a></td>
 </tr>
 <tr>
+<td>57</td>
 <td><a href="https://radioworld.fm/">https://radioworld.fm/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/radio-world.fm">/radio-world.fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/radio-world.fm.sh">radio-world.fm.sh</a></td>
 </tr>
 <tr>
+<td>58</td>
 <td><a href="https://pcradio.app/">https://pcradio.app/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/pcradio_app">/pcradio_app</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/pcradio.app.sh">pcradio.app.sh</a></td>
 </tr>
 <tr>
+<td>59</td>
 <td><a href="http://l.lixty.com/en">http://l.lixty.com/en</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/lixty">/lixty</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/lixty.app.sh">lixty.sh</a></td>
 </tr>
 <tr>
+<td>60</td>
 <td><a href="https://tingfm.com/">https://tingfm.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/listen_fm">/listen_fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/listen_fm.sh">listen_fm.sh</a></td>
 </tr>
 <tr>
+<td>61</td>
 <td><a href="https://wavelyradio.cz/app">https://wavelyradio.cz/app</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/wavely_radio">/wavely_radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/wavely_radio.sh">wavely_radio.sh</a></td>
 </tr>
 <tr>
+<td>62</td>
 <td><a href="https://www.worldsradio.com/">https://www.worldsradio.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/world-s_radio">/world-s_radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/world-s_radio.sh">world-s_radio.sh</a></td>
 </tr>
 <tr>
+<td>63</td>
 <td><a href="https://retunefm.com/">https://retunefm.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/re-tune_fm">/re-tune_fm</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/re-tune_fm.sh">re-tune_fm.sh</a></td>
 </tr>
 <tr>
+<td>64</td>
 <td><a href="https://myworldtuner.com/">https://myworldtuner.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/my.world_tuner">/my.world_tuner</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/my.world_tuner.sh">my.world_tuner.sh</a></td>
 </tr>
 <tr>
+<td>65</td>
 <td><a href="https://www.q-3.eu/">https://www.q-3.eu/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/cue_tree">/cue_tree</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/cue_tree.sh">cue_tree.sh</a></td>
 </tr>
 <tr>
+<td>66</td>
 <td><a href="https://nradiobox.com/">https://nradiobox.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/n-radio_box">/n-radio_box</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/n-radio_box.sh">n-radio_box.sh</a></td>
 </tr>
 <tr>
+<td>67</td>
 <td><a href="https://www.tuner-radio.com/">https://www.tuner-radio.com/</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/tuner.radio">/tuner.radio</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/tuner.radio.sh">tuner.radio.sh</a></td>
 </tr>
 </tbody></table>
+
+my future plans for this repo are to keep scraping online radio websites, if and when i find one or a few that are easy enough for me to scrape or not overly complicated (unlike websites that have a cipher system to hide stream links or use services like cloudflare to avoid being easily scraped)
+
+<br>
+
+<table align="center">
+<tr>
+<td><img align="right" src="stuff/sloth.gif" alt="sloth"></td>
+</tr>
+</table>
 
 my future plans for this repo are to keep scraping online radio websites, if and when i find one or a few that are easy enough for me to scrape or not overly complicated (unlike websites that have a cipher system to hide stream links or use services like cloudflare to avoid being easily scraped)
 
