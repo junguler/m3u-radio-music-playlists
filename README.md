@@ -952,8 +952,6 @@ my future plans for this repo are to keep scraping online radio websites, if and
 </tr>
 </table>
 
-my future plans for this repo are to keep scraping online radio websites, if and when i find one or a few that are easy enough for me to scrape or not overly complicated (unlike websites that have a cipher system to hide stream links or use services like cloudflare to avoid being easily scraped)
-
 <br>
 
 <table align="center">
