@@ -668,8 +668,17 @@ async function fetchWithTimeout(url, opts, ms, outerSignal) {
         if (timer) clearTimeout(timer);
     }
 }
+// Reads at most max bytes and reports whether the response had MORE than that. Truncation
+// must be decided from the received byte count, not from the decoded string: .length counts
+// UTF-16 code units, which undercounts multi-byte UTF-8 text (received can never exceed the
+// response's real size, so a file of exactly max bytes ends with done and truncated=false).
+// Characters split across chunks stay intact because the bytes are joined before the single
+// decode below.
 async function readTextLimited(res, max) {
-    if (!res.body || !res.body.getReader) return (await res.text()).slice(0, max);
+    if (!res.body || !res.body.getReader) {
+        const full = await res.text();
+        return { text: full.slice(0, max), truncated: new TextEncoder().encode(full).length > max };
+    }
     const reader = res.body.getReader();
     const chunks = [];
     let received = 0;
@@ -687,7 +696,7 @@ async function readTextLimited(res, max) {
         bytes.set(c.subarray(0, bytes.length - off), off);
         off += c.length;
     }
-    return new TextDecoder("utf-8").decode(bytes);
+    return { text: new TextDecoder("utf-8").decode(bytes), truncated: received > max };
 }
 // Try each URL in order; first 2xx wins. Keeps the page working both hosted next to
 // the library and standalone (fallbacks to the GitHub Pages / raw endpoints).
@@ -956,8 +965,7 @@ async function fetchTextPreview(urls) {
         } catch (e) { res = null; }
     }
     if (!res || !res.ok) { const e = new Error("HTTP " + (res ? res.status : "?")); e.status = res && res.status; throw e; }
-    const text = await readTextLimited(res, MAX_PREVIEW_BYTES);
-    const truncated = text.length >= MAX_PREVIEW_BYTES;
+    const { text, truncated } = await readTextLimited(res, MAX_PREVIEW_BYTES);
     return { text: truncated ? text.slice(0, MAX_PREVIEW_BYTES) : text, truncated };
 }
 
@@ -1082,7 +1090,7 @@ async function resolveStreamUrl(url, depth) {
         const res = await fetchWithTimeout(url, {}, 8000);
         const ctype = (res.headers.get("content-type") || "").toLowerCase();
         if (!res.ok || (/^(audio|video)\//.test(ctype) && !/mpegurl|x-scpls/.test(ctype))) return url;
-        const info = parseStreamPlaylist(await readTextLimited(res, 256 * 1024), url);
+        const info = parseStreamPlaylist((await readTextLimited(res, 256 * 1024)).text, url);
         if (info.kind === "hls-master" && info.variants.length) {
             const audio = info.variants.filter((v) => !v.video);
             if (!audio.length) { const e = new Error("video-only stream (this player is audio only)"); e.videoOnly = true; throw e; }
@@ -1875,6 +1883,9 @@ function installOnce() {
 
 async function startPlaylistMode() {
     if (!currentFile) return;
+    // Same stale-guard openFile() uses: closeModal() / openFile() bump openSeq, so a run
+    // whose fetch outlives them must quit before touching the modal or the player.
+    const seq = openSeq;
     const name = currentFile.node.name;
     const urls = fileUrlFor(currentFile.node, currentFile.path);
     const body = $("modalBody");
@@ -1882,7 +1893,14 @@ async function startPlaylistMode() {
     if (text == null || currentFile.truncated) {
         text = null;
         for (const u of urls) {
-            try { text = await fetchTextCached(u); break; } catch (e) { /* try next */ }
+            try {
+                text = await fetchTextCached(u);
+                if (seq !== openSeq) return;
+                break;
+            } catch (e) {
+                if (seq !== openSeq) return;
+                /* try next */
+            }
         }
     }
     if (text == null) {
@@ -3003,7 +3021,7 @@ async function npFetchPayload(url, signal, timeout) {
             signal: ctl.signal
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        const raw = (await readTextLimited(res, 128 * 1024)).trim();
+        const raw = (await readTextLimited(res, 128 * 1024)).text.trim();
         if (!raw) return null;
         // Some legacy radio APIs wrap JSON in a JSONP callback.
         const jsonText = raw.replace(/^\s*[\w$.]+\s*\(/, "").replace(/\)\s*;?\s*$/, "");
