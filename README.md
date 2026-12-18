@@ -954,14 +954,6 @@ my future plans for this repo are to keep scraping online radio websites, if and
 
 <br>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/sloth.gif" alt="sloth"></td>
-</tr>
-</table>
-
-<br>
-
 ### You
 
 * found a bug or issue? open an issue or discussion
