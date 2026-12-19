@@ -1767,6 +1767,69 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
 #modal[data-empty] #fitBtn, #modal[data-empty] #fullscreenBtn, #modal[data-empty] #infoBtn { display: none !important; }
 
 </style>
+
+<style>
+/* =====================================================================
+   Visual-pass fixes v2 — applied to file_viewer.html AND radio-player.html
+   (same styling language; Vivid's tray/segment design is left intact)
+   1. .view-btn was a "ghost" among boxed siblings (non-vivid themes)
+   2. active view-btn used off-palette white in dark, accent in light
+   3. view-btn sizes: 24px tall vs 30/26px neighbours; Vivid's active
+      segment grew 2px wider than its siblings
+   4. list ships sortBy="name-asc" but no column ever gets .col.active
+   5. selected theme segment/tile = grey ring + muted label
+   ===================================================================== */
+
+/* 1 + 3 (non-vivid): standard button face and metrics */
+html:not([data-vivid]) .view-toggle { background: transparent; }
+html:not([data-vivid]) .view-btn {
+    padding: 6px; /* 30x30 like .settings-btn */
+    background: var(--control-surface);
+    border: var(--bw) solid var(--border-color);
+    color: var(--on-control);
+}
+html:not([data-vivid]) .view-btn:hover { background: var(--control-surface-hover); color: var(--text-primary); }
+html:not([data-vivid]) .tw-tools .view-btn { padding: 4px; } /* 26x26 like pane .settings-btn */
+
+/* 2: active view button wears the accent (dark fell back to white) */
+html .view-btn.active {
+    background: var(--bg-primary);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    box-shadow: none;
+}
+html[data-theme="light"] .view-btn.active {
+    border-color: var(--accent);
+    color: var(--accent-text);
+    box-shadow: none;
+}
+@media (prefers-color-scheme: light) {
+    :root:not([data-vivid]):not([data-theme]) .view-btn.active {
+        border-color: var(--accent);
+        color: var(--accent-text);
+        box-shadow: none;
+    }
+}
+
+/* 3b (vivid): keep the flat segments, but stop the active one growing 2px */
+html[data-vivid] .view-btn:not(.active) { width: 30px; }
+
+/* 5: selected segment / theme tile wears the accent, not a grey step */
+html:not([data-vivid]) #variantToggle .variant-btn.active,
+html:not([data-vivid]) .variant-btn.active {
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--accent-text);
+}
+html:not([data-vivid]) .variant-btn.active svg { color: var(--accent-text); }
+html:not([data-vivid]) .variant-btn.active .theme-btn-label { color: var(--accent-text) !important; }
+html:not([data-vivid]) #themeToggle .theme-btn.active,
+html:not([data-vivid]) .theme-btn.active {
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--accent-text);
+}
+html:not([data-vivid]) .theme-btn.active svg { color: var(--accent-text); }
+html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-text) !important; }
+</style>
 </head>
 <body>
     <noscript><p class="noscript-msg">Radio Player needs JavaScript.</p></noscript>
@@ -13696,5 +13759,27 @@ initStandalone();
         return Hls;
     })();
     </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68bd3d33be37d58',t:'MTc5NzA2OTA1Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68bd3d33be37d58',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68bd3d33be37d58',t:'MTc5NzA2OTA1Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68bd3d33be37d58',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+<script>
+/* Visual-pass fix 4 (file_viewer): the list ships sorted (sortBy="name-asc")
+   but no column ever receives .col.active on render, so the stylesheet's
+   accent rule for the sort arrow never fires. Re-apply the app's own
+   active-marking whenever headers re-render. (No-op where no headers exist.) */
+(function () {
+    function markSortActive() {
+        try {
+            var key = String(typeof sortBy !== "undefined" && sortBy ? sortBy : "").split("-")[0];
+            if (!key) return;
+            document.querySelectorAll(".file-list-header .col[data-sort]").forEach(function (col) {
+                col.classList.toggle("active", col.dataset.sort === key);
+            });
+        } catch (e) {}
+    }
+    markSortActive();
+    new MutationObserver(markSortActive).observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["class"]
+    });
+})();
+</script>
+</body>
 </html>
