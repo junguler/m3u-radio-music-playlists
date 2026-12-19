@@ -327,6 +327,7 @@ input[type="range"].seek::-moz-range-thumb {
     border-radius: 0;
 }
 .controls-row .ctl svg { width: 17px; height: 17px; }
+.controls-row .ctl.on { border-color: var(--accent); color: var(--accent-text); }
 .controls-row .ctl.play {
     width: 3.15rem; height: 3.15rem;
     background: var(--accent-solid);
@@ -555,6 +556,7 @@ table.csv th { position: sticky; top: 0; }
     .menu { top: 2.9rem; right: 0.4rem; }
 }
 @media (max-width: 460px) {
+    .controls-row { flex-wrap: wrap; }
     .sub-row button .lb { display: none; }
     .sub-row button { padding: 0.2rem 0.7rem; }
 }
@@ -745,6 +747,7 @@ const icons = {
     pauseCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2z"/></svg>`,
     prevCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M5 5v14M19 5L9 12l10 7z"/></svg>`,
     nextCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M19 5v14M5 5l10 7L5 19z"/></svg>`,
+    shuffleCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="square" stroke-linejoin="miter"><path d="M16 3h5v5M21 3l-7 7M3 7h2.5a5 5 0 0 1 4.2 2.3l4.6 7.4a5 5 0 0 0 4.2 2.3H21M16 21h5v-5M3 17h2.5a5 5 0 0 0 4.2-2.3l.6-1"/></svg>`,
     volDownCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14"/></svg>`,
     volUpCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5v14M5 12h14"/></svg>`,
     stopCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h11v11h-11z"/></svg>`,
@@ -1348,6 +1351,9 @@ function hostKey(u) { try { return new URL(u).host.toLowerCase(); } catch (e) { 
 
 let currentPlaylist = [];
 let currentPlaylistIndex = 0;
+let shuffleEnabled = false;
+let shuffleOrder = [];
+let shufflePosition = -1;
 let playSession = null;
 let playSeq = 0;
 let currentHls = null;
@@ -1376,13 +1382,61 @@ function destroyHls() {
 function clearStreamTimeout() { if (streamTimeout) { clearTimeout(streamTimeout); streamTimeout = 0; } }
 function clearStall(s) { if (s && s.stallTimer) { clearTimeout(s.stallTimer); s.stallTimer = null; } }
 
+function makeShuffleOrder(firstIndex) {
+    const rest = currentPlaylist.map((_, i) => i).filter((i) => i !== firstIndex);
+    for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    return [firstIndex, ...rest];
+}
+function getNextTrackIndex() {
+    if (shuffleEnabled) return shufflePosition + 1 < shuffleOrder.length ? shuffleOrder[shufflePosition + 1] : -1;
+    return currentPlaylistIndex < currentPlaylist.length - 1 ? currentPlaylistIndex + 1 : -1;
+}
+function getPrevTrackIndex() {
+    if (shuffleEnabled) return shufflePosition > 0 ? shuffleOrder[shufflePosition - 1] : -1;
+    return currentPlaylistIndex > 0 ? currentPlaylistIndex - 1 : -1;
+}
+function setShuffleEnabled(enabled) {
+    shuffleEnabled = !!enabled && currentPlaylist.length > 1;
+    if (shuffleEnabled) {
+        shuffleOrder = makeShuffleOrder(currentPlaylistIndex);
+        shufflePosition = 0;
+    } else {
+        shuffleOrder = [];
+        shufflePosition = -1;
+    }
+    updatePlaylistUI();
+    announce(shuffleEnabled ? "Shuffle on." : "Shuffle off.");
+}
+function selectPlaylistTrack(index) {
+    if (index < 0 || index >= currentPlaylist.length) return;
+    if (shuffleEnabled) {
+        shuffleOrder = makeShuffleOrder(index);
+        shufflePosition = 0;
+    }
+    playPlaylistTrack(index);
+}
 function updatePlaylistUI() {
-    const pos = $("plPos"), prev = $("playlistPrev"), next = $("playlistNext");
+    const pos = $("plPos"), prev = $("playlistPrev"), next = $("playlistNext"), shuffle = $("shuffleBtn");
     if (!pos || !prev || !next) return;
+    if (shuffle) {
+        shuffle.disabled = currentPlaylist.length < 2;
+        shuffle.classList.toggle("on", shuffleEnabled);
+        shuffle.setAttribute("aria-pressed", String(shuffleEnabled));
+        shuffle.title = shuffleEnabled ? "Turn shuffle off" : "Shuffle play";
+    }
     if (currentPlaylist.length) {
-        pos.textContent = (currentPlaylistIndex + 1) + "/" + currentPlaylist.length;
-        prev.disabled = currentPlaylistIndex <= 0;
-        next.disabled = currentPlaylistIndex >= currentPlaylist.length - 1;
+        // Show the station's original playlist number; in shuffle mode this visibly jumps
+        // to the next randomly ordered entry instead of counting visits sequentially.
+        const number = currentPlaylistIndex + 1;
+        pos.textContent = number + "/" + currentPlaylist.length;
+        pos.title = shuffleEnabled
+            ? "Playlist item " + number + " of " + currentPlaylist.length + " (shuffled order)"
+            : "Playlist position " + number + " of " + currentPlaylist.length;
+        prev.disabled = getPrevTrackIndex() < 0;
+        next.disabled = getNextTrackIndex() < 0;
     } else {
         pos.textContent = "";
         prev.disabled = next.disabled = true;
@@ -1712,23 +1766,25 @@ function endPlaySession() {
 }
 function skipToNext() {
     clearStreamTimeout();
-    if (currentPlaylist.length <= 1) {
+    const nextIndex = getNextTrackIndex();
+    if (nextIndex < 0) {
         endPlaySession();
-        announce("This stream is unavailable.", true);
+        announce(currentPlaylist.length <= 1 ? "This stream is unavailable." : "No more streams in this playlist.", true);
         return;
     }
-    if (currentPlaylistIndex < currentPlaylist.length - 1) {
-        playPlaylistTrack(currentPlaylistIndex + 1);
-    } else {
-        endPlaySession();
-        announce("No more streams in this playlist.", true);
-    }
+    goToNextTrack();
 }
 function goToNextTrack() {
-    if (currentPlaylistIndex < currentPlaylist.length - 1) playPlaylistTrack(currentPlaylistIndex + 1);
+    const nextIndex = getNextTrackIndex();
+    if (nextIndex < 0) return;
+    if (shuffleEnabled) shufflePosition++;
+    playPlaylistTrack(nextIndex);
 }
 function goToPrevTrack() {
-    if (currentPlaylistIndex > 0) playPlaylistTrack(currentPlaylistIndex - 1);
+    const prevIndex = getPrevTrackIndex();
+    if (prevIndex < 0) return;
+    if (shuffleEnabled) shufflePosition--;
+    playPlaylistTrack(prevIndex);
 }
 function stopTransport(el) {
     if (!el) return;
@@ -1765,6 +1821,7 @@ function playerHTML() {
         '<button class="ctl play" id="playPauseBtn" title="Play" aria-label="Play">' + icons.playCtl + "</button>" +
         '<button class="ctl" id="playerStopBtn" title="Stop (a file goes back to the start, a live stream disconnects)" aria-label="Stop">' + icons.stopCtl + "</button>" +
         '<button class="ctl" id="playlistNext" title="Next stream" aria-label="Next stream" disabled>' + icons.nextCtl + "</button>" +
+        '<button class="ctl" id="shuffleBtn" title="Shuffle play" aria-label="Shuffle play" aria-pressed="false" disabled>' + icons.shuffleCtl + "</button>" +
         '<button class="ctl" id="volDownBtn" title="Volume down" aria-label="Decrease volume">' + icons.volDownCtl + "</button>" +
         '<span class="vol-label" id="volLabel">25%</span>' +
         '<button class="ctl" id="volUpBtn" title="Volume up" aria-label="Increase volume">' + icons.volUpCtl + "</button>" +
@@ -1789,6 +1846,7 @@ function wirePlayerButtons() {
     $("playerStopBtn").addEventListener("click", () => stopTransport($("audioPlayer")));
     $("playlistPrev").addEventListener("click", goToPrevTrack);
     $("playlistNext").addEventListener("click", goToNextTrack);
+    $("shuffleBtn").addEventListener("click", () => setShuffleEnabled(!shuffleEnabled));
     $("volDownBtn").addEventListener("click", () => stepVol(-5));
     $("volUpBtn").addEventListener("click", () => stepVol(5));
 
@@ -3614,6 +3672,9 @@ announce = function (msg, isError) { if (msg) dbg(isError ? "error" : "play", ms
 function startPlayerWithItems(items, listName) {
     currentPlaylist = items;
     currentPlaylistIndex = 0;
+    shuffleEnabled = false;
+    shuffleOrder = [];
+    shufflePosition = -1;
     currentListName = listName || "";
     failStreak = 0;
     streamStopped = false;
@@ -3671,7 +3732,7 @@ function showPlaylistOverlay() {
         const row = e.target.closest(".ov-row");
         if (!row) return;
         closeOverlays();
-        playPlaylistTrack(parseInt(row.getAttribute("data-i"), 10));
+        selectPlaylistTrack(parseInt(row.getAttribute("data-i"), 10));
     };
 }
 function showSongsOverlay() {
