@@ -37,120 +37,123 @@ jobs:
         with:
           node-version: "22"
 
-      # Minify every deployed HTML, JavaScript, and CSS file in this throwaway
-      # checkout. The repository sources are untouched; html-minifier-terser also
-      # handles embedded inline styles/scripts, while external JS/CSS are minified
-      # with their dedicated parsers. Keep JS identifiers intact for dynamic names.
-      - name: Minify deployed HTML, JavaScript, and CSS
+      # Minify only the temporary deployment copy of index.html. The repository
+      # source remains untouched. This page is self-contained, so the HTML
+      # minifier also handles its embedded CSS and JavaScript. Keep JS identifiers
+      # intact to avoid breaking any dynamic or string-based name references.
+      - name: Minify viewer HTML
         run: |
           set -euo pipefail
-          export MINIFIER_DIR="$RUNNER_TEMP/site-minifiers"
-          mkdir -p "$MINIFIER_DIR"
+          export HTML_MINIFIER_DIR="$RUNNER_TEMP/html-minifier-terser"
+          mkdir -p "$HTML_MINIFIER_DIR"
           npm install \
-            --prefix "$MINIFIER_DIR" \
+            --prefix "$HTML_MINIFIER_DIR" \
             --no-save \
             --package-lock=false \
             --ignore-scripts \
             --no-audit \
             --no-fund \
-            html-minifier-terser@7.2.0 terser@5 clean-css@5
+            html-minifier-terser@7.2.0
           node <<'NODE'
           const fs = require("node:fs");
           const path = require("node:path");
-          const { minify: minifyHtml } = require(path.join(process.env.MINIFIER_DIR, "node_modules/html-minifier-terser"));
-          const { minify: minifyJs } = require(path.join(process.env.MINIFIER_DIR, "node_modules/terser"));
-          const CleanCSS = require(path.join(process.env.MINIFIER_DIR, "node_modules/clean-css"));
-          const root = process.cwd();
-          const excluded = new Set([".git", "node_modules"]);
-          const totals = { html: 0, js: 0, css: 0, before: 0, after: 0 };
-
-          async function visit(dir) {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              if (entry.isDirectory()) {
-                if (!excluded.has(entry.name)) await visit(path.join(dir, entry.name));
-                continue;
-              }
-              if (!entry.isFile()) continue;
-              const file = path.join(dir, entry.name);
-              const ext = path.extname(entry.name).toLowerCase();
-              if (![".html", ".htm", ".js", ".css"].includes(ext)) continue;
-              const original = fs.readFileSync(file, "utf8");
-              let output;
-              if (ext === ".html" || ext === ".htm") {
-                output = await minifyHtml(original, {
-                  collapseWhitespace: true,
-                  conservativeCollapse: true,
-                  removeOptionalTags: false,
-                  removeComments: true,
-                  normalizeAttributeValues: false,
-                  minifyCSS: true,
-                  minifyJS: { compress: true, mangle: false, keep_fnames: true, keep_classnames: true, format: { comments: false } },
-                });
-                totals.html++;
-              } else if (ext === ".js") {
-                const result = await minifyJs(original, {
-                  compress: true,
-                  mangle: false,
-                  keep_fnames: true,
-                  keep_classnames: true,
-                  format: { comments: /@license|@preserve|^!/ },
-                });
-                if (result.error) throw result.error;
-                output = result.code;
-                totals.js++;
-              } else {
-                const result = new CleanCSS({ level: 1 }).minify(original);
-                if (result.errors.length) throw new Error(result.errors.join("\n"));
-                output = result.styles;
-                totals.css++;
-              }
-              if (typeof output !== "string" || !output.trim()) throw new Error(`Minifier produced empty output: ${file}`);
-              const temporary = `${file}.min-tmp`;
-              fs.writeFileSync(temporary, output, "utf8");
-              fs.renameSync(temporary, file);
-              totals.before += Buffer.byteLength(original, "utf8");
-              totals.after += Buffer.byteLength(output, "utf8");
-            }
-          }
+          const { minify } = require(path.join(
+            process.env.HTML_MINIFIER_DIR,
+            "node_modules",
+            "html-minifier-terser"
+          ));
 
           (async () => {
-            await visit(root);
-            const saved = totals.before - totals.after;
-            const pct = totals.before ? (saved / totals.before * 100).toFixed(1) : "0.0";
-            console.log(`Minified ${totals.html} HTML, ${totals.js} JS, ${totals.css} CSS files: ${(totals.before / 1024).toFixed(1)} KB -> ${(totals.after / 1024).toFixed(1)} KB (${saved >= 0 ? "saved" : "increased"} ${(Math.abs(saved) / 1024).toFixed(1)} KB, ${pct}%)`);
+            const file = "index.html";
+            const temporaryFile = `${file}.min`;
+            const original = fs.readFileSync(file, "utf8");
+            const originalBytes = Buffer.byteLength(original, "utf8");
 
-            const html = fs.readFileSync("index.html", "utf8");
+            const minified = await minify(original, {
+              collapseWhitespace: true,
+              conservativeCollapse: true,
+              removeOptionalTags: false,
+              removeComments: true,
+              normalizeAttributeValues: false,
+              minifyCSS: true,
+              minifyJS: {
+                compress: true,
+                mangle: false,
+                keep_fnames: true,
+                keep_classnames: true,
+                format: { comments: false },
+              },
+            });
+
+            if (!minified || !minified.trim()) {
+              throw new Error("HTML minifier produced an empty file");
+            }
+
+            // Verify the document shell without counting tag-like text inside
+            // embedded JavaScript, CSS, or strings.
             const checks = [
-              ["doctype", /^<!doctype\s+html\b/i.test(html.trimStart())],
-              ["closing HTML tag", /<\/html\s*>/i.test(html)],
-              ["stylesheet reference", /href=["']\.\/style\.css["']/i.test(html)],
-              ["application script reference", /src=["']\.\/script\.js["']/i.test(html)],
+              ["HTML doctype", /^<!doctype\s+html\b/i.test(minified.trimStart())],
+              ["opening html tag", /<html(?:\s|>)/i.test(minified)],
+              ["closing html tag", /<\/html\s*>/i.test(minified)],
+              ["opening head tag", /<head(?:\s|>)/i.test(minified)],
+              ["closing head tag", /<\/head\s*>/i.test(minified)],
+              ["opening body tag", /<body(?:\s|>)/i.test(minified)],
+              ["closing body tag", /<\/body\s*>/i.test(minified)],
             ];
-            for (const [name, passed] of checks) if (!passed) throw new Error(`index.html is missing ${name}`);
-          })().catch((error) => { console.error("Site minification failed:", error); process.exitCode = 1; });
+
+            for (const [name, passed] of checks) {
+              if (!passed) {
+                throw new Error(
+                  `HTML minification output is missing the ${name}`
+                );
+              }
+            }
+
+            fs.writeFileSync(temporaryFile, minified, "utf8");
+            fs.renameSync(temporaryFile, file);
+
+            const minifiedBytes = Buffer.byteLength(minified, "utf8");
+            const savedBytes = originalBytes - minifiedBytes;
+            const percent = originalBytes
+              ? ((savedBytes / originalBytes) * 100).toFixed(1)
+              : "0.0";
+
+            console.log(
+              `index.html: ${(originalBytes / 1024).toFixed(1)} KB -> ` +
+              `${(minifiedBytes / 1024).toFixed(1)} KB ` +
+              `(${savedBytes >= 0 ? "saved " : "increased "}` +
+              `${(Math.abs(savedBytes) / 1024).toFixed(1)} KB, ${percent}%)`
+            );
+          })().catch((error) => {
+            console.error("HTML minification failed:", error);
+            process.exitCode = 1;
+          });
           NODE
 
-      # Verify the split app scripts still parse after minification, and that the
-      # small inline startup scripts left in index.html compile as classic scripts.
-      - name: Check split viewer scripts
+      # The checks above only look at the document shell. This one compiles every inline
+      # script of the minified page, plus the embedded HLS engine (nothing is run), so a minifier problem fails the
+      # build here instead of shipping a page whose JavaScript does not load.
+      - name: Check minified viewer scripts
         run: |
-          node --check script.js
-          node --check hls.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
           const html = fs.readFileSync("index.html", "utf8");
           const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-          let match, count = 0;
-          while ((match = re.exec(html))) {
-            const attrs = match[1], code = match[2];
-            if (/\bsrc\s*=/.test(attrs) || !code.trim()) continue;
+          let m, n = 0;
+          while ((m = re.exec(html))) {
+            const attrs = m[1], code = m[2];
+            if (/\bsrc\s*=/i.test(attrs) || !code.trim()) continue;
             const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
-            if (type && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
-            new vm.Script(code, { filename: `inline-startup-${++count}.js` });
+            // The embedded HLS engine (<script type="text/plain" id="hlsSrc">) is compiled too:
+            // the page runs it later, so a typo there would otherwise only show up in the browser.
+            const isHls = /\bid\s*=\s*["']?hlsSrc\b/i.test(attrs);
+            if (type && !isHls && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
+            try { new vm.Script(code, { filename: `inline-script-${++n}.js` }); }
+            catch (error) { console.error(`Inline script ${n} does not compile:`, error.message); process.exit(1); }
           }
-          if (!count) throw new Error("No inline startup scripts found");
-          console.log(`${count} inline startup scripts compile`);
+          if (n === 0) { console.error("No inline scripts found in the minified page"); process.exit(1); }
+          console.log(`${n} inline scripts compile`);
           NODE
 
       # Writes file_index_lean.json (root names, loaded first) and file_index.json
