@@ -9909,6 +9909,7 @@ function syncSortUI() {
     if (sel && sel.value !== sortBy) sel.value = sortBy;
     const activeKey = sortBy.split("-")[0];
     document.querySelectorAll(".file-list-header .col[data-sort]").forEach((col) => {
+        if (col.closest(".tw-pane")) return; // Twin panels sort themselves (p.sort); their indicators are kept per panel, see markSortActive.
         const isActive = col.dataset.sort === activeKey;
         col.classList.toggle("active", isActive);
         const arrow = col.querySelector(".sort-arrow");
@@ -24144,14 +24145,36 @@ dbgBoot();
 /* Visual-pass fix 4 (file_viewer): the list ships sorted (sortBy="name-asc")
    but no column ever receives .col.active on render, so the stylesheet's
    accent rule for the sort arrow never fires. Re-apply the app's own
-   active-marking whenever headers re-render. (No-op where no headers exist.) */
+   active-marking whenever headers re-render. Each header follows its own
+   sort state: the main list uses the global sortBy, while every Twin panel
+   uses that panel's p.sort, which its arrows already encode (each header
+   renders them from its own sort). (No-op where no headers exist.) */
 (function () {
+    // The faint up-down mark sortArrow() puts on every column that is not the
+    // header's active one (SORT_SVG.both's path).
+    var BOTH_D = "M12 3l6 7H6zM12 21l6-7H6z";
+    function headerSortKey(header) {
+        // Twin panels keep their own sorting preference (p.sort), so read the
+        // active column back from the arrows the panel rendered; only the main
+        // list follows the global sortBy.
+        if (header.closest(".tw-pane")) {
+            var key = "";
+            header.querySelectorAll(".col[data-sort] .sort-arrow").forEach(function (arrow) {
+                if (key || (arrow.innerHTML || "").indexOf(BOTH_D) !== -1) return;
+                key = arrow.closest(".col[data-sort]").dataset.sort;
+            });
+            return key;
+        }
+        return String(typeof sortBy !== "undefined" && sortBy ? sortBy : "").split("-")[0];
+    }
     function markSortActive() {
         try {
-            var key = String(typeof sortBy !== "undefined" && sortBy ? sortBy : "").split("-")[0];
-            if (!key) return;
-            document.querySelectorAll(".file-list-header .col[data-sort]").forEach(function (col) {
-                col.classList.toggle("active", col.dataset.sort === key);
+            document.querySelectorAll(".file-list-header").forEach(function (header) {
+                var key = headerSortKey(header);
+                if (!key) return;
+                header.querySelectorAll(".col[data-sort]").forEach(function (col) {
+                    col.classList.toggle("active", col.dataset.sort === key);
+                });
             });
         } catch (e) {}
     }
