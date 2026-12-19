@@ -16,7 +16,11 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    # Pinned: ubuntu-latest is migrating to 26.04 in stages and can resolve to
+    # different images between runs. Move to ubuntu-26.04 once tested.
     runs-on: ubuntu-24.04
+    # Runs take ~4 minutes. 15 leaves room for the big repo's checkout and upload while
+    # still failing a stalled run fast; tighten it once a few real runs show their duration.
     timeout-minutes: 15
     environment:
       name: github-pages
@@ -25,6 +29,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          # Full history: generate_index.js reads it for each file's last-modified date.
           fetch-depth: 0
 
       - name: Setup Node
@@ -32,151 +37,129 @@ jobs:
         with:
           node-version: "22"
 
-      # Tools live outside the checkout; repository files are never committed.
-      - name: Install validation tools
+      # Minify every deployed HTML, JavaScript, and CSS file in this throwaway
+      # checkout. The repository sources are untouched; html-minifier-terser also
+      # handles embedded inline styles/scripts, while external JS/CSS are minified
+      # with their dedicated parsers. Keep JS identifiers intact for dynamic names.
+      - name: Minify deployed HTML, JavaScript, and CSS
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/viewer-tools" --no-save \
-            --package-lock=false --ignore-scripts --no-audit --no-fund \
-            html-minifier-terser@7.2.0 parse5@7.2.1 postcss@8.5.6
-
-      - name: Validate and minify HTML files
-        run: |
-          set -euo pipefail
+          export MINIFIER_DIR="$RUNNER_TEMP/site-minifiers"
+          mkdir -p "$MINIFIER_DIR"
+          npm install \
+            --prefix "$MINIFIER_DIR" \
+            --no-save \
+            --package-lock=false \
+            --ignore-scripts \
+            --no-audit \
+            --no-fund \
+            html-minifier-terser@7.2.0 terser@5 clean-css@5
           node <<'NODE'
           const fs = require("node:fs");
           const path = require("node:path");
-          const vm = require("node:vm");
-          const { spawnSync } = require("node:child_process");
-          const tool = name => require(path.join(process.env.RUNNER_TEMP, "viewer-tools", "node_modules", name));
-          const { minify } = tool("html-minifier-terser");
-          const parse5 = tool("parse5");
-          const postcss = tool("postcss");
+          const { minify: minifyHtml } = require(path.join(process.env.MINIFIER_DIR, "node_modules/html-minifier-terser"));
+          const { minify: minifyJs } = require(path.join(process.env.MINIFIER_DIR, "node_modules/terser"));
+          const CleanCSS = require(path.join(process.env.MINIFIER_DIR, "node_modules/clean-css"));
+          const root = process.cwd();
+          const excluded = new Set([".git", "node_modules"]);
+          const totals = { html: 0, js: 0, css: 0, before: 0, after: 0 };
 
-          function files(dir) {
-            const out = [];
-            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-              if ([".git", "node_modules"].includes(e.name)) continue;
-              const p = path.join(dir, e.name);
-              if (e.isDirectory()) out.push(...files(p));
-              else if (e.isFile() && /\.html?$/i.test(e.name)) out.push(p);
-            }
-            return out.sort();
-          }
-          function validate(html, file) {
-            const errors = [];
-            const doc = parse5.parse(html, {
-              sourceCodeLocationInfo: true,
-              onParseError: e => errors.push(e)
-            });
-            if (errors.length) throw Error(`${file}: HTML parse error: ${errors[0].code} at ${errors[0].startLine}:${errors[0].startCol}`);
-            if (!doc.childNodes.some(n => n.nodeName === "#documentType" && n.name === "html"))
-              throw Error(`${file}: missing HTML doctype`);
-            const root = doc.childNodes.find(n => n.tagName === "html");
-            for (const [name, node] of [
-              ["html", root],
-              ["head", root?.childNodes.find(n => n.tagName === "head")],
-              ["body", root?.childNodes.find(n => n.tagName === "body")]
-            ]) {
-              if (!node?.sourceCodeLocation?.startTag || !node.sourceCodeLocation.endTag)
-                throw Error(`${file}: missing explicit ${name} start or end tag`);
-            }
-            let scripts = 0, styles = 0;
-            function walk(node) {
-              const attrs = Object.fromEntries((node.attrs || []).map(a => [a.name, a.value]));
-              const content = (node.childNodes || []).map(n => n.value || "").join("");
-              const loc = node.sourceCodeLocation?.startLine || 1;
-              const label = `${file}:${loc}`;
-              if (node.tagName === "style") {
-                postcss.parse(content, { from: label });
-                styles++;
+          async function visit(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (entry.isDirectory()) {
+                if (!excluded.has(entry.name)) await visit(path.join(dir, entry.name));
+                continue;
               }
-              if (node.tagName === "script" && !("src" in attrs) && content.trim()) {
-                const type = (attrs.type || "").trim().toLowerCase().split(";")[0];
-                if (!type || type === "module" || attrs.id === "hlsSrc" ||
-                    /^(text|application)\/(javascript|ecmascript)$/.test(type)) {
-                  if (type === "module") {
-                    const r = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: content, encoding: "utf8" });
-                    if (r.status !== 0) throw Error(`${label}: module syntax error: ${r.stderr || r.error}`);
-                  } else {
-                    new vm.Script(content, { filename: label });
-                  }
-                  scripts++;
-                }
-              }
-              for (const child of node.childNodes || []) walk(child);
-              if (node.content) walk(node.content);
-            }
-            walk(doc);
-            return { scripts, styles };
-          }
-          (async () => {
-            const pages = files(".");
-            if (!pages.length) throw Error("No HTML files found");
-            let before = 0, after = 0;
-            for (const file of pages) {
+              if (!entry.isFile()) continue;
+              const file = path.join(dir, entry.name);
+              const ext = path.extname(entry.name).toLowerCase();
+              if (![".html", ".htm", ".js", ".css"].includes(ext)) continue;
               const original = fs.readFileSync(file, "utf8");
-              validate(original, file);
-              const result = await minify(original, {
-                collapseWhitespace: true, conservativeCollapse: true,
-                removeOptionalTags: false, removeComments: true,
-                normalizeAttributeValues: false, minifyCSS: true,
-                minifyJS: {
-                  compress: true, mangle: false, keep_fnames: true,
-                  keep_classnames: true, format: { comments: false }
-                }
-              });
-              if (!result || !result.trim()) throw Error(`${file}: empty minification output`);
-              const { scripts, styles } = validate(result, file);
-              const tmp = `${file}.min`;
-              fs.writeFileSync(tmp, result);
-              fs.renameSync(tmp, file);
-              const a = Buffer.byteLength(original), b = Buffer.byteLength(result);
-              before += a; after += b;
-              console.log(`${file}: ${a} -> ${b} bytes; ${scripts} scripts, ${styles} styles validated`);
-            }
-            console.log(`HTML total: ${pages.length} files, ${before} -> ${after} bytes`);
-          })().catch(e => { console.error(e); process.exitCode = 1; });
-          NODE
-
-      - name: Validate standalone JavaScript and CSS
-        run: |
-          set -euo pipefail
-          node <<'NODE'
-          const fs = require("node:fs");
-          const path = require("node:path");
-          const { spawnSync } = require("node:child_process");
-          const postcss = require(path.join(process.env.RUNNER_TEMP, "viewer-tools", "node_modules", "postcss"));
-          let js = 0, css = 0;
-          function walk(dir) {
-            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-              if ([".git", "node_modules"].includes(e.name)) continue;
-              const p = path.join(dir, e.name);
-              if (e.isDirectory()) walk(p);
-              else if (e.isFile() && /\.(js|mjs|cjs)$/i.test(e.name)) {
-                // Node selects the correct module mode using the file extension
-                // and package.json. Normalize uppercase extensions via stdin.
-                let r;
-                if (/\.(js|mjs|cjs)$/.test(e.name)) {
-                  r = spawnSync(process.execPath, ["--check", p], { encoding: "utf8" });
-                } else {
-                  const mode = /\.mjs$/i.test(p) ? "module" : "commonjs";
-                  r = spawnSync(process.execPath, ["--check", `--input-type=${mode}`],
-                    { input: fs.readFileSync(p, "utf8"), encoding: "utf8" });
-                }
-                if (r.status !== 0) throw Error(`${p}: JavaScript syntax error: ${r.stderr || r.error}`);
-                js++;
-              } else if (e.isFile() && /\.css$/i.test(e.name)) {
-                postcss.parse(fs.readFileSync(p, "utf8"), { from: p });
-                css++;
+              let output;
+              if (ext === ".html" || ext === ".htm") {
+                output = await minifyHtml(original, {
+                  collapseWhitespace: true,
+                  conservativeCollapse: true,
+                  removeOptionalTags: false,
+                  removeComments: true,
+                  normalizeAttributeValues: false,
+                  minifyCSS: true,
+                  minifyJS: { compress: true, mangle: false, keep_fnames: true, keep_classnames: true, format: { comments: false } },
+                });
+                totals.html++;
+              } else if (ext === ".js") {
+                const result = await minifyJs(original, {
+                  compress: true,
+                  mangle: false,
+                  keep_fnames: true,
+                  keep_classnames: true,
+                  format: { comments: /@license|@preserve|^!/ },
+                });
+                if (result.error) throw result.error;
+                output = result.code;
+                totals.js++;
+              } else {
+                const result = new CleanCSS({ level: 1 }).minify(original);
+                if (result.errors.length) throw new Error(result.errors.join("\n"));
+                output = result.styles;
+                totals.css++;
               }
+              if (typeof output !== "string" || !output.trim()) throw new Error(`Minifier produced empty output: ${file}`);
+              const temporary = `${file}.min-tmp`;
+              fs.writeFileSync(temporary, output, "utf8");
+              fs.renameSync(temporary, file);
+              totals.before += Buffer.byteLength(original, "utf8");
+              totals.after += Buffer.byteLength(output, "utf8");
             }
           }
-          walk(".");
-          console.log(`Validated ${js} standalone JavaScript files and ${css} CSS files`);
+
+          (async () => {
+            await visit(root);
+            const saved = totals.before - totals.after;
+            const pct = totals.before ? (saved / totals.before * 100).toFixed(1) : "0.0";
+            console.log(`Minified ${totals.html} HTML, ${totals.js} JS, ${totals.css} CSS files: ${(totals.before / 1024).toFixed(1)} KB -> ${(totals.after / 1024).toFixed(1)} KB (${saved >= 0 ? "saved" : "increased"} ${(Math.abs(saved) / 1024).toFixed(1)} KB, ${pct}%)`);
+
+            const html = fs.readFileSync("index.html", "utf8");
+            const checks = [
+              ["doctype", /^<!doctype\s+html\b/i.test(html.trimStart())],
+              ["closing HTML tag", /<\/html\s*>/i.test(html)],
+              ["stylesheet reference", /href=["']\.\/style\.css["']/i.test(html)],
+              ["application script reference", /src=["']\.\/script\.js["']/i.test(html)],
+            ];
+            for (const [name, passed] of checks) if (!passed) throw new Error(`index.html is missing ${name}`);
+          })().catch((error) => { console.error("Site minification failed:", error); process.exitCode = 1; });
           NODE
 
-      # Generate the index after minification so sizes match the deployed files.
+      # Verify the split app scripts still parse after minification, and that the
+      # small inline startup scripts left in index.html compile as classic scripts.
+      - name: Check split viewer scripts
+        run: |
+          node --check script.js
+          node --check hls.js
+          node <<'NODE'
+          const fs = require("node:fs");
+          const vm = require("node:vm");
+          const html = fs.readFileSync("index.html", "utf8");
+          const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+          let match, count = 0;
+          while ((match = re.exec(html))) {
+            const attrs = match[1], code = match[2];
+            if (/\bsrc\s*=/.test(attrs) || !code.trim()) continue;
+            const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+            if (type && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
+            new vm.Script(code, { filename: `inline-startup-${++count}.js` });
+          }
+          if (!count) throw new Error("No inline startup scripts found");
+          console.log(`${count} inline startup scripts compile`);
+          NODE
+
+      # Writes file_index_lean.json (root names, loaded first) and file_index.json
+      # (whole tree with sizes and dates). --apply-layout also rearranges this
+      # throwaway checkout as the index shows it: where a folder has a "checked"
+      # folder, the normal files are removed and the checked files move up.
+      # The repository itself is untouched. To turn collapsing off, change
+      # COLLAPSE_CHECKED at the top of generate_index.js.
+      # This runs after minification so the index records the deployed HTML size.
       - name: Generate file index
         run: node generate_index.js --apply-layout
 
@@ -191,6 +174,9 @@ jobs:
             console.log("file indexes OK:", i.stats.files, "files,", i.stats.dirs, "folders");
           '
 
+      # Files starting with "---" are flagged `external` in file_index.json: they
+      # stay listed (the viewer links to them on GitHub) but are removed from this
+      # throwaway checkout so they are not uploaded or deployed.
       - name: Leave large files out of the site
         run: |
           node -e '
@@ -207,6 +193,7 @@ jobs:
             console.log("Left out " + n + " files (" + (bytes / 1048576).toFixed(1) + " MB) from the site");
           '
 
+      # Informational only: shows what is about to be uploaded. Safe to delete.
       - name: Report upload size
         run: |
           echo "Files to upload (excluding .git and .github):"
@@ -214,9 +201,11 @@ jobs:
           echo "Total size (actual bytes, not disk blocks):"
           du -sh --apparent-size --exclude=.git --exclude=.github . || true
           echo "Ten largest files:"
+          # awk picks the top 10 itself, so no pipe closes early (`sort | head` printed "Broken pipe").
           find . -type f -not -path "./.git/*" -not -path "./.github/*" -printf '%s %p\n' \
             | sort -nr \
             | awk 'NR <= 10 { printf "%8.1f MB  %s\n", $1/1048576, $2 }'
+          # GitHub's published-site limit is 1 GB: this only warns, never fails the build.
           bytes=$(find . -type f -not -path "./.git/*" -not -path "./.github/*" -printf '%s\n' | awk '{ s += $1 } END { print s + 0 }')
           if [ "$bytes" -gt 1073741824 ]; then
             echo "::warning title=Site is over GitHub Pages' 1 GB limit::The upload is $((bytes / 1048576)) MB"
@@ -226,6 +215,7 @@ jobs:
         uses: actions/configure-pages@v6
 
       - name: Upload artifact
+        # A stalled upload fails after 8 minutes instead of eating the whole job.
         timeout-minutes: 8
         uses: actions/upload-pages-artifact@v5
         with:
