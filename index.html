@@ -13,17 +13,100 @@
         Implementation notes live beside each feature.
     -->
     <meta charset="UTF-8" />
-    <script>(function(){try{window.__idx={};var L="./file_index_lean.json",F="./file_index.json";function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("Failed to load "+u);return r.json();});}var lp=get(L);lp.catch(function(){});window.__idx[L]=lp;var fp=lp.then(function(){},function(){}).then(function(){return get(F);});fp.catch(function(){});window.__idx[F]=fp;}catch(e){}})();</script>
-    <script>(function(){try{var t=localStorage.getItem("theme"),de=document.documentElement;if(t==="concrete-custom"){t="concrete";localStorage.setItem("theme",t);}if(t==="psychedelic"||t==="psychedelic-light"){var psyLight=t==="psychedelic-light",psyPm=localStorage.getItem("psychedelicMode");t="auto";localStorage.setItem("theme","auto");if(psyPm!=="off"&&psyPm!=="calm"&&psyPm!=="psycho"&&psyPm!=="acid"){psyPm="calm";localStorage.setItem("psychedelicMode","calm");}if(localStorage.getItem("psychedelicUnlocked")!=="1")localStorage.setItem("psychedelicUnlocked","1");if(psyLight&&localStorage.getItem("themeMode")!=="light")localStorage.setItem("themeMode","light");}if(t==="vivid")de.setAttribute("data-vivid","1");else if(t&&t!=="auto"){var m=/^(.+)-light$/.exec(t);if(m&&/^(concrete|phosphor|dialup|dither|pivot|neonchalk)$/.test(m[1])){de.setAttribute("data-theme",m[1]);de.setAttribute("data-variant","light");}else de.setAttribute("data-theme",t);}var pm=localStorage.getItem("psychedelicMode");if(localStorage.getItem("psychedelicUnlocked")==="1"&&(pm==="calm"||pm==="psycho"||pm==="acid"))de.setAttribute("data-psy-mode",pm);/* DO NOT CHANGE: Migrate the legacy Psychedelic theme before restoring its strength, so Calm applies before first paint. *//* DO NOT CHANGE: Restore the debug hue cycle before first paint to prevent an unfiltered flash. */var hc=JSON.parse(localStorage.getItem("hueCycle")||"null");if(hc&&hc.on){var f=(v,lo,hi,fb)=>(typeof v==="number"&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fb);de.setAttribute("data-huecycle","1");de.style.setProperty("--hue-cycle-period",f(hc.period,4,120,30)+"s");de.style.setProperty("--hue-cycle-deg",f(hc.deg,10,360,90)+"deg");de.style.setProperty("--hue-cycle-steps",String(f(hc.steps,1,60,30)));}}catch(e){}})();</script>
+    <script>
+(function () {
+    try {
+        // DO NOT CHANGE: A file:// copy is a standalone viewer; never probe for a repo index locally.
+        if (window.location.protocol === "file:") return;
+        window.__idx = {};
+        var L = new URL("./file_index_lean.json", window.location.href).href;
+        var F = new URL("./file_index.json", window.location.href).href;
+        function get(url) {
+            return fetch(url).then(function (response) {
+                if (!response.ok) throw new Error("Failed to load " + url);
+                return response.json();
+            });
+        }
+        var lean = get(L);
+        lean.catch(function () {});
+        window.__idx[L] = lean;
+        var full = lean.then(function () {}, function () {}).then(function () { return get(F); });
+        full.catch(function () {});
+        window.__idx[F] = full;
+    } catch (e) {}
+})();
+</script>
+    <script>
+(function () {
+    try {
+        var ls = window.localStorage;
+        // Seed the chosen look only when this viewer has no saved state; never replace an existing choice.
+        var savedKeys = [
+            "theme", "themeChoiceMade", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
+            "skipDeadStreams", "treeHidden", "playerBtnStyle", "closeOnOutsideClick", "playlistToPlayer",
+            "compactDensity", "thumbSize", "zebraStriping", "extColors", "uiDepth", "themeCustomColor",
+            "themeMutedColors", "themeColorIntensity", "themeRandomColor", "themeRandomLast", "previewFontSize",
+            "levelMode2", "eqState", "playSpeed", "videoFocusView", "videoFitView", "recOpts",
+            "imageFitView", "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
+            "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel",
+            "psychedelicUnlocked", "psychedelicMode", "hueCycle", "favoriteFiles", "pinnedFolders", "recentOpened", "extraRecent"
+        ];
+        var resetDefaults = ls.getItem("viewerDefaultsPending") === "1";
+        var hasSavedState = savedKeys.some(function (key) { return ls.getItem(key) !== null; });
+        if (!hasSavedState || resetDefaults) {
+            ls.setItem("theme", "vivid");
+            // Vivid starts as a deep violet in dark mode; light-mode users keep the brighter violet.
+            var prefersLight = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+            ls.setItem("themeCustomColor", prefersLight ? "#9b5de5" : "#542776");
+            ls.setItem("themeColorIntensity", "100");
+            ls.setItem("themeRandomColor", "1");
+        }
+        if (resetDefaults) ls.removeItem("viewerDefaultsPending");
+
+        var t = ls.getItem("theme"), de = document.documentElement;
+        if (t === "concrete-custom") { t = "concrete"; ls.setItem("theme", t); }
+        if (t === "psychedelic" || t === "psychedelic-light") {
+            var psyLight = t === "psychedelic-light", psyPm = ls.getItem("psychedelicMode");
+            t = "auto"; ls.setItem("theme", "auto");
+            if (psyPm !== "off" && psyPm !== "calm" && psyPm !== "psycho" && psyPm !== "acid") {
+                psyPm = "calm"; ls.setItem("psychedelicMode", "calm");
+            }
+            if (ls.getItem("psychedelicUnlocked") !== "1") ls.setItem("psychedelicUnlocked", "1");
+            if (psyLight && ls.getItem("themeMode") !== "light") ls.setItem("themeMode", "light");
+        }
+        if (t === "vivid") de.setAttribute("data-vivid", "1");
+        else if (t && t !== "auto") {
+            var m = /^(.+)-light$/.exec(t);
+            if (m && /^(concrete|phosphor|dialup|dither|pivot|neonchalk)$/.test(m[1])) {
+                de.setAttribute("data-theme", m[1]); de.setAttribute("data-variant", "light");
+            } else de.setAttribute("data-theme", t);
+        }
+        var pm = ls.getItem("psychedelicMode");
+        if (ls.getItem("psychedelicUnlocked") === "1" && (pm === "calm" || pm === "psycho" || pm === "acid")) de.setAttribute("data-psy-mode", pm);
+        /* DO NOT CHANGE: Migrate the legacy Psychedelic theme before restoring its strength, so Calm applies before first paint. */
+        /* DO NOT CHANGE: Restore the debug hue cycle before first paint to prevent an unfiltered flash. */
+        var hc = JSON.parse(ls.getItem("hueCycle") || "null");
+        if (hc && hc.on) {
+            var f = function (v, lo, hi, fb) {
+                return typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fb;
+            };
+            de.setAttribute("data-huecycle", "1");
+            de.style.setProperty("--hue-cycle-period", f(hc.period, 4, 120, 30) + "s");
+            de.style.setProperty("--hue-cycle-deg", f(hc.deg, 10, 360, 90) + "deg");
+            de.style.setProperty("--hue-cycle-steps", String(f(hc.steps, 1, 60, 30)));
+        }
+    } catch (e) {}
+})();
+</script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#1a1a1a" />
     <script>(function(){try{var d=document.documentElement.getAttribute("data-theme"),o=!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches),l=d?d==="light"||d==="hc-light"||document.documentElement.getAttribute("data-variant")==="light":o;document.querySelector('meta[name="theme-color"]').setAttribute("content",d==="hc-dark"?"#000000":d==="hc-light"?"#ffffff":l?"#f5f5f5":"#1a1a1a");}catch(e){}})();</script>
     <title>File Viewer</title>
-    <meta name="description" content="Browse and preview files from this repository directly in your browser — code, images, audio, video, and playlists." />
+    <meta name="description" content="Browse and preview files from a local folder or hosted file index — code, images, audio, video, and playlists." />
     <meta property="og:title" content="File Viewer" />
-    <meta property="og:description" content="Browse and preview files from this repository directly in your browser." />
+    <meta property="og:description" content="Browse and preview files from a local folder or hosted file index." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="File Viewer" />
     <meta name="twitter:card" content="summary" />
@@ -296,6 +379,7 @@ body {
 }
 .intensity-bar-wrap { display: flex; align-items: center; gap: 0.5rem; width: 100%; }
 .intensity-bar-label { font-size: var(--label-size); font-weight: 600; color: var(--text-muted); flex-shrink: 0; text-transform: uppercase; letter-spacing: var(--label-track); }
+.intensity-default { display: block; margin-top: 1px; color: var(--text-primary); font-size: 0.55rem; line-height: 1.05; letter-spacing: 0.04em; }
 .intensity-bar-wrap > .intensity-bar-label:first-child { min-width: 3.5rem; }
 .intensity-bar-wrap > .intensity-bar-label:last-child { min-width: 3.5rem; text-align: right; }
 .intensity-bar.idle { opacity: 0.55; }
@@ -486,23 +570,31 @@ html.no-zebra .file-card:nth-child(odd),
 html.no-zebra .file-card:nth-child(even) { --card-bg: var(--bg-secondary); background: var(--bg-secondary); }
 .file-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--bg-tertiary); }
 .file-icon svg { width: 20px; height: 20px; }
-.file-icon.folder { color: var(--text-primary); background: rgba(154, 154, 154, 0.14); }
-.file-icon.image { color: color-mix(in srgb, #c58ce0 var(--icon-keep, 100%), #000); background: rgba(197, 140, 224, 0.16); }
-.file-icon.video { color: color-mix(in srgb, #e2765c var(--icon-keep, 100%), #000); background: rgba(226, 118, 92, 0.16); }
-.file-icon.audio { color: color-mix(in srgb, #8fc25a var(--icon-keep, 100%), #000); background: rgba(143, 194, 90, 0.2); }
-.file-icon.code { color: color-mix(in srgb, #6fa8dc var(--icon-keep, 100%), #000); background: rgba(111, 168, 220, 0.16); }
-.file-icon.document { color: color-mix(in srgb, #e0994f var(--icon-keep, 100%), #000); background: rgba(224, 153, 79, 0.16); }
-.file-icon.text { color: color-mix(in srgb, #9a9a9a var(--icon-keep, 100%), #000); background: rgba(154, 154, 154, 0.14); }
-.file-icon.data { color: color-mix(in srgb, #dcae4e var(--icon-keep, 100%), #000); background: rgba(220, 174, 78, 0.16); }
-.file-icon.archive { color: color-mix(in srgb, #b8cfe0 var(--icon-keep, 100%), #000); background: rgba(184, 207, 224, 0.16); }
-.file-icon.markup { color: color-mix(in srgb, #9bd88a var(--icon-keep, 100%), #000); background: rgba(155, 216, 138, 0.16); }
-.file-icon.style { color: color-mix(in srgb, #7fb8dc var(--icon-keep, 100%), #000); background: rgba(127, 184, 220, 0.16); }
-.file-icon.font { color: color-mix(in srgb, #e0a85f var(--icon-keep, 100%), #000); background: rgba(224, 168, 95, 0.16); }
-.file-icon.playlist { color: color-mix(in srgb, #e08fb0 var(--icon-keep, 100%), #000); background: rgba(224, 143, 176, 0.2); }
-.file-icon.other { color: color-mix(in srgb, #9a9a9a var(--icon-keep, 100%), #000); background: rgba(154, 154, 154, 0.14); }
+.file-icon.folder { --icon-category: #f0d36d; color: var(--text-primary); background: rgba(154, 154, 154, 0.14); }
+.file-icon.image { --icon-category: #c58ce0; color: color-mix(in srgb, #c58ce0 var(--icon-keep, 100%), #000); background: rgba(197, 140, 224, 0.16); }
+.file-icon.video { --icon-category: #e2765c; color: color-mix(in srgb, #e2765c var(--icon-keep, 100%), #000); background: rgba(226, 118, 92, 0.16); }
+.file-icon.audio { --icon-category: #8fc25a; color: color-mix(in srgb, #8fc25a var(--icon-keep, 100%), #000); background: rgba(143, 194, 90, 0.2); }
+.file-icon.code { --icon-category: #6fa8dc; color: color-mix(in srgb, #6fa8dc var(--icon-keep, 100%), #000); background: rgba(111, 168, 220, 0.16); }
+.file-icon.document { --icon-category: #e0994f; color: color-mix(in srgb, #e0994f var(--icon-keep, 100%), #000); background: rgba(224, 153, 79, 0.16); }
+.file-icon.text { --icon-category: #9a9a9a; color: color-mix(in srgb, #9a9a9a var(--icon-keep, 100%), #000); background: rgba(154, 154, 154, 0.14); }
+.file-icon.data { --icon-category: #dcae4e; color: color-mix(in srgb, #dcae4e var(--icon-keep, 100%), #000); background: rgba(220, 174, 78, 0.16); }
+.file-icon.archive { --icon-category: #b8cfe0; color: color-mix(in srgb, #b8cfe0 var(--icon-keep, 100%), #000); background: rgba(184, 207, 224, 0.16); }
+.file-icon.markup { --icon-category: #9bd88a; color: color-mix(in srgb, #9bd88a var(--icon-keep, 100%), #000); background: rgba(155, 216, 138, 0.16); }
+.file-icon.style { --icon-category: #7fb8dc; color: color-mix(in srgb, #7fb8dc var(--icon-keep, 100%), #000); background: rgba(127, 184, 220, 0.16); }
+.file-icon.font { --icon-category: #e0a85f; color: color-mix(in srgb, #e0a85f var(--icon-keep, 100%), #000); background: rgba(224, 168, 95, 0.16); }
+.file-icon.playlist { --icon-category: #e08fb0; color: color-mix(in srgb, #e08fb0 var(--icon-keep, 100%), #000); background: rgba(224, 143, 176, 0.2); }
+.file-icon.other { --icon-category: #9a9a9a; color: color-mix(in srgb, #9a9a9a var(--icon-keep, 100%), #000); background: rgba(154, 154, 154, 0.14); }
+/* Vivid uses a contrast-safe shared icon tile; each file category remains identifiable by its colored edge. */
+html[data-vivid] .file-icon {
+    color: var(--on-control);
+    background: var(--control-surface);
+    border: var(--bw) solid color-mix(in srgb, var(--on-control) 30%, transparent);
+    border-left: 3px solid var(--icon-category, var(--on-control));
+}
 /* Per-extension icon colors: each distinct extension in the folder gets a slot from this twelve-color palette (alphabetical, so colors stay put when the sort changes). */
 :root { --x0:#e2765c; --x1:#6fa8dc; --x2:#e08fb0; --x3:#8fc25a; --x4:#e0994f; --x5:#c58ce0; --x6:#4fc3a1; --x7:#e5675b; --x8:#dcae4e; --x9:#7c8cf0; --x10:#5dd0d8; --x11:#b8cfe0; }
-html:not(.no-xc) .file-icon.xc { color: color-mix(in srgb, var(--xcv, var(--xc)) var(--icon-keep, 100%), #000); background: color-mix(in srgb, var(--xcv, var(--xc)) 18%, transparent); }
+html:not(.no-xc) .file-icon.xc { --icon-category: var(--xcv, var(--xc)); color: color-mix(in srgb, var(--xcv, var(--xc)) var(--icon-keep, 100%), #000); background: color-mix(in srgb, var(--xcv, var(--xc)) 18%, transparent); }
+html[data-vivid] .file-icon.xc { color: var(--on-control); background: var(--control-surface); }
 /* Same-extension variation: consecutive files of one extension cycle through four hue shifts (zig-zag) so neighbors differ. */
 @supports (color: hsl(from red h s l)) {
     /* Relative color syntax: without it --xcv never set; var(--xcv, var(--xc)) below falls back to --xc. */
@@ -2246,6 +2338,51 @@ html[data-vivid] *::before,
 html[data-vivid] *::after { forced-color-adjust: none !important; }
 /* Vivid's picked state must stand out against neighboring presets. */
 html[data-vivid] .settings-control button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); font-weight: 700; box-shadow: inset 0 0 0 1px var(--text-primary); }
+
+/* Vivid's flat page color needs a separate control surface so on/off states stay obvious. */
+html[data-vivid] .switch-slider {
+    background: var(--control-surface);
+    border-color: var(--on-control);
+}
+html[data-vivid] .switch-slider::before { background: var(--on-control); }
+html[data-vivid] .switch input:checked + .switch-slider {
+    background: var(--stat-fill);
+    border-color: var(--on-stat-fill, var(--on-accent));
+}
+html[data-vivid] .switch input:checked + .switch-slider::before { background: var(--on-stat-fill, var(--on-accent)); }
+html[data-vivid] .switch input:focus-visible + .switch-slider { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+
+/* Segmented theme/view controls use a visible tray and a page-colored selected segment. */
+html[data-vivid] :is(.theme-toggle, .view-toggle) {
+    background: var(--control-surface);
+    border: var(--bw) solid var(--on-control);
+}
+html[data-vivid] :is(.theme-btn, .variant-btn, .psy-mode-btn, .view-btn) { color: var(--on-control); }
+html[data-vivid] :is(.theme-btn.active, .variant-btn.active, .psy-mode-btn.active, .view-btn.active) {
+    background: var(--accent-solid);
+    border: var(--bw) solid var(--on-accent);
+    color: var(--on-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 25%, transparent);
+}
+html[data-vivid] :is(.theme-btn.active, .variant-btn.active, .psy-mode-btn.active) svg { color: var(--on-accent); }
+
+/* Small pressed-state buttons need a filled state too; an accent-colored outline disappears on Vivid's flat background. */
+html[data-vivid] :is(
+    .settings-control button[aria-pressed="true"],
+    .button-visibility-preset[aria-pressed="true"],
+    .md-toggle[aria-pressed="true"], .playlist-btn[aria-pressed="true"],
+    .player-ab-btn[aria-pressed="true"],
+    #infoBtn[aria-pressed="true"], .vb-info[aria-pressed="true"],
+    .vb-imgactual[aria-pressed="true"], .vb-imgfit[aria-pressed="true"],
+    .tw-tools .tw-favtab[aria-pressed="true"], .tw-tools .tw-rectab[aria-pressed="true"],
+    .tw-split-tools button[aria-pressed="true"],
+    .modal-btn[aria-pressed="true"]:not(.favorite-btn)
+) {
+    background: var(--accent-solid);
+    border-color: var(--on-accent);
+    color: var(--on-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 25%, transparent);
+}
 @media (forced-colors: active) {
     html[data-vivid] { --bw: 2px; }
     html[data-vivid] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
@@ -2948,7 +3085,7 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
                 <svg viewBox="0 0 36 24" fill="currentcolor" aria-hidden="true"><path fill-rule="evenodd" d="M1 1H35V23H1ZM4 3H32V10H4ZM8 12H28V18H8ZM10.5 22L12 19.5H24L25.5 22ZM3 20.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8ZM33 20.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8Z"/><path d="M6 4.4h14v1H6zM6 6.4h20v1H6zM6 8.3h10v1H6zM27.5 4.4h3v3h-3z"/><path fill-rule="evenodd" d="M13.8 12.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6ZM13.8 13.9a1.1 1.1 0 1 1 0 2.2a1.1 1.1 0 1 1 0-2.2ZM22.2 12.7a2.3 2.3 0 1 0 0 4.6a2.3 2.3 0 1 0 0-4.6ZM22.2 14a1 1 0 1 1 0 2a1 1 0 1 1 0-2Z"/><circle cx="13.8" cy="15" r=".4"/><circle cx="22.2" cy="15" r=".4"/><circle cx="15.5" cy="20.75" r=".8"/><circle cx="20.5" cy="20.75" r=".8"/></svg>
                 <span>File Viewer</span>
             </button>
-            <span class="mode-chip" id="modeChip" title="Browsing the files hosted with this page"><span id="modeChipText">Hosted repo</span><button type="button" class="mode-chip-close" id="modeChipClose" hidden>Close</button></span>
+            <span class="mode-chip" id="modeChip" title="No library loaded"><span id="modeChipText">No library loaded</span><button type="button" class="mode-chip-close" id="modeChipClose" hidden>Close</button></span>
             <nav class="breadcrumb" id="breadcrumb" aria-label="Breadcrumb"></nav>
             <div class="header-actions">
                 <div class="search-container" id="searchBox0">
@@ -3236,11 +3373,11 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
                                     </div>
                                     <div class="settings-row">
                                         <div class="intensity-bar-wrap color-intensity-wrap">
-                                            <span class="intensity-bar-label">Vivid</span>
+                                            <span class="intensity-bar-label">Vivid<span class="intensity-default">Default</span></span>
                                             <div class="intensity-bar" id="colorIntensityControl" role="group" aria-label="Color intensity: vivid on the left, muted on the right">
-                                                <button type="button" class="intensity-seg" data-intensity="100" title="Vivid (100%)" aria-label="Vivid"></button>
+                                                <button type="button" class="intensity-seg" data-intensity="100" title="Vivid (100%, default)" aria-label="Vivid, default (100%)"></button>
                                                 <button type="button" class="intensity-seg" data-intensity="80" title="80%" aria-label="80%"></button>
-                                                <button type="button" class="intensity-seg" data-intensity="60" title="60% (default)" aria-label="60%, default"></button>
+                                                <button type="button" class="intensity-seg" data-intensity="60" title="60%" aria-label="60%"></button>
                                                 <button type="button" class="intensity-seg" data-intensity="40" title="40%" aria-label="40%"></button>
                                                 <button type="button" class="intensity-seg" data-intensity="20" title="Muted (20%)" aria-label="Muted"></button>
                                             </div>
@@ -3251,7 +3388,7 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
                                         <div class="theme-swatches" id="themeSwatches"></div>
                                     </div>
                                     <div class="theme-custom-row">
-                                        <input type="color" id="themeColorInput" value="#8080ff" title="Pick a custom color" aria-label="Pick a custom theme color" />
+                                        <input type="color" id="themeColorInput" value="#9b5de5" title="Pick a custom color" aria-label="Pick a custom theme color" />
                                         <button type="button" id="themeResetBtn" class="theme-reset-btn">Reset</button>
                                     </div>
                                 </div>
@@ -3434,7 +3571,7 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
                     <div class="shortcut-row"><dt>Text &amp; code</dt><dd>Previews text, markdown, code and data, with adjustable text size.</dd></div>
                     <div class="shortcut-row"><dt>Download</dt><dd>One file, a folder as a zip, or a whole selection.</dd></div>
                     <div class="legend-h" role="presentation">Sources</div>
-                    <div class="shortcut-row"><dt>Hosted repo</dt><dd>The files this page was published with.</dd></div>
+                    <div class="shortcut-row"><dt>Hosted index</dt><dd>A file index published beside this page.</dd></div>
                     <div class="shortcut-row"><dt>Folder</dt><dd>Open a folder from your device. Works offline, nothing is uploaded.</dd></div>
                     <div class="shortcut-row"><dt>Load</dt><dd>A link or file. Streams and playlists play, a GitHub repo link opens the whole repo, a whole API address opens its playlists as a folder.</dd></div>
                     <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>A folder opens as a local folder, one file like Load, several files as a selection.</dd></div>
@@ -4904,6 +5041,7 @@ function announce(text) {
 }
 function saveTheme(e) {
     const de = document.documentElement;
+    try { store.setItem("themeChoiceMade", "1"); } catch (x) { swallow(x); }
     if (e === "auto") { store.removeItem("theme"); de.removeAttribute("data-theme"); de.removeAttribute("data-variant"); de.removeAttribute("data-vivid"); }
     else if (e === "vivid") { store.setItem("theme", "vivid"); de.removeAttribute("data-theme"); de.removeAttribute("data-variant"); de.setAttribute("data-vivid", "1"); }
     else { store.setItem("theme", e); applyThemeAttrs(e); de.removeAttribute("data-vivid"); }
@@ -4954,12 +5092,12 @@ const MUTED_COLORS_KEY = "themeMutedColors";
 const COLOR_INTENSITY_KEY = "themeColorIntensity";
 const DEFAULT_COLOR_INTENSITY = 100;
 const DEPTH_KEY = "uiDepth";
-// Color per visit (Theme & Color menu, off by default): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
-// Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
+// Color per visit (Theme & Color menu, on by default): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
+// Pick made: default, then the pick rotated 45..315 degrees. The unrotated pick is the default step, not a second entry.
 const RANDOM_COLOR_KEY = "themeRandomColor", RANDOM_LAST_KEY = "themeRandomLast";
 const RANDOM_COLORS = [null, "#ffd500", "#22c55e", "#06d6e0", "#2f6bff", "#e61fd0", "#ff2d2d"]; // null = default (no tint)
-const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP; // steps 1..8 turn the picked color by 45..360 degrees; step 0 is the default look
-const randomSteps = () => (vividColor ? HUE_LAST + 1 : RANDOM_COLORS.length);
+const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP; // seven distinct rotations (45..315); step 0 is the unrotated default
+const randomSteps = () => (vividColor ? HUE_LAST : RANDOM_COLORS.length);
 const customColor = () => {
     if (bootColor === undefined) return vividColor;
     return bootColor || (vividColor && store.getItem("theme") === "vivid" ? vividColor : null); // Vivid has no default look: it shows the picked color
@@ -4976,7 +5114,6 @@ function pickBootColor() {
     const i = bootIdx % randomSteps();
     if (!vividColor) return RANDOM_COLORS[i];
     if (i === 0) return null;
-    if (i >= HUE_LAST) return vividColor;
     const { h, s: sat, l } = hexToHsl(vividColor);
     return hslToHex((h + i * HUE_STEP) % 360, sat, l);
 }
@@ -4988,9 +5125,9 @@ function setRandomColor(on) {
     randomColorOn = on;
     try { store.setItem(RANDOM_COLOR_KEY, on ? "1" : "0"); } catch (e) { swallow(e); }
     if (vividColor) {
-        // The picked color holds for this visit; the default-look step comes with the next one.
+        // The picked color holds for this visit; the next visit starts at the first rotated hue.
         bootColor = undefined;
-        if (on && bootIdx < 0) { bootIdx = HUE_LAST; saveRandomStep(HUE_LAST); }
+        if (on && bootIdx < 0) { bootIdx = 0; saveRandomStep(0); }
     } else {
         bootColor = on ? pickBootColor() : undefined;
         clearCustomVars();
@@ -5324,9 +5461,10 @@ function applyVividColor() {
     // The shimmer normally runs between flattened --bg-tertiary/--bg-hover, so use the control-surface pair to stay visible.
     newVals["--skeleton-base"] = controlSurface;
     newVals["--skeleton-shine"] = newVals["--control-surface-hover"];
-    // Vivid, contrast-safe fill for proportional bars (e.g. Library Stats).
-    const vividFill = hslToHex(ctrlH, 85, 55);
-    newVals["--stat-fill"] = fitToSurfaces(vividFill, [[controlSurface, 3], [activeColor, 3]]);
+    // Vivid, contrast-safe fill for proportional bars and checked toggles.
+    const vividFill = fitToSurfaces(hslToHex(ctrlH, 85, 55), [[controlSurface, 3], [activeColor, 3]]);
+    newVals["--stat-fill"] = vividFill;
+    newVals["--on-stat-fill"] = contrastRatio("#ffffff", vividFill) >= contrastRatio("#000000", vividFill) ? "#ffffff" : "#000000";
     // Accent-as-text variant (breadcrumbs, Play, pressed buttons): flat --accent equals the panel background, so it must also read on the control surface.
     newVals["--accent-text"] = fitToSurfaces(activeColor, [[activeColor, 4.5]]);
     newVals["--accent-on-control"] = fitToSurfaces(activeColor, [[controlSurface, 4.5], [newVals["--control-surface-hover"], 4.5]]);
@@ -5367,7 +5505,7 @@ function applyCustomColor() {
 function setCustomColor(hex) {
     vividColor = hex;
     bootColor = undefined; // a fresh pick shows as picked; the turning starts at the next visit
-    bootIdx = HUE_LAST; saveRandomStep(HUE_LAST);
+    bootIdx = 0; saveRandomStep(0); // this picked color is the current default step; rotate on the next visit
     store.setItem(CUSTOM_COLOR_KEY, hex);
     document.documentElement.style.setProperty("--custom-theme-swatch", hex);
     applyCustomColor();
@@ -5381,7 +5519,7 @@ function clearCustomVars() {
         "--bg-primary", "--bg-secondary", "--bg-tertiary", "--bg-hover", "--border-color",
         "--text-primary", "--text-secondary", "--text-muted",
         "--accent", "--accent-hover", "--accent-text", "--accent-solid", "--accent-solid-hover", "--border-strong", "--on-accent", "--accent-glow",
-        "--control-surface", "--control-surface-hover", "--on-control", "--stat-fill",
+        "--control-surface", "--control-surface-hover", "--on-control", "--stat-fill", "--on-stat-fill",
         "--skeleton-base", "--skeleton-shine", "--success", "--warning", "--danger", "--danger-solid", "--on-danger", "--accent-on-control",
         "--cc-page", "--cc-panel", "--cc-line", "--cc-muted", "--cc-text", "--cc-accent", "--cc-fill",
         "--orange", "--pink", "--violet", "--green", "--blue", "--red",
@@ -5777,7 +5915,7 @@ function initButtonVisibility() {
 // It drives Reset and Debug storage markers; BACKUP_SETTING_KEYS excludes transient/navigation state.
 // Keep favorites, pins, history, learned hosts, and source URLs out.
 const RESET_SETTING_KEYS = [
-    "theme", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
+    "theme", "themeChoiceMade", "themeMode", "fontSize", "viewMode", "sortBy", "playerVolumeUi",
     "skipDeadStreams", "treeHidden", "playerBtnStyle", "closeOnOutsideClick",
     "playlistToPlayer", "compactDensity", "thumbSize", "zebraStriping", "extColors",
     "uiDepth", "themeCustomColor", "themeMutedColors", "themeColorIntensity",
@@ -5802,6 +5940,7 @@ function wireResetAll() {
         }
         disarm();
         for (const k of RESET_SETTING_KEYS) { try { store.removeItem(k); } catch (e) { swallow(e); } }
+        try { store.setItem("viewerDefaultsPending", "1"); } catch (e) { swallow(e); }
         const de = document.documentElement;
         clearCustomVars();
         ["data-theme", "data-variant", "data-vivid", "data-depth"].forEach((a) => de.removeAttribute(a));
@@ -5850,7 +5989,7 @@ function initThemeColor() {
     const input = document.getElementById("themeColorInput");
     let storedIntensity = store.getItem(COLOR_INTENSITY_KEY);
     if (storedIntensity == null) {
-        // Migrate the old binary "Muted colors" toggle; otherwise default to 60%.
+        // Migrate the old binary "Muted colors" toggle; otherwise default to 100%.
         storedIntensity = store.getItem(MUTED_COLORS_KEY) === "1" ? "20" : String(DEFAULT_COLOR_INTENSITY);
     }
     const parsedIntensity = parseInt(storedIntensity, 10);
@@ -8337,8 +8476,9 @@ function wireUiOnce() {
 }
 // The index comes in two files: the lean one (root names only) shows the top level at once; the full one (every folder's contents, sizes, dates) is requested as soon as it arrives and replaces it.
 // Until then an opened folder shows a placeholder.
-const LEAN_INDEX_URL = "./file_index_lean.json";
-const FULL_INDEX_URL = "./file_index.json";
+// A hosted copy may use an index beside the page; no repo URL is built into the viewer.
+const LEAN_INDEX_URL = new URL("./file_index_lean.json", location.href).href;
+const FULL_INDEX_URL = new URL("./file_index.json", location.href).href;
 // The head script already started both downloads, so the first request for each just collects it (later ones, e.g. retries, fetch again).
 function fetchJson(url) {
     const early = window.__idx && window.__idx[url];
@@ -8407,6 +8547,15 @@ async function finishFullIndex(firstTry) {
 }
 async function init() {
     loadSettings();
+    // A local file:// copy is intentionally self-contained: it makes no automatic index requests.
+    // The local-folder picker and the hidden five-tap hosted-index importer remain available.
+    if (location.protocol === "file:") {
+        wireUiOnce();
+        syncModeUi();
+        renderNoLibrary();
+        resetTabStart();
+        return;
+    }
     try {
         let fullRequest = null;
         try {
@@ -8778,7 +8927,7 @@ function setupEventListeners() {
                 saveTheme("vivid");
                 if (!vividColor) {
                     const input = document.getElementById("themeColorInput");
-                    setCustomColor((input && input.value) || "#8080ff");
+                    setCustomColor((input && input.value) || "#9b5de5");
                 }
             } else {
                 saveTheme(btn.dataset.theme);
@@ -18371,8 +18520,9 @@ function syncModeUi() {
     if (local) document.body.dataset.source = "local";
     else if (prev) document.body.dataset.source = "preview";
     else delete document.body.dataset.source;
-    text.textContent = local ? (LOCAL.virtual ? `${LOCAL.vlabel}: ${LOCAL.name}` : `Local folder: ${LOCAL.name}`) : prev ? `Preview: ${PREVIEW.label}` : "Hosted repo";
-    chip.title = local ? (LOCAL.virtual ? `Browsing ${LOCAL.virtual}. Each item is fetched when you open it.` : "Browsing a folder on this device. Nothing is uploaded.") : prev ? `Browsing the index at ${PREVIEW.url}` : "Browsing the files hosted with this page";
+    const hosted = !local && !prev && !!fileIndex;
+    text.textContent = local ? (LOCAL.virtual ? `${LOCAL.vlabel}: ${LOCAL.name}` : `Local folder: ${LOCAL.name}`) : prev ? `Preview: ${PREVIEW.label}` : hosted ? "Hosted index" : "No library loaded";
+    chip.title = local ? (LOCAL.virtual ? `Browsing ${LOCAL.virtual}. Each item is fetched when you open it.` : "Browsing a folder on this device. Nothing is uploaded.") : prev ? `Browsing the index at ${PREVIEW.url}` : hosted ? "Browsing the file index published beside this page" : "No library loaded. Open a local folder to get started.";
     close.hidden = !(local || prev);
     close.textContent = local ? "Close" : "Stop";
     updateDocTitle();
@@ -18452,8 +18602,8 @@ function renderNoLibrary() {
     document.getElementById("main").innerHTML = `
           <div class="empty-state">
             ${emptyStateIllustrations.error}
-            <h2>Could not load files</h2>
-            <p>Make sure file_index.json exists, or browse a folder from this device.</p>
+            <h2>No library loaded</h2>
+            <p>Open a folder from this device to start browsing.</p>
             <p><button type="button" class="theme-reset-btn empty-action" data-act="open-local">Open a local folder</button></p>
           </div>
         `;
