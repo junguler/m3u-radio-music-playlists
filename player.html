@@ -1268,8 +1268,52 @@ html[data-vivid],
 html[data-vivid] *,
 html[data-vivid] *::before,
 html[data-vivid] *::after { forced-color-adjust: none !important; }
-/* Vivid: the picked state must read stronger than its neighbors, not dimmer (accent text is a muted tint on the flat page color). */
-html[data-vivid] .settings-control button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); font-weight: 700; box-shadow: inset 0 0 0 1px var(--text-primary); }
+/* Vivid controls: the flat page color needs a distinct control surface and a clearly marked selected state. */
+html[data-vivid] .switch-slider {
+    background: var(--control-surface);
+    border-color: var(--on-control);
+}
+html[data-vivid] .switch-slider::before { background: var(--on-control); }
+html[data-vivid] .switch input:checked + .switch-slider {
+    background: var(--stat-fill);
+    border-color: var(--on-stat-fill, var(--on-accent));
+}
+html[data-vivid] .switch input:checked + .switch-slider::before { background: var(--on-stat-fill, var(--on-accent)); }
+html[data-vivid] .switch input:focus-visible + .switch-slider { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+
+/* Theme and variant selectors sit on a contrasting tray; the active segment reads as a cut-out of the page. */
+html[data-vivid] .theme-toggle {
+    background: var(--control-surface);
+    border: var(--bw) solid var(--on-control);
+}
+html[data-vivid] :is(.theme-btn, .variant-btn) { color: var(--on-control); }
+html[data-vivid] :is(.theme-btn.active, .variant-btn.active) {
+    background: var(--accent-solid);
+    border: var(--bw) solid var(--on-accent);
+    color: var(--on-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 25%, transparent);
+}
+html[data-vivid] :is(.theme-btn.active, .variant-btn.active) svg { color: var(--on-accent); }
+html[data-vivid] :is(.theme-btn, .variant-btn) .theme-btn-label { color: var(--on-control) !important; }
+html[data-vivid] :is(.theme-btn.active, .variant-btn.active) .theme-btn-label { color: var(--on-accent) !important; }
+
+/* Filled pressed states keep player toggles visible where an accent outline would blend into Vivid's flat background. */
+html[data-vivid] :is(
+    .settings-control button[aria-pressed="true"],
+    .playlist-btn[aria-pressed="true"], .playlist-btn.active,
+    .player-ab-btn[aria-pressed="true"],
+    .player-wave-btn[data-style="wave"], .player-wave-btn[data-style="viz"],
+    .player-eq-btn.eq-on, .eq-chip.fx-on, .eq-chip[aria-pressed="true"],
+    .eq-lim.on, .player-info-btn.copied,
+    #infoBtn[aria-pressed="true"],
+    .modal-btn[aria-pressed="true"]:not(.favorite-btn)
+) {
+    background: var(--accent-solid);
+    border-color: var(--on-accent);
+    color: var(--on-accent);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 25%, transparent);
+}
 @media (forced-colors: active) {
     html[data-vivid] { --bw: 2px; }
     html[data-vivid] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
@@ -1925,7 +1969,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                     <div class="settings-row">
                                         <span class="settings-label">Change color on every visit</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="randomColorToggle" aria-label="Change the color a step at a time on every visit. Without a picked color: the default look, yellow, green, cyan, blue, magenta, red. With a picked color: the default look, then the picked color turned by 45 degrees more each time until it is back to the picked color" />
+                                            <input type="checkbox" id="randomColorToggle" aria-label="Change the color a step at a time on every visit. Without a picked color: the default look, yellow, green, cyan, blue, magenta, red. With a picked color: the default look, then seven distinct rotations from 45 to 315 degrees before the cycle restarts" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
@@ -3272,13 +3316,12 @@ const COLOR_INTENSITY_KEY = "themeColorIntensity";
 const DEFAULT_COLOR_INTENSITY = 100;
 const DEPTH_KEY = "uiDepth";
 // Color per visit (Theme & Color menu, on by default; an explicit off choice is kept): one step per page load. No pick: default, yellow, green, cyan, blue, magenta, red.
-// Pick made: default, the pick rotated 45..315 degrees, the pick itself. The pick is never overwritten.
+// Pick made: default, then the pick rotated 45..315 degrees. The unrotated pick is the default step, not a second entry.
 const RANDOM_COLOR_KEY = "themeRandomColor", RANDOM_LAST_KEY = "themeRandomLast";
 const RANDOM_COLORS = [null, "#ffd500", "#22c55e", "#06d6e0", "#2f6bff", "#e61fd0", "#ff2d2d"];
 // null = default (no tint)
-const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP;
-// steps 1..8 turn the picked color by 45..360 degrees; step 0 is the default look
-const randomSteps = () => (vividColor ? HUE_LAST + 1 : RANDOM_COLORS.length);
+const HUE_STEP = 45, HUE_LAST = 360 / HUE_STEP; // seven distinct rotations (45..315); step 0 is the unrotated default
+const randomSteps = () => (vividColor ? HUE_LAST : RANDOM_COLORS.length);
 const customColor = () => {
     if (bootColor === undefined) return vividColor;
     return bootColor || (vividColor && store.getItem("theme") === "vivid" ? vividColor : null); // Vivid has no default look: it shows the picked color
@@ -3296,7 +3339,6 @@ function pickBootColor() {
     const i = bootIdx % randomSteps();
     if (!vividColor) return RANDOM_COLORS[i];
     if (i === 0) return null;
-    if (i >= HUE_LAST) return vividColor;
     const { h, s: sat, l } = hexToHsl(vividColor);
     return hslToHex((h + i * HUE_STEP) % 360, sat, l);
 }
@@ -3308,9 +3350,9 @@ function setRandomColor(on) {
     randomColorOn = on;
     try { store.setItem(RANDOM_COLOR_KEY, on ? "1" : "0"); } catch (e) { swallow(e); }
     if (vividColor) {
-        // The picked color holds for this visit; the default-look step comes with the next one.
+        // The picked color holds for this visit; the next visit starts at the first rotated hue.
         bootColor = undefined;
-        if (on && bootIdx < 0) { bootIdx = HUE_LAST; saveRandomStep(HUE_LAST); }
+        if (on && bootIdx < 0) { bootIdx = 0; saveRandomStep(0); }
     } else {
         bootColor = on ? pickBootColor() : undefined;
         clearCustomVars();
@@ -3687,7 +3729,7 @@ function applyCustomColor() {
 function setCustomColor(hex) {
     vividColor = hex;
     bootColor = undefined; // a fresh pick shows as picked; the turning starts at the next visit
-    bootIdx = HUE_LAST; saveRandomStep(HUE_LAST);
+    bootIdx = 0; saveRandomStep(0); // this picked color is the current default step; rotate on the next visit
     store.setItem(CUSTOM_COLOR_KEY, hex);
     document.documentElement.style.setProperty("--custom-theme-swatch", hex);
     applyCustomColor();
