@@ -31,24 +31,17 @@
     --control-surface: var(--bg-tertiary);
     --control-surface-hover: var(--bg-hover);
     --on-control: var(--text-primary);
-    --skeleton-base: var(--bg-tertiary);
-    --skeleton-shine: var(--bg-hover);
     --success: #6bbf6b;
     --warning: #d4a24c;
     --danger: #e5675b;
     --danger-solid: #c9382b;
     --on-danger: #ffffff;
     --border-strong: #6a6a6a;
-    --icon-keep: 100%;
     color-scheme: dark;
     --radius: 0px;
     --radius-sm: 0px;
     --radius-lg: 0px;
     --radius-full: 0px;
-    --shadow-sm: none;
-    --shadow-lg: none;
-    /* Shadow tokens are "none" in every theme; the depth control below changes only corner radius. */
-    --accent-glow: rgba(155, 93, 229, 0.3);
     --transition: 0.15s ease;
     --font-size-base: 16px;
     --bw: 1px;
@@ -58,9 +51,6 @@
     --label-track: 0.06em;
     --data-size: 0.78rem;
     --preview-font-size: 0.8rem;
-    /* Zebra stripe strength (share of white/black mixed into the row color); light themes use a softer stripe. */
-    --zebra-up: 5%;
-    --zebra-down: 7%;
 }
 html[data-theme="light"] {
     --bg-primary: #ffffff;
@@ -81,11 +71,7 @@ html[data-theme="light"] {
     --danger: #b3261e;
     --danger-solid: #b3261e;
     --border-strong: #8a8a8a;
-    --icon-keep: 64%;
     color-scheme: light;
-    --shadow-sm: none;
-    --shadow-lg: none;
-    --accent-glow: rgba(91, 33, 182, 0.22);
 }
 /* High contrast dark: classic Windows high-contrast black (black, white text, cyan accent, white borders). */
 html[data-theme="hc-dark"] {
@@ -110,9 +96,6 @@ html[data-theme="hc-dark"] {
     --accent-solid-hover: var(--accent-hover);
     --border-strong: var(--border-color);
     color-scheme: dark;
-    --shadow-sm: none;
-    --shadow-lg: none;
-    --accent-glow: rgba(0, 255, 255, 0.35);
 }
 /* High contrast light: black on white, deep-blue accent, dark semantic colors each above 4.5:1 on white. */
 html[data-theme="hc-light"] {
@@ -135,11 +118,7 @@ html[data-theme="hc-light"] {
     --accent-solid: var(--accent);
     --accent-solid-hover: var(--accent-hover);
     --border-strong: var(--border-color);
-    --icon-keep: 64%;
     color-scheme: light;
-    --shadow-sm: none;
-    --shadow-lg: none;
-    --accent-glow: rgba(0, 51, 204, 0.25);
 }
 @media (prefers-color-scheme: light) {
     :root:not([data-theme]) {
@@ -161,15 +140,9 @@ html[data-theme="hc-light"] {
         --danger: #b3261e;
         --danger-solid: #b3261e;
         --border-strong: #8a8a8a;
-        --icon-keep: 64%;
         color-scheme: light;
-        --shadow-sm: none;
-        --shadow-lg: none;
-        --accent-glow: rgba(91, 33, 182, 0.22);
     }
 }
-html[data-theme="light"], html[data-theme="hc-light"] { --zebra-up: 0%; --zebra-down: 3%; }
-@media (prefers-color-scheme: light) { :root:not([data-theme]) { --zebra-up: 0%; --zebra-down: 3%; } }
 /* Corner rounding: one axis from the flat default (level 1, "square", no attribute) to "round" (5). Only radius changes, independent of light/dark/HC/custom. */
 html[data-depth="2"] {
     --radius: 4px; --radius-sm: 3px; --radius-lg: 7px; --radius-full: 10px;
@@ -188,7 +161,7 @@ html { font-size: var(--font-size-base); overscroll-behavior: none; accent-color
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 ::selection { background: var(--accent); color: var(--bg-primary); }
 /* Overscroll stays inside a list or panel (on phones it would pull the page to refresh, stopping the stream). */
-.main, .modal-body, .settings-menu-body, .stats-body, .songs-body, .eq-panel { overscroll-behavior: contain; }
+.modal-body, .settings-menu-body, .stats-body, .songs-body, .eq-panel { overscroll-behavior: contain; }
 body {
     font-family: var(--font-ui);
     background: var(--bg-primary);
@@ -202,9 +175,6 @@ body {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
-.header { background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); padding: 0.5rem 0.5rem; flex-shrink: 0; }
-.logo { display: flex; align-items: center; gap: 0.5rem; background: none; border: 0; padding: 0; margin: 0; font-family: inherit; line-height: inherit; text-align: left; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); cursor: pointer; flex-shrink: 0; }
-.logo svg { width: 20px; height: 20px; }
 /* The search box takes most of the top bar (the path keeps about a quarter of the free room and scrolls when longer); each twin panel gets its own box. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .settings-dropdown { position: relative; }
@@ -341,30 +311,6 @@ body {
 @media (hover: hover) {
 .theme-reset-btn:hover { color: var(--text-primary); border-color: var(--accent); }
 }
-/* Single-line label for pinned/favorite entries, truncated from the start (keeping the tail, e.g. "…9/00.m3u") via direction:rtl + text-align:left, since the end of a path distinguishes it most. */
-/* The open control of a pinned folder / favorite file: a real button filling the row beside the unpin button. */
-.main { flex: 1; overflow: auto; padding: 0.75rem; display: flex; flex-direction: column; }
-.stat { display: flex; align-items: center; gap: 0.25rem; }
-.stat svg { width: 12px; height: 12px; color: var(--accent-text, var(--accent)); }
-/* content-visibility lets the browser skip layout/paint/style for off-screen cards (like virtualization); contain-intrinsic-size is a first-layout placeholder ("auto" remembers the real size) that keeps scroll position stable. */
-/* Unstarred cards show the star at low opacity until hovered/focused (not 0, so it stays discoverable on touch). Starred cards stay fully visible. */
-/* Zebra striping: alternating cards/rows are nudged lighter or darker than --bg-secondary via color-mix(), adapting to every theme. --card-bg keeps the base so hover and other states blend from the right tone. */
-/* Zebra striping is optional (default on): disabling it flattens cards to the panel color. --card-bg is still set so hover blends from the flat tone. */
-/* Per-extension icon colors: each distinct extension in the folder gets a slot from this twelve-color palette (alphabetical, so colors stay put when the sort changes). */
-:root { --x0:#e2765c; --x1:#6fa8dc; --x2:#e08fb0; --x3:#8fc25a; --x4:#e0994f; --x5:#c58ce0; --x6:#4fc3a1; --x7:#e5675b; --x8:#dcae4e; --x9:#7c8cf0; --x10:#5dd0d8; --x11:#b8cfe0; }
-/* Same-extension variation: consecutive files of one extension cycle through four hue shifts (zig-zag) so neighbors differ. */
-@supports (color: hsl(from red h s l)) {
-    /* Relative color syntax: without it --xcv never set; var(--xcv, var(--xc)) below falls back to --xc. */
-}
-/* Plain-theme rows rely on the zebra stripe and gap alone; a border on every row made folders look heavier. Hover and focus still draw the accent border. */
-/* Right-aligned columns: the arrow sits inside the column, left of the label, so each label still ends where its values end (the column clips anything outside). */
-/* In list/tree mode the star sits inline as its own grid column, not floating over the card. */
-/* Progressive column thinning as the window narrows; each band is bounded on both ends so bands can't conflict regardless of source order. */
-@media (max-width: 1024px) and (min-width: 769px) {
-    /* Which list columns show depends on the file area's own width; see the #main[data-cols] rules below. */
-}
-/* List columns thin out with the file area's width (it shrinks with window, folder tree and text size, so a window breakpoint can't see it).
-   The page sets data-cols on #main: time goes first, then date, then ext; Size always stays. */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; padding: 0.5rem; overscroll-behavior: contain; touch-action: pan-y; }
 .modal-overlay.active { opacity: 1; visibility: visible; }
 .modal { background: var(--bg-secondary); border-radius: var(--radius-lg); max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); }
@@ -391,7 +337,7 @@ body {
 .modal.focus-view .gallery-rail { display: none !important; }
 /* Audio preview content tops out at 500px (.preview-audio-container) but the modal defaults to 95vw, leaving wide gutters; cap the modal to match. */
 .modal.compact-modal { max-width: 560px; }
-#modal:not(.tw-embedded) .modal:not(.has-gallery):not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
+#modal .modal:not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
 .modal-overlay.active .modal { transform: scale(1); }
 .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); gap: 0.5rem; flex-shrink: 0; }
 .modal-title { font-size: 0.95rem; line-height: 1.4; font-weight: 700; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
@@ -418,6 +364,8 @@ body {
 .playlist-btn.active { background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); }
 .playlist-info { flex: 1 1 8rem; min-width: 0; display: flex; font-size: 0.8rem; color: var(--text-secondary); overflow: hidden; white-space: nowrap; line-height: 1.4; }
 .playlist-track { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); font-weight: 500; }
+/* Track position ("3/12") in the bar: same numeric treatment as the playlist window's .plist-num. */
+.pl-num { font-variant-numeric: tabular-nums; color: var(--text-muted); margin-right: 0.35rem; }
 .playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool {
     box-sizing: border-box; height: var(--bar-btn-h); min-width: var(--bar-btn-w); padding-top: 0; padding-bottom: 0; line-height: 1; gap: 0.35rem;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap;
@@ -558,7 +506,6 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .eq-live { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; min-height: 1.3em; }
 .player-info-btn.copied { background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); }
 /* Preview text has its own size (Settings > Font Size > Preview text), independent of the interface size. */
-#main:focus { outline: none; }
 .preview-unavailable { text-align: center; padding: 2rem; color: var(--text-secondary); }
 .preview-unavailable svg { width: 40px; height: 40px; margin-bottom: 0.5rem; opacity: 0.5; }
 .preview-unavailable h3 { margin-bottom: 0.25rem; color: var(--text-primary); font-size: 1.05rem; font-weight: 700; }
@@ -570,9 +517,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .playlist-track.buffering::after { content: " \00b7 Buffering\2026"; color: var(--text-muted); font-weight: 400; animation: pulse 1s ease-in-out infinite; }
 .preview-audio.buffering, .preview-video.buffering { opacity: 0.6; transition: opacity 0.15s ease; }
 @media (max-width: 480px) {
-    /* Pinned folders and Favorites stay visible on mobile in all 3 views as a compact strip above the listing; only the redundant nested tree is hidden. */
-    /* header-content's gap applies to both axes; once search + icons wrap to their own row that is too much space, so only the row gap tightens. */
-    /* Pinned/favorites entries show filename and parent folder on one truncated line, with header and row chrome tightened to match. */
+    /* header-content's gap applies to both axes; once the controls wrap to their own row that is too much space, so only the row gap tightens. */
     /* Keyboard shortcuts don't apply on touchscreens, so the button that surfaces them is dead weight in mobile view. */
     #shortcutsBtn { display: none; }
 }
@@ -607,7 +552,6 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 @media (hover: hover) {
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .goto-input:focus-visible, .songs-search:focus-visible { outline-offset: 0; }
 .sort-select { background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.75rem; padding: 0.25rem 0.375rem; }
 .modal-btn.copied { color: var(--success); border-color: var(--success); }
@@ -743,9 +687,6 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 kbd { background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-size: 0.75rem; font-family: inherit; color: var(--text-primary); }
 
 html { font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
-/* Grid view, like a desktop file manager: every tile has the same 4:3 picture box. An image fills it with its thumbnail (icon until it loads); everything else gets a big centered icon. Name and size start at the same height, so neighbors stay even. */
-/* The size / item count is a caption directly under the icon or preview (never on top, so badges and artwork stay visible), in the same place on every card. Grid cards stay one flat shade: stripes mean nothing without rows. Search results keep the size in the text, since they also show the folder path. */
-/* Thumbnail sizes (Settings > Density, or Ctrl + wheel over a grid). Medium is the original look and needs no rules. */
 .settings-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 
 /* Large file icons: grid view draws the detailed 64-unit artwork (ibIcon) straight on the card, without the tinted tile behind it (Concrete keeps its tile). */
@@ -767,9 +708,6 @@ html { font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-colo
 #playlistQuality[data-manual="1"] { border-color: var(--accent); }
 .pv-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
 
-/* Thumbnail size (S / M / L) in the main grid's stats line only; a twin panel does it with its Thumbs button (see TWIN.setView) */
-
-.header { position: relative; z-index: 10; }
 .noscript-msg { padding: 1rem; color: var(--text-primary); }
 #askModal { z-index: 1050; }
 .ask-msg { white-space: pre-line; margin: 0 0 0.75rem; }
@@ -865,15 +803,11 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 }
 
 /* --- Selecting several items --- */
-/* Twin panels: each panel has its own selection bar, in the panel itself (not floating over the page) */
-/* A panel with a preview or player open gives it the whole height: the Repo / breadcrumb bar is hidden until the preview closes. */
 /* --- Print: the file list, or just the open preview when one is open; no app chrome, black on white --- */
 @media print {
     html, body { height: auto !important; overflow: visible !important; display: block !important; font-size: 11pt; }
-    html, body, .main, .modal, .modal-body, .modal-header { background: #fff !important; color: #000 !important; }
-    .header, #twin, .modal-actions, .playlist-bar, .player-bar, .player-info-btn, .settings-menu, .op-toast, .modal-overlay:not(.active) { display: none !important; }
-    .main { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
-    body:has(#modal.active) .header { display: none !important; }
+    html, body, .modal, .modal-body, .modal-header { background: #fff !important; color: #000 !important; }
+    .modal-actions, .playlist-bar, .player-bar, .player-info-btn, .settings-menu, .op-toast, .modal-overlay:not(.active) { display: none !important; }
     .modal-overlay.active { position: static !important; display: block !important; opacity: 1 !important; visibility: visible !important; background: none !important; padding: 0 !important; }
     .modal { position: static !important; display: block !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; transform: none !important; border: 0 !important; box-shadow: none !important; }
     .modal-header { border-bottom: 1pt solid #000 !important; }
@@ -886,7 +820,7 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
     .playlist-track.buffering::after { animation: none; }
     .modal-overlay, .modal { transition: none; }
     .switch-slider, .switch-slider::before { transition: none; }
-    /* The narrow-screen and twin-pane variants of these come later in the sheet and would win the cascade over the earlier reduced-motion rules. */
+    /* The narrow-screen variant of these comes later in the sheet and would win the cascade over the earlier reduced-motion rules. */
     .preview-audio-container .np-song, .preview-audio-container .np-stack, .preview-audio-container .np-stack .playlist-now-playing { transition: none !important; }
     .rec-panel:not([hidden]) { animation: none !important; }
 }
@@ -894,11 +828,11 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
        The goto number box keeps its width but shares the height. Touch screens step all of them up together. */
 :root { --ctl: 1.7rem; }
 @media (pointer: coarse) { :root { --ctl: 2.25rem; } }
-.player-controls-row .playlist-btn:not(.player-play-btn), .playlist-bar .playlist-controls .playlist-btn, #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) { width: var(--ctl); height: var(--ctl); min-width: 0; min-height: 0; padding: 0; flex-shrink: 0; }
+.player-controls-row .playlist-btn:not(.player-play-btn), .playlist-bar .playlist-controls .playlist-btn, #modalContent .modal-actions .modal-btn:not(.text-btn) { width: var(--ctl); height: var(--ctl); min-width: 0; min-height: 0; padding: 0; flex-shrink: 0; }
 .playlist-bar .playlist-btn .btn-txt { padding-right: 0.2rem; }
 /* Header action buttons (star, info, link, download, open) are a little larger than playlist-bar ones; Play and Close shrank by 25%, so the header is no taller than before. */
-#modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) { width: max(var(--ctl), 2rem); height: max(var(--ctl), 2rem); }
-#modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) svg { width: 17px; height: 17px; }
+#modalContent .modal-actions .modal-btn:not(.text-btn) { width: max(var(--ctl), 2rem); height: max(var(--ctl), 2rem); }
+#modalContent .modal-actions .modal-btn:not(.text-btn) svg { width: 17px; height: 17px; }
 /* Desktop: the preview header hugs its buttons (the 0.6rem top and bottom padding was dead space). */
 @media (min-width: 641px) { #modalContent > .modal-header { padding-top: 0.25rem; padding-bottom: 0.25rem; } }
 @media (pointer: coarse) { .playlist-btn.player-play-btn::after { content: ""; position: absolute; inset: -6px; } .playlist-btn.player-play-btn { position: relative; } }
@@ -933,14 +867,6 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) #modalContent > .mod
 /* Page toolbars (header tools, view buttons): ::before keeps ::after free for the touch hit area; wide screens only, narrow ones keep glyphs. */
 
 /* --- Button style for the rest of the page: every button outside the player follows the same four choices (icons / icons + labels where an icon alone is unclear / labels / icons + labels on all). The player's own controls keep their own rules. --- */
-/* Twin viewer header: a copy of the preview header, so it works the same (the fit script puts has-lbl on its .modal-actions). */
-.tw-vhead .modal-actions .modal-btn[data-lbl]::before { content: attr(data-lbl); display: none; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
-.tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl]::before { display: inline; }
-.tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl] { width: auto; padding: 0.375rem 0.55rem; gap: 0.35rem; }
-body[data-btn-style="mixed"] .tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl]:not([data-need])::before { display: none; }
-body[data-btn-style="mixed"] .tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl]:not([data-need]) { width: auto; padding: 0.375rem; gap: 0; }
-body[data-btn-style="labels"] .tw-vhead .modal-actions .modal-btn[data-lbl] > svg { display: none; }
-body:is([data-btn-style="labels"], [data-btn-style="full"]) .tw-vhead .modal-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.25rem; }
 /* Windows (shortcuts, stats, recordings, playlist, songs heard, folder, preview, load source): the close button. */
 .modal-overlay:not(#modal) .modal-btn[data-lbl]::before { content: attr(data-lbl); display: none; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
 body:is([data-btn-style="labels"], [data-btn-style="full"]) .modal-overlay:not(#modal) .modal-btn[data-lbl]::before { display: inline; }
@@ -948,8 +874,6 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .modal-overlay:not(#
 body[data-btn-style="labels"] .modal-overlay:not(#modal) .modal-btn[data-lbl] > svg { display: none; }
 /* Small buttons of the page: breadcrumb pin / zip, the tree's collapse, the Settings / Theme menu close. */
 body:is([data-btn-style="labels"], [data-btn-style="full"]) .settings-menu-close[data-lbl] { gap: 0.3rem; padding: 0.3rem 0.55rem; }
-/* Twin panel head (data-tl): labels appear only while the panel is wide enough, so the path and search box never get squeezed. */
-/* The tools on the divider: beside each other when stacked; side by side panels have a slim divider, so the text runs sideways. */
 
 /* --- Mobile: previews are full-screen pages; the player keeps desktop sizes and a fixed layout ---
    Station name in the header (as on desktop); the song replaces it in one fixed slot, the status line is one fixed line, spare room is simply empty. */
@@ -967,11 +891,6 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .settings-menu-close
     .preview-audio-container .np-song:empty { height: auto; max-height: 0; }
 }
 .op-toast[hidden], #opToastCancel[hidden] { display: none !important; }
-/* Header: search box and tool buttons share one row and are never hidden or clipped (Local folder stays on phones); on a really narrow screen the tools drop under the search box. */
-@media (max-width: 640px) {
-    .header { padding: 0.5rem 0.625rem; }
-    /* Local folder mode shows its name chip: it gets the logo row, and the path moves to its own row so neither is squeezed */
-}
 
 /* ---- Gallery: an open image, audio file or video gets a rail of the other files of the same kind in its folder: left on wide screens, a strip along the bottom on phones. ---- */
 .modal-main { display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
@@ -1024,21 +943,15 @@ html[data-theme="concrete"] {
     --accent-solid: var(--cc-accent) !important;
     --accent-solid-hover: var(--cc-accent) !important;
     --on-accent: #000000 !important;
-    --accent-glow: transparent !important;
     --control-surface: #000000 !important;
     --control-surface-hover: var(--cc-page) !important;
     --on-control: #ffffff !important;
-    --skeleton-base: var(--cc-page) !important;
-    --skeleton-shine: var(--cc-page) !important;
     --success: #3ddc84 !important;
     --warning: var(--cc-accent) !important;
     --danger: #ff3b30 !important;
     --danger-solid: #ff3b30 !important;
     --on-danger: #000000 !important;
-    --icon-keep: 100% !important;
     --header-bg: var(--cc-accent) !important;
---shadow-sm: none !important; --shadow-lg: none !important;
-    --zebra-up: 0% !important; --zebra-down: 0% !important;
     --font-ui: ui-monospace, Consolas, "Courier New", monospace !important;
     --font-mono: ui-monospace, Consolas, "Courier New", monospace !important;
     color-scheme: dark !important;
@@ -1055,9 +968,6 @@ html[data-theme="concrete"] button,
 html[data-theme="concrete"] input,
 html[data-theme="concrete"] select,
 html[data-theme="concrete"] textarea { font-family: inherit; }
-html[data-theme="concrete"] .header { background: var(--yellow); color: var(--ink); border-bottom: var(--bw) solid var(--line); }
-html[data-theme="concrete"] .logo { color: var(--ink); font-size: 1.15rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; }
-html[data-theme="concrete"] .header :focus-visible { outline-color: var(--ink); }
 html[data-theme="concrete"] .sort-select,
 html[data-theme="concrete"] .goto-input,
 html[data-theme="concrete"] .songs-search,
@@ -1163,11 +1073,8 @@ html[data-theme="concrete"] #settingsBtn { --c: var(--cyan); }
 html[data-theme="concrete"] #themeColorBtn { --c: var(--pink); }
 html[data-theme="concrete"] #infoBtn,
 html[data-theme="concrete"] #playlistPrev,
-html[data-theme="concrete"] #playlistNext,
-html[data-theme="concrete"] .tw-vhead [data-vact="prev"],
-html[data-theme="concrete"] .tw-vhead [data-vact="next"] { --c: var(--cyan); }
-html[data-theme="concrete"] #focusBtn,
-html[data-theme="concrete"] .tw-vhead [data-vlink="raw"] { --c: var(--violet); }
+html[data-theme="concrete"] #playlistNext { --c: var(--cyan); }
+html[data-theme="concrete"] #focusBtn { --c: var(--violet); }
 html[data-theme="concrete"] #fitBtn,
 html[data-theme="concrete"] #playlistShuffle:not([aria-pressed="true"]) { --c: var(--lime); }
 html[data-theme="concrete"] #fullscreenBtn { --c: var(--blue); }
@@ -1224,12 +1131,6 @@ html[data-theme="concrete"] .player-seek { height: var(--seek-h, 22px); backgrou
 html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 4px; height: var(--seek-h, 22px); margin-top: 0; background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--yellow); }
 html[data-theme="concrete"] .player-seek::-moz-range-thumb { width: 4px; height: var(--seek-h, 22px); background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--yellow); }
 html[data-theme="concrete"] .rec-dot { background: var(--red); }
-html[data-theme="concrete"] {
-    --x0: var(--yellow); --x1: var(--blue); --x2: var(--pink); --x3: var(--green); --x4: var(--orange); --x5: var(--violet);
-    --x6: color-mix(in srgb, var(--blue) 50%, var(--green)); --x7: var(--red);
-    --x8: color-mix(in srgb, var(--green) 55%, var(--yellow)); --x9: color-mix(in srgb, var(--blue) 55%, var(--violet));
-    --x10: color-mix(in srgb, var(--orange) 55%, var(--yellow)); --x11: color-mix(in srgb, var(--violet) 50%, var(--pink));
-}
 /* Concrete: the controls row used to clip the play button's hard shadow (and grew a scrollbar when pressed) */
 html[data-theme="concrete"] .player-controls-row { box-sizing: border-box; overflow-x: auto; overflow-y: hidden; padding: 3px 6px 6px 3px; scrollbar-width: none; }
 html[data-theme="concrete"] .player-controls-row::-webkit-scrollbar { display: none; }
@@ -1250,17 +1151,6 @@ html[data-theme="concrete"] #playlistRec:hover:not(:disabled) { background: var(
 .mq-on > .mq-t::after { content: attr(data-mq); content: attr(data-mq) / ""; padding-inline-start: 3em; }
 @media (prefers-reduced-motion: reduce) { .mq-on > .mq-t { will-change: auto; } }
 
-.twin { display: none; flex: 1; min-width: 0; min-height: 0; --tw-a: 50fr; --tw-b: 50fr; --tw-gut: 2rem; grid-template-columns: minmax(0, var(--tw-a)) var(--tw-gut) minmax(0, var(--tw-b)); grid-template-rows: minmax(0, 1fr); }
-.twin[data-max] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-/* The active panel (target of Tab, the keyboard and the copy-folder button) is framed in the accent colour with a tinted header; the other is quieter. */
-/* 0.9, not lower: the dimming is also applied to the muted metadata text, which must stay readable (4.5:1) in the light themes, where 0.88 dipped just under. */
-/* The Favorites tab replaces one panel's file list; the view and zip tools mean nothing there, so only the tab button stays. */
-/* The separator role sits on a dedicated full-size handle: the strip keeps its drag/double-click behavior, and the tool buttons are its siblings
-   (not its children), because a separator must not contain interactive controls. The tools paint above the handle (later positioned sibling). */
-@media (max-width: 640px) {
-    .twin { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--tw-a)) var(--tw-gut-h, 1.75rem) minmax(0, var(--tw-b)); }
-    .twin[data-max] { grid-template-rows: minmax(0, 1fr); }
-}
 
 /* Vivid under Windows high contrast ("forced colors"): like Concrete, Vivid keeps its own contrast-checked palette instead of the Windows one (which turned the flat color black and hid the controls).
    Edges get a stronger 2px width and the focus ring uses the text color, since the flat accent equals the background. */
@@ -1306,7 +1196,7 @@ html[data-vivid] :is(
     .player-eq-btn.eq-on, .eq-chip.fx-on, .eq-chip[aria-pressed="true"],
     .eq-lim.on, .player-info-btn.copied,
     #infoBtn[aria-pressed="true"],
-    .modal-btn[aria-pressed="true"]:not(.favorite-btn)
+    .modal-btn[aria-pressed="true"]
 ) {
     background: var(--accent-solid);
     border-color: var(--on-accent);
@@ -1319,57 +1209,6 @@ html[data-vivid] :is(
     html[data-vivid] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
 }
 
-.twin[data-stack] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--tw-a)) var(--tw-gut-h, 1.75rem) minmax(0, var(--tw-b)); }
-.twin[data-stack][data-max] { grid-template-rows: minmax(0, 1fr); }
-/* Curtain: dragged all the way to an edge, a panel slides behind it instead of closing. It stays mounted, so a player in it keeps playing; the divider stays in view to pull it back. */
-.tw-vhead { padding: 0.35rem 0.5rem; }
-.tw-vhead a.modal-btn { text-decoration: none; }
-.tw-vhead [data-vact][hidden] { display: none; }
-/* A picture with its rail: rail on the left, picture filling the rest (the rail drops to a bottom strip in a narrow panel or on a phone). */
-/* Twin panels, image actual size (1:1). */
-/* Windows opened from the player (playlist, songs heard, recordings) follow it: inside a panel they open inside that panel, over the player, with the normal-window look. */
-.modal-overlay.tw-embedded:not(#modal) { position: absolute; inset: 0; z-index: 6; transition: none; touch-action: auto; }
-.modal-overlay.tw-embedded:not(#modal) .modal { max-width: min(560px, 100%); max-height: 100%; transform: none; transition: none; }
-.modal-overlay.tw-embedded.tw-narrow:not(#modal) { padding: 0; }
-.modal-overlay.tw-embedded.tw-narrow:not(#modal) .modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
-/* The player keeps its normal-window look inside a panel (backdrop, centered card, same size limits, playlist window anchored near the top), with the panel standing in for the browser window. A panel up to 640px wide gets the phone layout (class tw-narrow, set by the page from the panel width). */
-#modal.tw-embedded { position: absolute; inset: 0; z-index: 5; transition: none; touch-action: auto; }
-#modal.tw-embedded .modal { max-width: 100%; max-height: 100%; transform: none; transition: none; }
-#modal.tw-embedded .modal.compact-modal { max-width: min(560px, 100%); }
-#modal.tw-embedded .modal.video-modal { height: 100%; }
-#modal.tw-embedded.tw-narrow, #modal.tw-embedded.tw-narrow:has(.playlist-bar.active) { padding: 0; align-items: center; }
-#modal.tw-embedded.tw-narrow .modal, #modal.tw-embedded.tw-narrow .modal.compact-modal, #modal.tw-embedded.tw-narrow .modal.video-modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
-#modal.tw-narrow .preview-audio-container .np-stack { display: block; min-height: 0; }
-#modal.tw-narrow .preview-audio-container .np-stack > * { grid-area: auto; }
-#modal.tw-narrow .preview-audio-container .np-stack:has(.np-song:not(:empty)) .playlist-now-playing { opacity: 1; visibility: visible; }
-#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; flex: none; }
-#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-actions { margin-left: auto; }
-#modal.tw-narrow #playlistBar .bar-break { display: none; }
-#modal.tw-narrow #playlistBar .playlist-info { display: block; order: 2; flex: 0 0 100%; min-width: 0; overflow: visible; white-space: normal; font-size: 0.8rem; line-height: 1.4; }
-#modal.tw-narrow #playlistBar .playlist-track { display: inline; overflow: visible; }
-#modal.tw-narrow #playlistBar .playlist-health { display: inline; overflow: visible; padding-left: 0; }
-#modal.tw-narrow #playlistBar .playlist-controls { margin-right: auto; }
-#modal.tw-narrow .preview-audio-container .np-stack .playlist-now-playing { font-size: 1.05rem; font-weight: 600; line-height: 1.35; letter-spacing: normal; text-transform: none; color: var(--text-primary); padding: 0 0.25rem; }
-#modal.tw-narrow .preview-audio-container .np-song { margin-top: 0.1rem; }
-#modal.tw-narrow .preview-audio-container .np-song:empty { height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
-#modal.tw-narrow .preview-audio-container .np-stack { transition: margin-top 0.18s ease; }
-#modal.tw-narrow .preview-audio-container .np-stack:has(.np-song:not(:empty)) { margin-top: 0.4rem; }
-#modal.tw-narrow .preview-audio-container { padding-top: 0.6rem; }
-#modal.tw-narrow .preview-audio-container .np-song { font-size: 1rem; }
-#modal.tw-narrow .preview-audio-container .player-bar { margin-top: 0.7rem; }
-#modal.tw-narrow .player-bar { padding: 0.3rem 0.5rem; gap: 0.2rem; }
-#modal.tw-narrow .player-controls-row { gap: 0.4rem; }
-#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-title { position: static; width: auto; height: auto; margin: 0; clip-path: none; overflow: hidden; white-space: nowrap; flex: 1 1 0; min-width: 0; }
-#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-actions { margin-left: 0; }
-#modal.tw-narrow #playlistBar .playlist-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.4em; }
-#modal.tw-narrow .rec-panel:not([hidden]) { animation: recSlide 0.3s ease-out; overflow: hidden; }
-#modal.tw-narrow .modal-body > .preview-audio-container { height: 100%; box-sizing: border-box; justify-content: center; align-items: center; overflow-y: auto; }
-#modal.tw-narrow .preview-audio-container .audio-icon { width: 152px; height: 152px; flex-shrink: 0; }
-#modal.tw-narrow .preview-audio-container .np-song { max-height: 4.5rem; overflow: hidden; transition: max-height 0.35s ease, opacity 0.35s ease, margin-top 0.35s ease; }
-#modal.tw-narrow .preview-audio-container .np-song:empty { height: auto; max-height: 0; }
-/* File details bar inside a panel: one line; facts wider than the bar scroll like titles (see Marquee.fitBar). */
-#modal.tw-embedded .modal.meta-on { --ml: 1; }
-#modal.tw-embedded .meta-bar { flex-flow: row nowrap; align-items: center; overflow: hidden; }
 .mb-run { display: flex; align-items: center; width: max-content; flex-shrink: 0; will-change: auto; }
 .mb-t { display: flex; align-items: center; flex-shrink: 0; column-gap: 1.1rem; white-space: nowrap; }
 .mb-t[hidden] { display: none; }
@@ -1379,15 +1218,6 @@ html[data-vivid] :is(
 /* Compact rows reach the twin panels too (their own row sizes would otherwise beat the page-wide compact rules). */
 /* While a player fills a panel, its sort / zip / list / grid controls have nothing to act on. */
 html[data-theme="concrete"] .modal-btn.copied { --c: var(--green); }
-
-/* Twin mode keeps one search box per panel head at every width (see TWIN.placeBoxes); the top-bar row belongs to the main view only.
-   The boxes size from .search-container here: a panel head has no row-splitting rules of its own. */
-/* A panel too narrow for a search bar does what a narrow screen does to the top bar: the box waits as a little
-   square (icon only, one per panel) and opens over the row when used; the path gives its room back while it is open,
-   and keeps only a sliver when idle (it scrolls, pinned to the tail, so the current folder stays readable).
-   The too-narrow mark is set in JS (see TWIN.alignBoxes), not a container query: container-gated rules did not
-   restyle when focus or typing flipped their pseudo-classes, only when the panel was resized.
-   Tier "2" (below 24em) also drops the shuffle and random-play buttons, the same tier where the ext column goes. */
 
 /* --- Buttons that move when hovered or pressed keep a hit area that does not move ---
    Concrete lifts a button 1px on hover and sinks it 2px on press; at a button's edge that slid it out from under the pointer, so hover flickered and a press near the top or left edge could lose its click.
@@ -1428,16 +1258,11 @@ html[data-theme="phosphor"] {
     --text-primary:#9dffa8; --text-secondary:#5fd36e; --text-muted:#4cb85c;
     --accent:#d4ff3a; --accent-hover:#e6ff7a; --accent-text:#d4ff3a; --accent-solid:#d4ff3a; --accent-solid-hover:#e6ff7a; --on-accent:#031003;
     --success:#5fff7a; --warning:#ffcc33; --danger:#ff5a4d; --danger-solid:#c9382b; --on-danger:#ffffff;
-    --icon-keep:70%; --accent-glow:rgba(212,255,58,0.3); color-scheme:dark;
+    color-scheme:dark;
     --font-ui:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; --font-mono:var(--font-ui);
-    --zebra-up:0%; --zebra-down:0%;
 }
 html[data-theme="phosphor"] .theme-reset-btn::before { content:"["; }
 html[data-theme="phosphor"] .theme-reset-btn::after { content:"]"; }
-html[data-theme="phosphor"] .logo::after { content:"_"; animation:phosphor-blink 1s steps(2) infinite; }
-@keyframes phosphor-blink { 50% { opacity:0; } }
-@media (prefers-reduced-motion: reduce) { html[data-theme="phosphor"] .logo::after { animation:none; } }
-html[data-theme="phosphor"] .header { border-bottom-style:dotted; }
 html[data-theme="phosphor"] .sort-select,
 html[data-theme="phosphor"] .goto-input,
 html[data-theme="phosphor"] .songs-search,
@@ -1454,9 +1279,8 @@ html[data-theme="dialup"] {
     --accent:#8fb8ff; --accent-hover:#b0cdff; --accent-text:#8fb8ff; --accent-solid:#1f4fb4; --accent-solid-hover:#2a60d0; --on-accent:#ffffff;
     --control-surface:#3a3a3a; --control-surface-hover:#4a4a4a; --on-control:#f0f0f0;
     --success:#6bd36b; --warning:#e0b050; --danger:#ff7a70; --danger-solid:#c9382b; --on-danger:#ffffff;
-    --icon-keep:100%; --accent-glow:rgba(143,184,255,0.3); color-scheme:dark;
+    color-scheme:dark;
     --font-ui:Tahoma,"Segoe UI",Verdana,sans-serif;
-    --zebra-up:0%; --zebra-down:0%;
     --bv:inset -1px -1px #0a0a0a,inset 1px 1px #6a6a6a,inset -2px -2px #1a1a1a,inset 2px 2px #505050;
     --sk:inset 1px 1px #0a0a0a,inset -1px -1px #6a6a6a,inset 2px 2px #000;
 }
@@ -1482,8 +1306,6 @@ html[data-theme="dialup"] textarea,
 html[data-theme="dialup"] input[type="text"],
 html[data-theme="dialup"] input[type="search"],
 html[data-theme="dialup"] input[type="number"] { border:0; box-shadow:var(--sk); background-color:var(--bg-primary); }
-html[data-theme="dialup"] .header { background:linear-gradient(90deg,var(--accent-solid),color-mix(in srgb,var(--accent-solid),#fff 38%)); border-bottom:0; color:var(--on-accent); }
-html[data-theme="dialup"] .header .logo { color:var(--on-accent); }
 html[data-theme="dialup"] .settings-menu-title { color:var(--text-primary); }
 html[data-theme="dialup"] .modal,
 html[data-theme="dialup"] .settings-menu-card,
@@ -1496,12 +1318,9 @@ html[data-theme="dither"] {
     --text-primary:#f5f5f5; --text-secondary:#d8d8d8; --text-muted:#b5b5b5;
     --accent:#f5f5f5; --accent-hover:#cccccc; --accent-text:#f5f5f5; --accent-solid:#f5f5f5; --accent-solid-hover:#cccccc; --on-accent:#0a0a0a;
     --success:#7ed992; --warning:#f0c060; --danger:#ff7a70; --danger-solid:#c9382b; --on-danger:#ffffff;
-    --icon-keep:100%; --accent-glow:rgba(245,245,245,0.25); color-scheme:dark;
+    color-scheme:dark;
     --font-ui:"Geneva","Helvetica Neue",Helvetica,Arial,sans-serif;
-    --zebra-up:0%; --zebra-down:0%;
 }
-html[data-theme="dither"] .header { background:repeating-linear-gradient(var(--text-primary) 0 1px,var(--bg-primary) 1px 3px); border-bottom:2px solid var(--text-primary); }
-html[data-theme="dither"] .header .logo { background:var(--bg-primary); padding-inline:0.5rem; }
 html[data-theme="dither"] .modal-btn,
 html[data-theme="dither"] .playlist-btn,
 html[data-theme="dither"] .goto-step-btn,
@@ -1542,11 +1361,9 @@ html[data-theme="pivot"] {
     --text-primary:#e8eaed; --text-secondary:#bdc1c6; --text-muted:#9aa0a6;
     --accent:#3ddc84; --accent-hover:#6ae8a2; --accent-text:#3ddc84; --accent-solid:#137333; --accent-solid-hover:#0f5f2a; --on-accent:#ffffff;
     --success:#6bd68a; --warning:#e8c15a; --danger:#ff7a70; --danger-solid:#c9382b; --on-danger:#ffffff;
-    --icon-keep:100%; --accent-glow:rgba(61,220,132,0.3); color-scheme:dark;
+    color-scheme:dark;
     --font-ui:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    --zebra-up:0%; --zebra-down:0%;
 }
-html[data-theme="pivot"] .header { border-bottom:2px solid var(--accent); }
 
 /* NEON CHALK: light ink on near-black, hot-pink highlighter swashes under the logo, hovered/selected names and active toggles */
 html[data-theme="neonchalk"] {
@@ -1554,11 +1371,8 @@ html[data-theme="neonchalk"] {
     --text-primary:#f2f2ec; --text-secondary:#cfcfc6; --text-muted:#aeaea5;
     --accent:#ff4fa8; --accent-hover:#ff7cc0; --accent-text:#ff7cc0; --accent-solid:#b5176f; --accent-solid-hover:#9c135f; --on-accent:#ffffff;
     --success:#6bd68a; --warning:#f0c060; --danger:#ff7a70; --danger-solid:#c9382b; --on-danger:#ffffff;
-    --icon-keep:100%; --accent-glow:rgba(255,79,168,0.3); color-scheme:dark;
-    --zebra-up:0%; --zebra-down:0%;
+    color-scheme:dark;
 }
-html[data-theme="neonchalk"] .header { border-bottom:2px solid var(--text-primary); }
-html[data-theme="neonchalk"] .logo { background:linear-gradient(transparent 50%,var(--accent-solid) 50%); padding:0 0.3rem; }
 html[data-theme="neonchalk"] .modal-btn,
 html[data-theme="neonchalk"] .playlist-btn,
 html[data-theme="neonchalk"] .goto-step-btn,
@@ -1612,7 +1426,7 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
         --text-primary:#08260c; --text-secondary:#1c5424; --text-muted:#2f6a37;
         --accent:#2a7a12; --accent-hover:#1f6a0b; --accent-text:#1f6a0b; --accent-solid:#2a7a12; --accent-solid-hover:#1f6a0b; --on-accent:#ffffff;
         --success:#1b6b1f; --warning:#8a5a00; --danger:#b3261e; --danger-solid:#b3261e; --on-danger:#ffffff;
-        --icon-keep:64%; --accent-glow:rgba(42,122,18,0.25); color-scheme:light;
+        color-scheme:light;
     }
     /* DIAL-UP, light: classic silver desktop, white sunken fields, navy title bar */
     html[data-theme="dialup"][data-variant="light"] {
@@ -1621,7 +1435,7 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
         --accent:#0a2a8a; --accent-hover:#143fb5; --accent-text:#0a2a8a; --accent-solid:#0a2a8a; --accent-solid-hover:#143fb5; --on-accent:#ffffff;
         --control-surface:#c6c6c6; --control-surface-hover:#d9d9d9; --on-control:#000000;
         --success:#1b6b1f; --warning:#8a5a00; --danger:#b3261e; --danger-solid:#b3261e; --on-danger:#ffffff;
-        --icon-keep:64%; --accent-glow:rgba(10,42,138,0.25); color-scheme:light;
+        color-scheme:light;
         --bv:inset -1px -1px #404040,inset 1px 1px #ffffff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;
         --sk:inset 1px 1px #808080,inset -1px -1px #ffffff,inset 2px 2px #404040;
     }
@@ -1631,7 +1445,7 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
         --text-primary:#0a0a0a; --text-secondary:#262626; --text-muted:#454545;
         --accent:#0a0a0a; --accent-hover:#333333; --accent-text:#0a0a0a; --accent-solid:#0a0a0a; --accent-solid-hover:#333333; --on-accent:#f5f5f5;
         --success:#1b6b2a; --warning:#8a5a00; --danger:#b3261e; --danger-solid:#b3261e; --on-danger:#ffffff;
-        --icon-keep:64%; --accent-glow:rgba(10,10,10,0.2); color-scheme:light;
+        color-scheme:light;
     }
     /* PIVOT, light: white sheet, pale gridlines, green cell outline */
     html[data-theme="pivot"][data-variant="light"] {
@@ -1639,7 +1453,7 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
         --text-primary:#1b1f1d; --text-secondary:#38403c; --text-muted:#55605a;
         --accent:#137333; --accent-hover:#0f5f2a; --accent-text:#137333; --accent-solid:#137333; --accent-solid-hover:#0f5f2a; --on-accent:#ffffff;
         --success:#137333; --warning:#8a5a00; --danger:#b3261e; --danger-solid:#b3261e; --on-danger:#ffffff;
-        --icon-keep:64%; --accent-glow:rgba(19,115,51,0.25); color-scheme:light;
+        color-scheme:light;
     }
     /* NEON CHALK, light: dark ink on warm paper; the highlighter swashes become pale pink so ink stays readable on them */
     html[data-theme="neonchalk"][data-variant="light"] {
@@ -1647,9 +1461,8 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
         --text-primary:#17181b; --text-secondary:#34353a; --text-muted:#55565b;
         --accent:#c4107a; --accent-hover:#a30d65; --accent-text:#a50f66; --accent-solid:#b5176f; --accent-solid-hover:#9c135f; --on-accent:#ffffff;
         --success:#1b6b2a; --warning:#8a5a00; --danger:#b3261e; --danger-solid:#b3261e; --on-danger:#ffffff;
-        --icon-keep:64%; --accent-glow:rgba(196,16,122,0.25); color-scheme:light;
+        color-scheme:light;
     }
-    html[data-theme="neonchalk"][data-variant="light"] .logo { background:linear-gradient(transparent 50%,color-mix(in srgb,var(--accent-solid) 28%,#ffffff) 50%); }
     /* CONCRETE, light: pale concrete page, white panels, black lines and hard shadows; yellow banner and black-on-color buttons stay as they are */
     html[data-theme="concrete"][data-variant="light"] {
         --cc-page:#d9d7d0; --cc-panel:#f4f3ee; --cc-line:#111111; --cc-text:#111111; --cc-muted:#4a4a46; --cc-fill:#e3e1da;
@@ -1665,7 +1478,6 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
         --danger:#b3261e !important;
         --danger-solid:#b3261e !important;
         --on-danger:#ffffff !important;
-        --icon-keep:100% !important;
         color-scheme:light !important;
     }
     /* the sorted/hovered column header is yellow text on the black header in the dark look; on the white header it uses the dark golden accent text */
@@ -1684,8 +1496,6 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
     .theme-btn { min-height: 36px; }
     .theme-reset-btn { min-height: 36px; }
     .intensity-bar, .intensity-seg { min-height: 36px; }
-    .logo { position: relative; }
-    .logo::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
 }
 
 /* Visual-audit fixes */
@@ -1953,7 +1763,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                                 <div class="settings-section">
                                     <div class="settings-row">
                                         <span class="settings-label">Reset all settings</span>
-                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn" title="Favorites, pinned folders and history are kept">Reset&hellip;</button></span>
+                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn" title="Songs-heard history and remembered hosts are kept">Reset&hellip;</button></span>
                                     </div>
                                 </div>
                             </div>
@@ -2180,8 +1990,8 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
 const $ = (id) => document.getElementById(id);
 // Expected, harmless failures (blocked storage, refused play(), detached nodes) are swallowed; ?debug logs them.
 const DEBUG = /[?&]debug(?:[=&]|$)/.test(location.search);
-// Debug panel hooks: both stay null while the panel is off, so the page only ever pays for a null check.
-let dbgSink = null, dbgPanel = null;
+// Debug panel hook: stays null while the panel is off, so the page only ever pays for a null check.
+let dbgSink = null;
 function swallow(err) { if (DEBUG) console.debug("[swallowed]", err); if (dbgSink) dbgSink("swallowed", err); }
 // Storage can throw on access (blocked site data, private modes): fall back to an in-memory stand-in.
 const store = (() => {
@@ -2201,14 +2011,6 @@ const store = (() => {
         };
     }
 })();
-let fileIndex = null,
-    currentPath = [],
-    currentView = "tree",
-    expandedFolders = new Set([""]),
-    allFiles = [],
-    filesByPath = new Map(),
-    sortBy = "name-asc",
-    suppressHashSync = false;
 let currentFilePath = "",
     currentFileName = "",
     isPlaylistFile = false,
@@ -2243,32 +2045,12 @@ let currentFontSize = 16,
 let modalFocusReturn = new Map();
 // Time to wait for a track to start loading before skipping it as unreachable.
 const STREAM_TIMEOUT_MS = 15000;
-// Shared SVG markup for identical icon pairs (e.g. code / markup).
-const iconCodeBrackets = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>`;
-const iconDocPage = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`;
 const icons = {
-    clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
-    folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 3h9v11H3z"/></svg>`,
-    image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/><path d="M8 8h.01"/></svg>`,
-    video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3z"/></svg>`,
-    audio: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg>`,
-    code: iconCodeBrackets,
-    document: iconDocPage,
-    text: iconDocPage,
-    data: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 3v18h17M9 17v-5M14 17V8M19 17v-8"/></svg>`,
-    archive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v5H3zM5 9v11h14V9"/></svg>`,
-    font: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L12 4l8 16M7.5 14h9"/></svg>`,
-    markup: iconCodeBrackets,
-    style: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 4H6v6l-2 2 2 2v6h2M16 4h2v6l2 2-2 2v6h-2"/></svg>`,
-    playlist: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>`,
-    starOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg>`,
-    starFilled: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg>`,
     playCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M7 4l13 8-13 8z"/></svg>`,
     pauseCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2z"/></svg>`,
     prevCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M5 5v14M19 5L9 12l10 7z"/></svg>`,
     nextCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M19 5v14M5 5l10 7L5 19z"/></svg>`,
     shuffleCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>`,
-    dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path stroke-width="4.5" d="M8 8h.01M16 8h.01M8 16h.01M16 16h.01"/></svg>`,
     volDownCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14"/></svg>`,
     eq: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>`,
     volUpCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5v14M5 12h14"/></svg>`,
@@ -2277,8 +2059,6 @@ const icons = {
     vizCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 21v-7M7.5 21V8M12 21V3M16.5 21V11M21 21v-5"/></svg>`,
     abCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11V8h15M15 4l4 4-4 4M21 13v3H6M9 12l-4 4 4 4"/></svg>`,
     speedCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18a9 9 0 1116 0M12 18l5-7"/></svg>`,
-    other: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`,
-    chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg>`,
     info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>`,
     close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>`,
 };
@@ -3638,7 +3418,7 @@ function applyTintColor() {
         };
         const out = {};
         const bgAmt = dark ? Math.min(activeS * 0.55, 55) : Math.min(activeS * 0.75, 80);
-        for (const k of ["--bg-primary", "--bg-secondary", "--bg-tertiary", "--bg-hover", "--control-surface", "--control-surface-hover", "--skeleton-base", "--skeleton-shine"]) {
+        for (const k of ["--bg-primary", "--bg-secondary", "--bg-tertiary", "--bg-hover", "--control-surface", "--control-surface-hover"]) {
             const v = stock(k);
             if (v) out[k] = hc ? v : tint(v, bgAmt);
         }
@@ -3676,8 +3456,6 @@ function applyTintColor() {
         out["--accent-on-control"] = fitToSurfaces(out["--accent-text"], [[fillSurface, hc ? 7 : 4.5], [hoverSurface, hc ? 7 : 4.5]]);
         out["--stat-fill"] = fitToSurfaces(hslToHex(h, Math.min(85, activeS * 1.2), dark ? 62 : 40), [[fillSurface, 3], [bg, 3]]);
         for (const [k, v] of Object.entries(out)) root.setProperty(k, v);
-        const rgb = hexToRgb(out["--accent"]);
-        root.setProperty("--accent-glow", `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.3)`);
     }
     markActiveSwatch(vividColor);
     syncThemeColorMeta();
@@ -3709,8 +3487,6 @@ function applyVividColor() {
     const onSurfaces = [controlSurface, newVals["--control-surface-hover"]];
     newVals["--on-control"] = minContrast("#ffffff", onSurfaces) >= minContrast("#000000", onSurfaces) ? "#ffffff" : "#000000";
     // The shimmer normally runs between flattened --bg-tertiary/--bg-hover, so use the control-surface pair to stay visible.
-    newVals["--skeleton-base"] = controlSurface;
-    newVals["--skeleton-shine"] = newVals["--control-surface-hover"];
     // Vivid, contrast-safe fill for proportional bars (e.g. Library Stats).
     const vividFill = hslToHex(ctrlH, 85, 55);
     newVals["--stat-fill"] = fitToSurfaces(vividFill, [[controlSurface, 3], [activeColor, 3]]);
@@ -3739,8 +3515,6 @@ function applyVividColor() {
     for (const [varName, value] of Object.entries(newVals)) root.setProperty(varName, value);
     const onAccent = contrastRatio("#ffffff", newVals["--accent"]) >= contrastRatio("#000000", newVals["--accent"]) ? "#ffffff" : "#000000";
     root.setProperty("--on-accent", onAccent);
-    const rgb = hexToRgb(newVals["--accent"]);
-    root.setProperty("--accent-glow", `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.35)`);
     markActiveSwatch(vividColor);
     syncThemeColorMeta();
 }
@@ -3767,9 +3541,9 @@ function clearCustomVars() {
     const keys = [
         "--bg-primary", "--bg-secondary", "--bg-tertiary", "--bg-hover", "--border-color",
         "--text-primary", "--text-secondary", "--text-muted",
-        "--accent", "--accent-hover", "--accent-text", "--accent-solid", "--accent-solid-hover", "--border-strong", "--on-accent", "--accent-glow",
+        "--accent", "--accent-hover", "--accent-text", "--accent-solid", "--accent-solid-hover", "--border-strong", "--on-accent",
         "--control-surface", "--control-surface-hover", "--on-control", "--stat-fill",
-        "--skeleton-base", "--skeleton-shine", "--success", "--warning", "--danger", "--danger-solid", "--on-danger", "--accent-on-control",
+        "--success", "--warning", "--danger", "--danger-solid", "--on-danger", "--accent-on-control",
         "--cc-page", "--cc-panel", "--cc-line", "--cc-muted", "--cc-text", "--cc-accent", "--cc-fill",
         "--orange", "--pink", "--violet", "--green", "--blue", "--red",
     ];
@@ -3811,7 +3585,9 @@ function updateColorIntensityUI() {
     const wrap = document.getElementById("colorIntensityControl");
     if (!wrap) return;
     wrap.querySelectorAll("button[data-intensity]").forEach((btn) => {
-        btn.classList.toggle("active", parseInt(btn.dataset.intensity, 10) === colorIntensity);
+        const on = parseInt(btn.dataset.intensity, 10) === colorIntensity;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
     });
 }
 // Interface corner rounding, square (1, default) to round (5), via data-depth on <html>.
@@ -3819,14 +3595,16 @@ function applyDepth(level, persist) {
     uiDepth = level;
     if (level === 1) document.documentElement.removeAttribute("data-depth");
     else document.documentElement.setAttribute("data-depth", String(level));
-    if (persist !== false) store.setItem(DEPTH_KEY, String(level));
+    if (persist !== false) { try { store.setItem(DEPTH_KEY, String(level)); } catch (err) { swallow(err); } }
     updateDepthUI();
 }
 function updateDepthUI() {
     const wrap = document.getElementById("depthControl");
     if (!wrap) return;
     wrap.querySelectorAll("button[data-depth]").forEach((btn) => {
-        btn.classList.toggle("active", parseInt(btn.dataset.depth, 10) === uiDepth);
+        const on = parseInt(btn.dataset.depth, 10) === uiDepth;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
     });
 }
 function markActiveSwatch(hex) {
@@ -4273,13 +4051,13 @@ function setupAudioNormalization(mediaElement) {
             levelers.set(mediaElement, lvNew);
             if (xfPending > 0 && lvNew.xf) lvNew.xf.gain.value = 0; // a crossfade waits for this stream: it fades in once it plays
         } catch (levelErr) {
-            console.warn("Loudness leveler setup failed:", levelErr);
+            swallow(levelErr);
             try { source.disconnect(); } catch (e2) { swallow(e2); }
             source.connect(audioPost);
         }
     } catch (e) {
         // Fails quietly if CORS blocks it or AudioContext not supported
-        console.warn("Audio Normalization setup failed:", e);
+        swallow(e);
     }
 }
 // ---- Equalizer ----
@@ -5684,6 +5462,22 @@ function wireMediaControls(mediaEl) {
         else seek.style.setProperty("--seek-cache", Math.max(seek.value / 10, parseFloat(seek.style.getPropertyValue("--seek-cache")) || 0) + "%");
     }
     let cachePctNow = 0;
+    // The duration label doubles as the "Jump to live" control only while playback is actually
+    // behind the live edge (.is-behind); in every other state it is ordinary text, so the
+    // button role, tabbability and accessible name are toggled with that state.
+    function setJumpLiveUI(on) {
+        const isBtn = durTimeEl.getAttribute("role") === "button";
+        if (!!on === isBtn) return;
+        if (on) {
+            durTimeEl.setAttribute("role", "button");
+            durTimeEl.setAttribute("tabindex", "0");
+            durTimeEl.setAttribute("aria-label", "Jump to live");
+        } else {
+            durTimeEl.removeAttribute("role");
+            durTimeEl.removeAttribute("tabindex");
+            durTimeEl.removeAttribute("aria-label");
+        }
+    }
     function syncSeekBar() {
         syncSeekBarInner();
         paintSeek(cachePctNow);
@@ -5693,6 +5487,7 @@ function wireMediaControls(mediaEl) {
         const dur = mediaEl.duration;
         durTimeEl.classList.remove("is-live", "is-behind");
         if (isFinite(dur) && dur > 0) {
+            setJumpLiveUI(false);
             durTimeEl.removeAttribute("title");
             seek.disabled = false;
             durTimeEl.textContent = formatTime(dur);
@@ -5713,10 +5508,12 @@ function wireMediaControls(mediaEl) {
                 durTimeEl.textContent = "LIVE";
                 durTimeEl.classList.add("is-live");
                 durTimeEl.classList.remove("is-behind");
+                setJumpLiveUI(false);
                 durTimeEl.removeAttribute("title");
             } else {
                 durTimeEl.textContent = "-" + formatTime(behind);
                 durTimeEl.classList.add("is-behind");
+                setJumpLiveUI(true);
                 durTimeEl.title = "Jump to live";
             }
             const ax = mediaEl._waveAxis && mediaEl._waveAxis(range); // waveform on: the minute around the playhead in detail, the rest condensed
@@ -5729,6 +5526,7 @@ function wireMediaControls(mediaEl) {
             seek.value = streamStopped ? 0 : 1000;
             durTimeEl.textContent = streamStopped ? "--:--" : "LIVE";
             if (!streamStopped) durTimeEl.classList.add("is-live");
+            setJumpLiveUI(false);
             seek.setAttribute("aria-valuetext", streamStopped ? "stopped" : "live");
         }
     }
@@ -5737,12 +5535,16 @@ function wireMediaControls(mediaEl) {
     mediaEl.addEventListener("progress", syncSeekBar);
     mediaEl.addEventListener("seeked", syncSeekBar);
     // Behind the live edge (after a pause or rewind), the time label jumps back to the newest cached audio.
-    durTimeEl.addEventListener("click", () => {
+    const jumpBehindToLive = () => {
         if (!durTimeEl.classList.contains("is-behind")) return;
         const ps = playSession;
         if (ps && ps.el === mediaEl && ps.usesMse && currentOwnBuffer && currentOwnBuffer.alive && currentOwnBuffer.queuedSec() > 2) { jumpToLive(ps); return; }
         const r = getSeekableRange();
         if (r) mediaEl.currentTime = Math.max(r.start, r.end - 1);
+    };
+    durTimeEl.addEventListener("click", jumpBehindToLive);
+    durTimeEl.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); jumpBehindToLive(); }
     });
     mediaEl.addEventListener("timeupdate", () => {
         curTimeEl.textContent = formatTime(mediaEl.currentTime);
@@ -5961,7 +5763,7 @@ function wireFileTools(mediaEl) {
 // ---- Button style: preview header labels ----
 // "Icons": no labels. "Labels" / "Informative": always on. "Icons + labels": on while the title keeps some room (CSS shows only data-need buttons' labels).
 function fitBtnLabels() {
-    document.querySelectorAll("#modalContent > .modal-header .modal-actions, .tw-vhead .modal-actions").forEach(fitActionLabels);
+    document.querySelectorAll("#modalContent > .modal-header .modal-actions").forEach(fitActionLabels);
 }
 function fitActionLabels(acts) {
     const mode = document.body.dataset.btnStyle || "icons";
@@ -6060,7 +5862,7 @@ function fallbackCopy(text, onDone) {
         document.execCommand("copy");
         onDone();
     } catch (e) {
-        console.warn("Copy failed:", e);
+        swallow(e);
     }
     document.body.removeChild(ta);
 }
@@ -6339,7 +6141,7 @@ function parsePlaylistItems(text, base, asM3u) {
         if (plain.length) plFmt = "text";
         return plain;
     } catch (err) {
-        console.error("Error parsing playlist:", err);
+        swallow(err);
         return [];
     }
 }
@@ -6740,7 +6542,7 @@ const PLAYLIST_WRAPPER_EXTS = ["m3u", "m3u8", "pls", "asx", "xspf", "wpl"];
 async function resolveStreamUrl(url, depth, keepMaster) {
     depth = depth || 0;
     if (depth >= 5) {
-        console.warn("Playlist redirect chain too deep, using URL as-is:", url);
+        swallow(new Error("Playlist redirect chain too deep, using URL as-is: " + url));
         return url;
     }
     if (!PLAYLIST_WRAPPER_EXTS.includes(urlPathExt(url))) return url;
@@ -8330,6 +8132,12 @@ function renderSongsList() {
             })
             .join("") + (rows.length > 200 ? `<div class="songs-empty">Showing the newest 200 of ${rows.length}.</div>` : "");
 }
+// Shared row match test: a playlist row matches the active search exactly the way
+// renderPlaylistList counts matches (position number + title, case-insensitive substring).
+function playlistRowMatches(i, q) {
+    const t = currentPlaylist[i].title || currentPlaylist[i].url || "";
+    return !q || (String(i + 1) + " " + t).toLowerCase().includes(q);
+}
 function renderPlaylistList() {
     const body = document.getElementById("playlistListBody");
     if (!body) return;
@@ -8339,16 +8147,35 @@ function renderPlaylistList() {
         body.innerHTML = '<div class="songs-empty">No playlist is loaded.</div>';
         return;
     }
+    // The whole playlist is scanned so the match count is exact, but only the first 500
+    // matching entries are rendered; the track now playing is kept reachable by adding it
+    // as one extra row when it falls outside those first 500 matches.
     const rows = [];
+    let shown = 0, matched = 0, curRendered = false;
     for (let i = 0; i < total; i++) {
-        const t = currentPlaylist[i].title || currentPlaylist[i].url || "";
-        if (q && !(String(i + 1) + " " + t).toLowerCase().includes(q)) continue;
-        rows.push(`<button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>`);
+        if (!playlistRowMatches(i, q)) continue;
+        matched++;
+        if (shown >= 500) continue;
+        shown++;
+        if (i === currentPlaylistIndex) curRendered = true;
+        rows.push(`<button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(currentPlaylist[i].title || currentPlaylist[i].url || "")}</span></button>`);
+    }
+    const cur = currentPlaylistIndex;
+    const curAdded = cur >= 0 && cur < total && !curRendered && playlistRowMatches(cur, q);
+    if (curAdded) {
+        const t = currentPlaylist[cur].title || currentPlaylist[cur].url || "";
+        rows.push(`<button type="button" class="plist-row current" data-idx="${cur}" aria-current="true"><span class="plist-num">${cur + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>`);
     }
     body.style.setProperty("--plist-num-w", String(total).length + "ch");
-    body.innerHTML = rows.length ? rows.join("") : '<div class="songs-empty">No matches.</div>';
+    body.innerHTML = rows.length
+        ? rows.join("") + (matched > 500 ? `<div class="songs-empty">Showing the first 500 of ${matched} matching tracks${curAdded ? ", plus the track now playing" : ""}. Type to narrow it down.</div>` : "")
+        : '<div class="songs-empty">No matches.</div>';
 }
 // Moves the highlight to the track now playing (and keeps it in view) without rebuilding the list.
+// If the track is not among the rendered rows, the list is rebuilt once so the playing track is
+// appended, highlighted and scrolled into view — but only when the track actually matches the
+// active search: if the query filters it out, the filtered results and their scroll position
+// are left untouched.
 function syncPlaylistListCurrent(scroll) {
     const m = document.getElementById("playlistModal");
     if (!m || !m.classList.contains("active")) return;
@@ -8357,11 +8184,20 @@ function syncPlaylistListCurrent(scroll) {
         r.classList.remove("current");
         r.removeAttribute("aria-current");
     });
-    const cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+    let cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+    let rebuilt = false;
+    if (!cur && currentPlaylistIndex >= 0 && currentPlaylistIndex < currentPlaylist.length) {
+        const q = (document.getElementById("playlistSearch").value || "").trim().toLowerCase();
+        if (playlistRowMatches(currentPlaylistIndex, q)) {
+            rebuilt = true;
+            renderPlaylistList();
+            cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+        }
+    }
     if (cur) {
         cur.classList.add("current");
         cur.setAttribute("aria-current", "true");
-        if (scroll) cur.scrollIntoView({ block: "center" });
+        if (scroll || rebuilt) cur.scrollIntoView({ block: "center" });
     }
 }
 function playlistRowClick(e) {
@@ -8373,28 +8209,19 @@ function playlistRowClick(e) {
     if (isShuffle) recordShuffleJump(idx);
     playPlaylistTrack(idx);
 }
-// Windows opened from the player (playlist, songs heard, recordings) mount in the player's own twin panel when it sits in one.
+// Player windows (playlist, songs heard, recordings) always live directly on <body>.
 const PLAYER_WINDOWS = ["playlistModal", "songsModal", "recModal"];
-function seatPlayerWindow(id) {
-    const el = document.getElementById(id), m = document.getElementById("modal");
-    const slot = m.classList.contains("tw-embedded") ? m.parentNode : null;
-    if (!slot) { unseatPlayerWindows(); return; }
-    if (el.parentNode !== slot) slot.appendChild(el);
-    el.classList.add("tw-embedded");
-    el.classList.toggle("tw-narrow", m.classList.contains("tw-narrow"));
-}
+function seatPlayerWindow() { unseatPlayerWindows(); }
 function unseatPlayerWindows() {
     PLAYER_WINDOWS.forEach((id) => {
         const el = document.getElementById(id);
-        if (!el) return;
-        if (el.parentNode !== document.body) document.body.appendChild(el);
-        el.classList.remove("tw-embedded", "tw-narrow");
+        if (el && el.parentNode !== document.body) document.body.appendChild(el);
     });
 }
-// Esc / arrow keys belong to a window inside a panel only while focus is inside it.
+// Esc / arrow keys belong to a window only while it is open.
 function windowOwnsKeys(id) {
     const el = document.getElementById(id);
-    return el.classList.contains("active") && !(el.classList.contains("tw-embedded") && !el.contains(document.activeElement));
+    return !!el && el.classList.contains("active");
 }
 function openPlaylistModal() {
     if (!currentPlaylist.length) return;
@@ -10806,7 +10633,6 @@ function metaSync() {
     if (on) bar.removeAttribute("aria-hidden"); else bar.setAttribute("aria-hidden", "true");
     const modalEl = document.getElementById("modalContent");
     modalEl.classList.toggle("meta-on", on);
-    modalEl.classList.toggle("meta-stream", on && META.kind === "stream");
     if (on) { if (!META.started) metaStart(); if (META.kind === "stream") metaStreamUpdate(); metaPaint(); }
 }
 function metaReset() {
@@ -12082,7 +11908,7 @@ function resetPlayer() {
     if (a) releaseMediaElement(a);
     currentPlaylist = []; currentPlaylistIndex = 0; shuffleBag = []; shuffleHistory = [];
     currentFilePath = ""; currentFileName = ""; isPlaylistFile = false;
-    $("modalContent").classList.remove("video-modal", "compact-modal", "image-modal");
+    $("modalContent").classList.remove("video-modal", "compact-modal");
     $("playlistBar").classList.remove("active");
     updateDocTitle();
     showEmpty();
@@ -12228,7 +12054,7 @@ async function openPlaylistItems(items, name, made) {
     if (v) releaseMediaElement(v);
     if (a) releaseMediaElement(a);
     delete modalEl.dataset.empty;
-    $("modalContent").classList.remove("video-modal", "compact-modal", "image-modal");
+    $("modalContent").classList.remove("video-modal", "compact-modal");
     saReleaseBlobs(made || []);
     saBlobs = (made || []).slice();
     currentFilePath = "playlist:" + ++saSeq;
@@ -12440,15 +12266,31 @@ function railUrl(i) { const it = currentPlaylist[i] || {}; return String(it.url 
 function railFill() {
     const list = $("galList"), total = currentPlaylist.length, q = railQuery.trim().toLowerCase();
     const parts = [];
-    let first = -1;
+    // The whole playlist is scanned so the match count is exact, but only the first 500
+    // matching entries are rendered; the track now playing is kept reachable by adding it
+    // as one extra entry when it falls outside those first 500 matches.
+    let first = -1, shown = 0, matched = 0, curRendered = false;
     for (let i = 0; i < total; i++) {
         const t = railTitle(i);
         if (q && !t.toLowerCase().includes(q)) continue;
+        matched++;
+        if (shown >= 500) continue;
         if (first < 0) first = i;
         const cur = i === currentPlaylistIndex;
+        if (cur) curRendered = true;
+        shown++;
         parts.push(`<button type="button" class="gal-item${cur ? " active" : ""}" data-i="${i}" tabindex="${cur ? 0 : -1}"${cur ? ' aria-current="true"' : ""} title="${escapeHtml(t)}"><span class="gal-num">${i + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>`);
     }
-    list.innerHTML = parts.length ? parts.join("") : `<div class="gal-empty">${total ? "No matches." : "Your playlist shows up here."}</div>`;
+    const cur = currentPlaylistIndex;
+    const curAdded = cur >= 0 && cur < total && !curRendered && (!q || railTitle(cur).toLowerCase().includes(q));
+    if (curAdded) {
+        const t = railTitle(cur);
+        parts.push(`<button type="button" class="gal-item active" data-i="${cur}" tabindex="0" aria-current="true" title="${escapeHtml(t)}"><span class="gal-num">${cur + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>`);
+    }
+    list.innerHTML = (parts.length
+        ? parts.join("")
+        : `<div class="gal-empty">${total ? "No matches." : "Your playlist shows up here."}</div>`)
+        + (matched > 500 ? `<div class="gal-empty">Showing the first 500 of ${matched} matching tracks${curAdded ? ", plus the track now playing" : ""}. Type to narrow it down.</div>` : "");
     if (first >= 0 && !list.querySelector('[tabindex="0"]')) list.firstElementChild.tabIndex = 0;
     railHealth();
 }
@@ -12474,7 +12316,16 @@ function syncRail() {
     if (railIdx !== currentPlaylistIndex) {
         const prev = list.querySelector(".gal-item.active");
         if (prev) { prev.classList.remove("active"); prev.removeAttribute("aria-current"); prev.tabIndex = -1; }
-        const cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+        let cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+        if (!cur && currentPlaylistIndex >= 0 && currentPlaylistIndex < total) {
+            // Playback moved to a track that is not among the rendered entries (e.g. past the
+            // first 500 matches): re-fill so it stays represented, highlighted and in view.
+            const qn = railQuery.trim().toLowerCase();
+            if (!qn || railTitle(currentPlaylistIndex).toLowerCase().includes(qn)) {
+                railFill();
+                cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+            }
+        }
         if (cur) { cur.classList.add("active"); cur.setAttribute("aria-current", "true"); cur.tabIndex = 0; cur.scrollIntoView({ block: "nearest" }); }
         railIdx = currentPlaylistIndex;
     }
@@ -12602,7 +12453,6 @@ function initStandalone() {
     const depthControl = $("depthControl");
     if (depthControl) depthControl.addEventListener("click", (e) => { const b = e.target.closest("button[data-depth]"); if (b) applyDepth(parseInt(b.dataset.depth, 10)); });
     wireThemeColorPicker();
-    wireResetAll();
     wireBackup();
     $("playlistTest").addEventListener("click", runPlaylistTest);
     $("playlistSongs").addEventListener("click", openSongsModal);
@@ -13721,6 +13571,5 @@ initStandalone();
         return Hls;
     })();
     </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68bd3d33be37d58',t:'MTc5NzA2OTA1Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68bd3d33be37d58',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
 </body>
 </html>
