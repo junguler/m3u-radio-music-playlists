@@ -994,14 +994,22 @@ my future plans for this repo are to keep scraping online radio websites, if and
 <br>
 
 ### In the wild
+
 these are some of the places that use playlists from this repo and build upon them, they are neither directly related to this repo nor friends of it
 
-* [bbshare.net](https://bbshare.net/) lists this repo as one of the 3 sources it uses to build the website, the author says they are doing their own thing with these playlists and cleaning them up, and this is not just a copy paste job, there is real effort behind it
-* [podcast jukebox](https://radio.10yendama.com/) uses my +checked+ playlist for a simple but effective radio player that does one thing and does it well, it's purely about listening, no bloat
-* [git radio](https://www.linuxsat-support.com/thread/159487-plugin-git-radio/) a linux forum user initially built an iptv plugin to listen to root playlists in this repo as well as other unrelated iptv videos, in later updates it changed to load the +checked+ folder playlists automatically and play them
-* [ts3audiobot](https://claytonia.net/ts3audiobot) a teamspeak bot built to play local, hosted and radio playlists, it uses an example playlist from this repo to teach people how to listen to radio
-* [samotech radio](https://samotech.github.io/Radio/) mostly an arabic focused web radio player that lists this repo as one of its various sources
-* [a pine player post](https://www.pineplayer.com/post/listening-to-internet-radio) mentions using playlists from this repo and converting them to pine player compatible playlists
+* [bbshare.net](https://bbshare.net/) lists this repo as one of the 3 sources it uses to build the website, the author says they are doing their own thing with these playlists and cleaning them up, this is not just a copy paste job, there is real effort behind it
+
+* [podcast jukebox](https://radio.10yendama.com/) uses my `+checked+` playlist for a simple but effective radio player that does one thing and does it well, it's purely about listening, no bloat
+
+* [git radio](https://www.linuxsat-support.com/thread/159487-plugin-git-radio/) a linux forum user initially built an iptv plugin to listen to root playlists in this repo as well as other unrelated iptv videos, in later updates it gained support for browsing and playing radio playlists from github
+
+* [ts3audiobot](https://claytonia.net/ts3audiobot) a teamspeak bot built to play local, hosted and radio playlists, it uses an example playlist from this repo, `80s.m3u`, to show people how to listen to radio
+
+* [samotech radio](https://samotech.github.io/Radio/) mostly an arabic-focused web radio player that lists this repo as one of its various sources
+
+* [a pine player post](https://www.pineplayer.com/post/listening-to-internet-radio) mentions using playlists from this repo and shows how to download and load them into pine player pro
+
+* a few other projects and lists also link to this repo, [music megathread](https://github.com/MoonWalker440/Music-Megathread) lists it under podcasts / radio, [iptv action](https://github.com/mymel2001-holder/iptv-action) uses several m3u files from this repo alongside other sources for its github action, which checks the source playlists and builds usa iptv playlists, [recommended radio streams](https://github.com/deroverda/recommended-radio-streams) lists it under station directories and describes it as a github scrape of 50+ directory sites into genre-sorted playlists, with over a million unique streams
 
 <br>
 
