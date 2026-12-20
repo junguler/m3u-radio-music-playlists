@@ -10,36 +10,39 @@
 (function () {
     try {
         var root = document.documentElement, ls = window.localStorage;
-        var light = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
-        var base = ls.getItem("miniThemeColor");
-        if (!/^#[0-9a-f]{6}$/i.test(base || "")) {
-            base = light ? "#9b5de5" : "#542776";
-            ls.setItem("miniThemeColor", base);
-        }
-        var rotate = ls.getItem("miniRandomColor") !== "0", step = 0;
-        if (rotate) {
-            var last = parseInt(ls.getItem("miniRandomLast"), 10);
-            step = isFinite(last) && last >= 0 ? (last + 1) % 8 : 0;
-            ls.setItem("miniRandomLast", String(step));
-        }
+        var themeNames = ["auto", "dark", "light", "hc-dark", "hc-light", "vivid"];
+        var savedTheme = ls.getItem("theme");
+        var hasManualColor = /^#[0-9a-f]{6}$/i.test(ls.getItem("customColor") || "");
+        // Respect every saved theme choice; only an unconfigured install defaults to Vivid.
+        var pref = themeNames.indexOf(savedTheme) >= 0 ? savedTheme : (savedTheme === null && !hasManualColor ? "vivid" : "dark");
+        if (savedTheme === null && !hasManualColor) ls.setItem("theme", "vivid");
+        var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+        var light = !!(media && media.matches);
+        var resolved = pref === "auto" || pref === "vivid" ? (light ? "light" : "dark") : pref;
+        root.dataset.theme = resolved;
 
-        function hsl(hex) {
-            var r = parseInt(hex.slice(1, 3), 16) / 255;
-            var g = parseInt(hex.slice(3, 5), 16) / 255;
-            var b = parseInt(hex.slice(5, 7), 16) / 255;
-            var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0;
+        var randomSetting = ls.getItem("miniRandomColor");
+        // Rotation is dormant outside Vivid and never overrides a saved custom accent.
+        var rotate = randomSetting === null ? (pref === "vivid" && !hasManualColor) : randomSetting === "1";
+        if (randomSetting === null) ls.setItem("miniRandomColor", rotate ? "1" : "0");
+
+        function hsl(color) {
+            var r = parseInt(color.slice(1, 3), 16) / 255;
+            var g = parseInt(color.slice(3, 5), 16) / 255;
+            var b = parseInt(color.slice(5, 7), 16) / 255;
+            var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, sat = 0;
             var l = (max + min) / 2, d = max - min;
             if (d) {
-                s = d / (1 - Math.abs(2 * l - 1));
+                sat = d / (1 - Math.abs(2 * l - 1));
                 if (max === r) h = 60 * (((g - b) / d) % 6);
                 else if (max === g) h = 60 * ((b - r) / d + 2);
                 else h = 60 * ((r - g) / d + 4);
             }
-            return { h: (h + 360) % 360, s: s * 100, l: l * 100 };
+            return { h: (h + 360) % 360, s: sat * 100, l: l * 100 };
         }
-        function hex(h, s, l) {
-            s /= 100; l /= 100;
-            var c = (1 - Math.abs(2 * l - 1)) * s;
+        function hex(h, sat, l) {
+            sat /= 100; l /= 100;
+            var c = (1 - Math.abs(2 * l - 1)) * sat;
             var x = c * (1 - Math.abs((h / 60) % 2 - 1));
             var m = l - c / 2, r, g, b;
             if (h < 60) { r = c; g = x; b = 0; }
@@ -54,7 +57,7 @@
         function luminance(color) {
             var c = [1, 3, 5].map(function (i) {
                 var v = parseInt(color.slice(i, i + 2), 16) / 255;
-                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
             });
             return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         }
@@ -62,14 +65,42 @@
             var x = luminance(a), y = luminance(b);
             return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
         }
-        function ink(bg) { return contrast("#ffffff", bg) >= contrast("#000000", bg) ? "#ffffff" : "#000000"; }
+        function ink(bg) {
+            return contrast("#ffffff", bg) >= contrast("#000000", bg) ? "#ffffff" : "#000000";
+        }
         function readable(preferred, bg, minimum) {
             if (contrast(preferred, bg) >= minimum) return preferred;
-            var inverse = "#" + preferred.slice(1).match(/../g).map(function (v) {
-                return (255 - parseInt(v, 16)).toString(16).padStart(2, "0");
+            var c = hsl(preferred), target = contrast("#ffffff", bg) >= contrast("#000000", bg) ? 100 : 0;
+            var best = preferred, bestRatio = contrast(preferred, bg);
+            for (var n = 1; n <= 100; n++) {
+                var nextL = c.l + (target - c.l) * n / 100;
+                var next = hex(c.h, c.s, nextL), ratio = contrast(next, bg);
+                if (ratio > bestRatio) { best = next; bestRatio = ratio; }
+                if (ratio >= minimum) return next;
+            }
+            return bestRatio >= minimum ? best : ink(bg);
+        }
+        function blend(color, overlay, amount) {
+            return "#" + [1, 3, 5].map(function (i) {
+                var a = parseInt(color.slice(i, i + 2), 16), b = parseInt(overlay.slice(i, i + 2), 16);
+                return Math.round(a * (1 - amount) + b * amount).toString(16).padStart(2, "0");
             }).join("");
-            if (contrast(inverse, bg) >= minimum) return inverse;
-            return ink(bg);
+        }
+        function readablePair(preferred, backgrounds, minimum) {
+            if (backgrounds.every(function (bg) { return contrast(preferred, bg) >= minimum; })) return preferred;
+            var whiteMin = Math.min.apply(null, backgrounds.map(function (bg) { return contrast("#ffffff", bg); }));
+            var blackMin = Math.min.apply(null, backgrounds.map(function (bg) { return contrast("#000000", bg); }));
+            var target = whiteMin >= blackMin ? 100 : 0;
+            var c = hsl(preferred), best = preferred, bestRatio = Math.min.apply(null, backgrounds.map(function (bg) { return contrast(preferred, bg); }));
+            for (var n = 1; n <= 100; n++) {
+                var nextL = c.l + (target - c.l) * n / 100;
+                var next = hex(c.h, c.s, nextL);
+                var ratios = backgrounds.map(function (bg) { return contrast(next, bg); });
+                var score = Math.min.apply(null, ratios);
+                if (score > bestRatio) { best = next; bestRatio = score; }
+                if (ratios.every(function (ratio) { return ratio >= minimum; })) return next;
+            }
+            return bestRatio >= minimum ? best : (whiteMin >= blackMin ? "#ffffff" : "#000000");
         }
         function variant(color, bg, target, maxShift) {
             if (contrast(color, bg) >= target) return color;
@@ -90,58 +121,112 @@
                 for (var j = 0; j < dirs.length; j++) {
                     var l = start + dirs[j] * d;
                     if (l < 0 || l > 100) continue;
-                    var candidate = hex(p.h, p.s, l), fg = ink(candidate);
-                    if (contrast(candidate, page) >= 3 && contrast(fg, candidate) >= 4.5) return candidate;
+                    var candidate = hex(p.h, p.s, l);
+                    if (contrast(candidate, page) >= 3 && contrast(ink(candidate), candidate) >= 4.5) return candidate;
                 }
             }
-            return variant(page, page, 3, 60);
+            return variant(page, page, 3, 100);
         }
 
-        var baseHsl = hsl(base);
-        var color = rotate ? hex((baseHsl.h + step * 45) % 360, baseHsl.s, baseHsl.l) : base;
-        var control = controlSurface(color);
-        var controlHover = variant(control, control, 1.3, 25);
-        var border = variant(color, color, 3, 60);
-        var pageInk = ink(color), controlInk = ink(control);
-        var darkInk = { primary: "#e6edf3", secondary: "#8b949e", muted: "#8b94a0" };
-        var lightInk = { primary: "#1f2328", secondary: "#656d76", muted: "#636c76" };
-        var preferred = light ? lightInk : darkInk;
-        var set = function (name, value) { root.style.setProperty(name, value); };
-        set("--mini-vivid-color", color);
-        set("--bg-primary", color);
-        set("--bg-secondary", color);
-        set("--bg-tertiary", control);
-        set("--bg-hover", variant(color, color, 1.3, 25));
-        set("--control-surface", control);
-        set("--control-surface-hover", controlHover);
-        set("--on-control", controlInk);
-        set("--accent-on-control", controlInk);
-        set("--border-color", border);
-        set("--border-strong", border);
-        set("--text-primary", readable(preferred.primary, color, 4.5));
-        set("--text-secondary", readable(preferred.secondary, color, 4.5));
-        set("--text-muted", readable(preferred.muted, color, 4.5));
-        set("--accent", pageInk);
-        set("--accent-hover", pageInk);
-        set("--accent-text", pageInk);
-        set("--accent-solid", color);
-        set("--accent-solid-hover", variant(color, color, 1.3, 30));
-        set("--on-accent", pageInk);
-        set("--danger", readable("#e5675b", color, 3));
-        set("--success", readable("#5bbf6a", color, 3));
-        set("--warning", readable("#d9a441", color, 3));
-        set("--zebra", luminance(color) < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)");
-        root.dataset.vivid = "1";
-        root.style.colorScheme = light ? "light" : "dark";
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", color);
+        var seed = ls.getItem("miniThemeColor");
+        if (!/^#[0-9a-f]{6}$/i.test(seed || "")) {
+            seed = light ? "#9b5de5" : "#542776";
+            ls.setItem("miniThemeColor", seed);
+        }
+        var activeColor = null, activeStep = null;
+        function selectVisitColor(advance) {
+            if (activeColor) return activeColor;
+            var useRotation = ls.getItem("miniRandomColor") === "1" && !/^#[0-9a-f]{6}$/i.test(ls.getItem("customColor") || "");
+            var last = parseInt(ls.getItem("miniRandomLast"), 10);
+            var validLast = isFinite(last) && last >= 0 && last < 8;
+            activeStep = advance && useRotation ? (validLast ? (last + 1) % 8 : 0) : (validLast ? last : 0);
+            if (advance || !validLast) ls.setItem("miniRandomLast", String(activeStep));
+            var h = hsl(seed);
+            activeColor = hex((h.h + activeStep * 45) % 360, h.s, h.l);
+            return activeColor;
+        }
+        var vividProps = [
+            "--mini-vivid-color", "--bg-primary", "--bg-secondary", "--bg-tertiary", "--bg-hover",
+            "--control-surface", "--control-surface-hover", "--on-control", "--on-control-hover",
+            "--accent-on-control", "--accent-on-control-hover", "--border-color", "--border-strong",
+            "--text-primary", "--text-secondary", "--text-muted", "--text-hover-primary",
+            "--text-hover-secondary", "--text-hover-muted", "--accent", "--accent-hover", "--accent-text",
+            "--accent-text-hover", "--accent-solid", "--accent-solid-hover", "--on-accent", "--on-accent-hover",
+            "--danger", "--success", "--warning", "--zebra"
+        ];
+        function clearVivid() {
+            vividProps.forEach(function (name) { root.style.removeProperty(name); });
+            root.removeAttribute("data-vivid");
+        }
+        function applyVividPalette(color, isLight) {
+            var control = controlSurface(color);
+            var pageHover = variant(color, color, 1.3, 30);
+            var controlHover = variant(control, control, 1.3, 30);
+            var solidHover = variant(color, color, 1.3, 35);
+            var border = variant(color, color, 3, 100);
+            var darkInk = { primary: "#e6edf3", secondary: "#8b949e", muted: "#8b94a0" };
+            var lightInk = { primary: "#1f2328", secondary: "#656d76", muted: "#636c76" };
+            var preferred = isLight ? lightInk : darkInk;
+            var zebraBg = blend(color, luminance(color) < 0.5 ? "#ffffff" : "#000000", luminance(color) < 0.5 ? 0.06 : 0.05);
+            var pageText = function (value) { return readablePair(value, [color, zebraBg], 4.5); };
+            var set = function (name, value) { root.style.setProperty(name, value); };
+            set("--mini-vivid-color", color);
+            set("--bg-primary", color);
+            set("--bg-secondary", color);
+            set("--bg-tertiary", control);
+            set("--bg-hover", pageHover);
+            set("--control-surface", control);
+            set("--control-surface-hover", controlHover);
+            set("--on-control", readable(preferred.primary, control, 4.5));
+            set("--on-control-hover", readable(preferred.primary, controlHover, 4.5));
+            set("--accent-on-control", readable("#bb8cef", control, 4.5));
+            set("--accent-on-control-hover", readable("#bb8cef", controlHover, 4.5));
+            set("--border-color", border);
+            set("--border-strong", border);
+            set("--text-primary", pageText(preferred.primary));
+            set("--text-secondary", pageText(preferred.secondary));
+            set("--text-muted", pageText(preferred.muted));
+            set("--text-hover-primary", readable(preferred.primary, pageHover, 4.5));
+            set("--text-hover-secondary", readable(preferred.secondary, pageHover, 4.5));
+            set("--text-hover-muted", readable(preferred.muted, pageHover, 4.5));
+            set("--accent", readable(ink(color), color, 3));
+            set("--accent-hover", readable(ink(color), pageHover, 3));
+            set("--accent-text", pageText("#bb8cef"));
+            set("--accent-text-hover", readable("#bb8cef", pageHover, 4.5));
+            set("--accent-solid", color);
+            set("--accent-solid-hover", solidHover);
+            set("--on-accent", readable(preferred.primary, color, 4.5));
+            set("--on-accent-hover", readable(preferred.primary, solidHover, 4.5));
+            set("--danger", pageText("#e5675b"));
+            set("--success", pageText("#5bbf6a"));
+            set("--warning", pageText("#d9a441"));
+            set("--zebra", luminance(color) < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)");
+            root.setAttribute("data-vivid", "1");
+        }
+        function apply(theme) {
+            var valid = themeNames.indexOf(theme) >= 0 ? theme : "dark";
+            var isLight = !!(media && media.matches);
+            var nextResolved = valid === "auto" || valid === "vivid" ? (isLight ? "light" : "dark") : valid;
+            root.dataset.theme = nextResolved;
+            if (valid === "vivid") {
+                applyVividPalette(selectVisitColor(false), isLight);
+            } else {
+                clearVivid();
+            }
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", nextResolved === "hc-dark" ? "#000000" : nextResolved === "hc-light" ? "#ffffff" : nextResolved === "light" ? "#f5f5f5" : "#1a1a1a");
+            return nextResolved;
+        }
+        if (pref === "vivid") selectVisitColor(true);
+        window.__miniTheme = { apply: apply };
+        apply(pref);
     } catch (e) {}
 })();
 </script>
-    <meta name="description" content="Small file viewer and radio player: tree/list, search, favorites, a default Vivid theme with rotating colors, text/markdown/image previews, playlist player with now-playing titles, loudness leveling and recording." />
+    <meta name="description" content="Small file viewer and radio player: tree/list, search, favorites, Auto, Dark, Light, high-contrast and Vivid themes, custom accent colors, text/markdown/image previews, playlist player with now-playing titles, loudness leveling and recording." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='2' y='6' width='28' height='20' fill='%239b5de5'/%3E%3Crect x='4.5' y='8' width='23' height='6' fill='%23f1e9ff'/%3E%3Crect x='6' y='9.2' width='11' height='1' fill='%236a3aa8'/%3E%3Crect x='6' y='11.4' width='16' height='1' fill='%236a3aa8'/%3E%3Crect x='23.5' y='9.2' width='2.5' height='2.5' fill='%23ff5d8f'/%3E%3Crect x='8' y='15' width='16' height='6.5' fill='%23121212'/%3E%3Ccircle cx='13' cy='18.25' r='2.7' fill='%239b5de5'/%3E%3Ccircle cx='13' cy='18.25' r='1' fill='%23121212'/%3E%3Ccircle cx='19.5' cy='18.25' r='2.2' fill='%239b5de5'/%3E%3Ccircle cx='19.5' cy='18.25' r='.9' fill='%23121212'/%3E%3Cpath d='M10 25.2L12 22.4H20L22 25.2Z' fill='%236a3aa8'/%3E%3Ccircle cx='14' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='18' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='4.3' cy='24' r='.9' fill='%23121212'/%3E%3Ccircle cx='27.7' cy='24' r='.9' fill='%23121212'/%3E%3C/svg%3E" />
     <style>
-/* The mini keeps the File Viewer's default Vivid look, with square corners and no shadows. */
+/* The mini keeps its flat look; Vivid is the fresh-install default and an optional selectable palette. */
 :root {
     --bg-primary: #121212;
     --bg-secondary: #1a1a1a;
@@ -187,7 +272,7 @@ button {
     padding: 0.35rem 0.65rem;
     min-height: 2.25rem;
 }
-button:hover:not(:disabled) { background: var(--control-surface-hover, var(--bg-hover)); }
+button:hover:not(:disabled) { color: var(--on-control-hover, var(--text-primary)); background: var(--control-surface-hover, var(--bg-hover)); }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
@@ -231,8 +316,8 @@ button:disabled { opacity: 0.45; cursor: default; }
     color: var(--text-secondary);
     min-height: 1.9rem;
 }
-.tree-item:hover { background: var(--bg-hover); color: var(--text-primary); }
-.tree-item.active { background: var(--bg-tertiary); color: var(--on-control, var(--accent-text)); }
+.tree-item:hover { background: var(--bg-hover); color: var(--text-hover-primary, var(--text-primary)); }
+.tree-item.active { background: var(--bg-tertiary); color: var(--accent-on-control, var(--accent-text)); }
 .tree-item svg { width: 15px; height: 15px; flex: none; }
 .tree-item .folder-ico { color: var(--text-muted); }
 .tree-item-name { overflow: hidden; text-overflow: ellipsis; }
@@ -311,12 +396,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 .modal-actions .icon-btn svg { width: 16px; height: 16px; }
 #playBtn {
     display: inline-flex; align-items: center; gap: 0.45rem;
-    color: var(--accent-text);
+    color: var(--on-control, var(--text-primary));
     border-color: var(--border-strong);
     font-weight: 600;
     padding: 0.45rem 0.9rem;
 }
-#playBtn:hover { color: var(--on-control, var(--text-primary)); background: var(--control-surface-hover, var(--bg-hover)); }
+#playBtn:hover { color: var(--on-control-hover, var(--text-primary)); background: var(--control-surface-hover, var(--bg-hover)); }
 #playBtn svg { width: 18px; height: 18px; }
 #playBtn.hidden { display: none; }
 .modal-body { overflow: auto; min-height: 0; flex: 1; }
@@ -374,7 +459,7 @@ button:disabled { opacity: 0.45; cursor: default; }
     background: var(--accent-solid); color: var(--on-accent);
     text-decoration: none; font-weight: 600;
 }
-.preview-unavailable .download-btn:hover { background: var(--accent-solid-hover); }
+.preview-unavailable .download-btn:hover { background: var(--accent-solid-hover); color: var(--on-accent-hover, var(--on-accent)); }
 .preview-unavailable .download-btn svg { width: 17px; height: 17px; color: inherit; }
 
 /* ---- player ---- */
@@ -465,7 +550,7 @@ input[type="range"].seek::-moz-range-thumb {
     border-color: var(--accent-solid);
     color: var(--on-accent);
 }
-.controls-row .ctl.play:hover { background: var(--accent-solid-hover); border-color: var(--accent-solid-hover); }
+.controls-row .ctl.play:hover { background: var(--accent-solid-hover); border-color: var(--accent-solid-hover); color: var(--on-accent-hover, var(--on-accent)); }
 .controls-row .ctl.play svg { width: 22px; height: 22px; }
 .vol-label { min-width: 2.8em; text-align: center; font-size: 0.75rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; user-select: none; }
 .pl-status {
@@ -499,8 +584,39 @@ input[type="range"].seek::-moz-range-thumb {
    Same rules as everything above: flat, hairline borders, square corners, purple accent.
    ===================================================================================== */
 :root { --zebra: rgba(255, 255, 255, 0.025); --success: #5bbf6a; --warning: #d9a441; --pv-size: 0.8rem; }
-/* The mini has one Vivid theme; keep it intact in Windows/Brave forced-colors mode. */
-html, html *, html *::before, html *::after { forced-color-adjust: none !important; }
+html[data-theme="light"] {
+    --bg-primary: #ffffff; --bg-secondary: #f5f5f5; --bg-tertiary: #ececec; --bg-hover: #dddddd;
+    --border-color: #d6d6d6; --text-primary: #1a1a1a; --text-secondary: #4d4d4d; --text-muted: #5c5c5c;
+    --accent: #5b21b6; --accent-hover: #4c1a99; --accent-text: var(--accent);
+    --accent-solid: var(--accent); --accent-solid-hover: var(--accent-hover); --on-accent: #ffffff;
+    --success: #256a29; --warning: #8a5a00; --danger: #b3261e; --border-strong: #8a8a8a;
+    --zebra: rgba(0, 0, 0, 0.03); color-scheme: light;
+}
+/* High contrast dark: black base, white text, cyan accent. */
+html[data-theme="hc-dark"] {
+    --bg-primary: #000000; --bg-secondary: #000000; --bg-tertiary: #000000; --bg-hover: #262626;
+    --border-color: #ffffff; --text-primary: #ffffff; --text-secondary: #ffffff; --text-muted: #a3a3a3;
+    --accent: #00ffff; --accent-hover: #33ffff; --on-accent: #000000; --success: #00ffff; --warning: #ff37cb;
+    --danger: #ff4444; --accent-text: var(--accent); --accent-solid: var(--accent);
+    --accent-solid-hover: var(--accent-hover); --border-strong: var(--border-color);
+    --zebra: rgba(255, 255, 255, 0.06); color-scheme: dark;
+}
+/* High contrast light: white base, black text, deep-blue accent. */
+html[data-theme="hc-light"] {
+    --bg-primary: #ffffff; --bg-secondary: #ffffff; --bg-tertiary: #ffffff; --bg-hover: #d9d9d9;
+    --border-color: #000000; --text-primary: #000000; --text-secondary: #000000; --text-muted: #5c5c5c;
+    --accent: #0033cc; --accent-hover: #002299; --on-accent: #ffffff; --success: #006b2d; --warning: #8a4b00;
+    --danger: #b00020; --accent-text: var(--accent); --accent-solid: var(--accent);
+    --accent-solid-hover: var(--accent-hover); --border-strong: var(--border-color);
+    --zebra: rgba(0, 0, 0, 0.06); color-scheme: light;
+}
+html[data-theme^="hc-"] { --bw: 2px; }
+html[data-theme^="hc-"] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+/* Windows/Brave forced colors: every DARK theme keeps its own palette, light themes never do. */
+html:not([data-theme="light"]):not([data-theme="hc-light"]),
+html:not([data-theme="light"]):not([data-theme="hc-light"]) *,
+html:not([data-theme="light"]):not([data-theme="hc-light"]) *::before,
+html:not([data-theme="light"]):not([data-theme="hc-light"]) *::after { forced-color-adjust: none !important; }
 
 /* ---- header tools ---- */
 .header { position: relative; }
@@ -540,6 +656,7 @@ html, html *, html *::before, html *::after { forced-color-adjust: none !importa
 .sortbar .desc .arr { transform: rotate(180deg); }
 .grp { padding: 0.7rem 0.6rem 0.25rem; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
 .row:nth-child(4n) { background: var(--zebra); }
+.row:nth-child(4n):hover { background: var(--bg-hover); }
 .row .name .sub { color: var(--text-muted); font-size: 0.74rem; margin-left: 0.55rem; }
 .row .date { color: var(--text-muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; flex: none; min-width: 5.6rem; text-align: right; }
 .row .size { min-width: 4.2rem; text-align: right; }
@@ -549,6 +666,19 @@ html, html *, html *::before, html *::after { forced-color-adjust: none !importa
 .row .star[aria-pressed="true"] { color: var(--accent-text); }
 .row .star[aria-pressed="true"] svg { fill: currentColor; }
 .row.missing .name { text-decoration: line-through; opacity: 0.6; }
+/* Vivid generates foregrounds against both the resting and hovered surfaces. */
+.tree-item:hover .folder-ico, .tree-item:hover .tree-toggle { color: var(--text-hover-muted, var(--text-muted)); }
+.row.file:hover .name { color: var(--text-hover-secondary, var(--text-secondary)); }
+.row.folder:hover .name, .row.playable:hover .name { color: var(--text-hover-primary, var(--text-primary)); }
+.row:hover .size, .row:hover .date, .row:hover > svg, .row:hover .name .sub { color: var(--text-hover-muted, var(--text-muted)); }
+.row:hover .star, .row:hover .star:hover:not(:disabled) { color: var(--text-hover-primary, var(--text-primary)); }
+.row:hover .star[aria-pressed="true"], .row:hover .star[aria-pressed="true"]:hover:not(:disabled) { color: var(--accent-text-hover, var(--accent-text)); }
+.ov-row:hover .n, .ov-row:hover .m { color: var(--text-hover-muted, var(--text-muted)); }
+.ov-row:hover .t { color: var(--text-hover-primary, var(--text-primary)); }
+.hbtn.on:hover:not(:disabled), .menu button.on:hover:not(:disabled),
+.controls-row .ctl.on:hover:not(.play):not(:disabled), .modal-actions .icon-btn.on:hover:not(:disabled) {
+    color: var(--accent-on-control-hover, var(--accent-on-control, var(--accent-text)));
+}
 
 /* ---- menus and small windows ---- */
 .menu {
@@ -587,7 +717,7 @@ html, html *, html *::before, html *::after { forced-color-adjust: none !importa
 .modal-actions button.hidden, .modal-actions a.hidden { display: none; }
 .modal-actions .icon-btn.on { border-color: var(--accent); color: var(--accent-on-control, var(--accent-text)); }
 .modal-actions a.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.35rem; height: 2.35rem; border: var(--bw) solid var(--border-color); background: var(--bg-tertiary); color: var(--on-control, var(--text-primary)); text-decoration: none; }
-.modal-actions a.icon-btn:hover { background: var(--control-surface-hover, var(--bg-hover)); }
+.modal-actions a.icon-btn:hover { color: var(--on-control-hover, var(--text-primary)); background: var(--control-surface-hover, var(--bg-hover)); }
 .modal-actions a.icon-btn svg { width: 16px; height: 16px; }
 .modal-actions .txt-btn { font-size: 0.8rem; padding: 0.35rem 0.6rem; min-height: 2.35rem; }
 .modal-body { position: relative; }
@@ -715,7 +845,7 @@ table.csv th { position: sticky; top: 0; }
     </div>
     <script>
 /* =====================================================================================
-   File Viewer MINI. Tree/list with search, sorting, favorites and recent; the default Vivid theme;
+   File Viewer MINI. Tree/list with search, sorting, favorites and recent; themes and settings;
    text/markdown/csv/image/audio/video previews; playlist player with a plain trackbar, loudness
    leveler (always on), audio-only HLS, now-playing titles, songs heard and recording. Hidden debug
    panel (5 taps on the cassette) and index preview (5 taps on the title). No twin panels, no EQ.
@@ -2081,14 +2211,14 @@ $("playBtn").addEventListener("click", () => { startPlaylistMode(); });
 
 
 /* =====================================================================================
-   ADDITIONS (v2): settings, default Vivid theme, small windows, debug hook.
+   ADDITIONS (v2): settings, optional Vivid palette/visit rotation, small windows, debug hook.
    ===================================================================================== */
 
 /* Every persisted preference key lives here. "Reset all settings" clears exactly this list
    (localStorage is shared by the whole github.io origin, so never clear() it), and backup/restore
    reads it too: ANY NEW SETTINGS KEY MUST BE ADDED. */
 const RESET_SETTING_KEYS = [
-    "customColor", "miniThemeColor", "miniRandomColor", "miniRandomLast", "pvSize", "closeOutside", "sortKey", "sortDir", "favorites", "recentOpened",
+    "theme", "customColor", "miniThemeColor", "miniRandomColor", "miniRandomLast", "pvSize", "closeOutside", "sortKey", "sortDir", "favorites", "recentOpened",
     "playerVolumeUi", "noCorsHosts", "recSplitHourly", "npEnabled", "previewJsonUrl", "previewFilesFrom",
     "debugOn", "debugPanel"
 ];
@@ -2122,24 +2252,122 @@ Object.assign(icons, {
     close: ico('<path d="M5 5l14 14M19 5L5 19"/>'),
 });
 
-/* ------------------------------ default Vivid theme ------------------------------ */
+/* ------------------------------ theme ------------------------------ */
+const THEME_LIST = [["auto", "Auto"], ["dark", "Dark"], ["light", "Light"], ["hc-dark", "HC Dark"], ["hc-light", "HC Light"], ["vivid", "Vivid"]];
+const THEME_BAR = { dark: "#1a1a1a", light: "#f5f5f5", "hc-dark": "#000000", "hc-light": "#ffffff" };
+const lightMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+function themePref() {
+    const t = store.getItem("theme");
+    if (THEME_LIST.some((x) => x[0] === t)) return t;
+    if (t !== null) return "dark";
+    return /^#[0-9a-f]{6}$/i.test(store.getItem("customColor") || "") ? "dark" : "vivid";
+}
+function themeResolved() {
+    const p = themePref();
+    return p === "auto" || p === "vivid" ? (lightMQ && lightMQ.matches ? "light" : "dark") : p;
+}
+function hexRgb(h) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const rgbHex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+function relLum(c) {
+    const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+}
+function contrastOf(a, b) {
+    const x = relLum(a), y = relLum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+const mixRgb = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const bestInk = (bg) => contrastOf([255, 255, 255], bg) >= contrastOf([0, 0, 0], bg) ? [255, 255, 255] : [0, 0, 0];
+const CUSTOM_PROPS = ["--accent", "--accent-hover", "--accent-text", "--accent-text-hover", "--accent-solid", "--accent-solid-hover", "--on-accent", "--on-accent-hover", "--accent-on-control", "--accent-on-control-hover"];
+/* A custom color tints the accent of Dark, Light, Auto and Vivid. HC themes keep their fixed palette.
+   Foregrounds are fitted separately to the page, control, hover and solid-button surfaces. */
+function applyCustomColor() {
+    const root = document.documentElement;
+    const base = hexRgb(store.getItem("customColor"));
+    const th = root.dataset.theme || "dark";
+    if (!base || th.indexOf("hc-") === 0) {
+        for (const p of CUSTOM_PROPS) root.style.removeProperty(p);
+        if (themePref() === "vivid" && window.__miniTheme) window.__miniTheme.apply("vivid");
+        return;
+    }
+    const cs = getComputedStyle(root);
+    const bgPanel = hexRgb(cs.getPropertyValue("--bg-secondary")) || [26, 26, 26];
+    const bgPage = hexRgb(cs.getPropertyValue("--bg-primary")) || [18, 18, 18];
+    const bgHover = hexRgb(cs.getPropertyValue("--bg-hover")) || bgPage;
+    const bgControl = hexRgb(cs.getPropertyValue("--control-surface")) || hexRgb(cs.getPropertyValue("--bg-tertiary")) || [36, 36, 36];
+    const bgControlHover = hexRgb(cs.getPropertyValue("--control-surface-hover")) || hexRgb(cs.getPropertyValue("--bg-hover")) || bgControl;
+    const zebraMatch = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([0-9.]+))?\s*\)/i.exec(cs.getPropertyValue("--zebra"));
+    const bgZebra = zebraMatch ? mixRgb(bgPage, [Number(zebraMatch[1]), Number(zebraMatch[2]), Number(zebraMatch[3])], Number(zebraMatch[4] || 1)).map(Math.round) : bgPage;
+    const fit = (c, backgrounds, ratio) => {
+        const bgs = Array.isArray(backgrounds[0]) ? backgrounds : [backgrounds];
+        const white = [255, 255, 255], black = [0, 0, 0];
+        const floor = (fg) => Math.min(...bgs.map((bg) => contrastOf(fg, bg)));
+        const toward = floor(white) >= floor(black) ? white : black;
+        // Check the rounded RGB value that CSS will actually receive, not an unrounded intermediate.
+        for (let t = 0; t <= 1; t = Math.min(1, t + 0.01)) {
+            const out = (t ? mixRgb(c, toward, t) : c).map(Math.round);
+            if (bgs.every((bg) => contrastOf(out, bg) >= ratio)) return out;
+            if (t === 1) return out;
+        }
+        return toward;
+    };
+    const accent = fit(base, bgPage, 3);
+    const text = fit(base, [bgPanel, bgZebra], 4.5);
+    const textHover = fit(base, bgHover, 4.5);
+    const controlText = fit(base, bgControl, 4.5);
+    const controlHoverText = fit(base, bgControlHover, 4.5);
+    const onA = bestInk(base);
+    let solid = base, t = 0;
+    while (contrastOf(solid, onA) < 4.5 && t < 1) { t += 0.04; solid = mixRgb(base, onA[0] === 255 ? [0, 0, 0] : [255, 255, 255], t); }
+    const solidHover = mixRgb(solid, onA[0] === 255 ? [0, 0, 0] : [255, 255, 255], 0.14);
+    const set = (k, v) => root.style.setProperty(k, rgbHex(v));
+    set("--accent", accent);
+    set("--accent-hover", fit(mixRgb(accent, bestInk(bgPage), 0.22), bgPage, 3));
+    set("--accent-text", text);
+    set("--accent-text-hover", textHover);
+    set("--accent-on-control", controlText);
+    set("--accent-on-control-hover", controlHoverText);
+    set("--accent-solid", solid);
+    set("--accent-solid-hover", solidHover);
+    set("--on-accent", onA);
+    set("--on-accent-hover", bestInk(solidHover));
+}
+function applyTheme() {
+    const root = document.documentElement, pref = themePref();
+    const res = window.__miniTheme ? window.__miniTheme.apply(pref) : themeResolved();
+    root.dataset.theme = res;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_BAR[res] || (res === "hc-dark" ? "#000000" : res === "hc-light" ? "#ffffff" : res === "light" ? "#f5f5f5" : "#1a1a1a"));
+    applyCustomColor();
+    dbg("theme", "pref=" + pref + " resolved=" + res + " color=" + (store.getItem("customColor") || "none"));
+}
+if (lightMQ) {
+    const onMQ = () => { if (themePref() === "auto" || themePref() === "vivid") { applyTheme(); syncSettingsMenu(); } };
+    if (lightMQ.addEventListener) lightMQ.addEventListener("change", onMQ); else if (lightMQ.addListener) lightMQ.addListener(onMQ);
+}
 const MINI_RANDOM_COLOR_KEY = "miniRandomColor";
-let miniRandomColorOn = store.getItem(MINI_RANDOM_COLOR_KEY) !== "0";
+let miniRandomColorOn = store.getItem(MINI_RANDOM_COLOR_KEY) === "1";
 function applyPvSize() {
     const v = store.getItem("pvSize");
     const map = { s: "0.72rem", m: "0.8rem", l: "0.95rem", xl: "1.1rem" };
     document.documentElement.style.setProperty("--pv-size", map[v] || map.m);
 }
+applyTheme();
 applyPvSize();
-dbg("theme", "Vivid color=" + (document.documentElement.style.getPropertyValue("--mini-vivid-color").trim() || "fallback") + " rotate=" + miniRandomColorOn);
+dbg("theme", "Vivid color=" + (document.documentElement.style.getPropertyValue("--mini-vivid-color").trim() || "inactive") + " rotate=" + miniRandomColorOn);
 
 /* ------------------------------ settings menu ------------------------------ */
 const settingsMenu = document.createElement("div");
 settingsMenu.className = "menu"; settingsMenu.id = "settingsMenu"; settingsMenu.setAttribute("role", "dialog"); settingsMenu.setAttribute("aria-label", "Settings");
 settingsMenu.innerHTML =
-    '<div><h4>Theme</h4>' +
-    '<div class="line"><span>Default theme</span><strong>Vivid</strong></div>' +
-    '<label class="line"><span>Change color on every visit</span><input type="checkbox" id="miniRandomColorChk"></label></div>' +
+    '<div><h4>Theme</h4><div class="grid" id="themeGrid"></div>' +
+    '<label class="line"><span>Change Vivid color on every visit</span><input type="checkbox" id="miniRandomColorChk"></label></div>' +
+    '<div><h4>Accent color</h4><div class="line"><input type="color" id="colorPick" aria-label="Custom accent color" value="#9b5de5"><span id="colorNote">Tints the accent</span><button type="button" id="colorReset">Reset</button></div></div>' +
     '<div><h4>Preview text</h4><div class="line"><span>Text size</span><select id="pvSizeSel" aria-label="Preview text size"><option value="s">Small</option><option value="m">Normal</option><option value="l">Large</option><option value="xl">Larger</option></select></div></div>' +
     '<div><h4>Windows and recording</h4>' +
     '<label class="line"><span>Close windows on outside click</span><input type="checkbox" id="closeOutsideChk"></label>' +
@@ -2150,6 +2378,11 @@ settingsMenu.innerHTML =
 document.body.appendChild(settingsMenu);
 
 function syncSettingsMenu() {
+    const pref = themePref();
+    $("themeGrid").innerHTML = THEME_LIST.map((x) => '<button type="button" data-theme-pick="' + x[0] + '" class="' + (x[0] === pref ? "on" : "") + '" aria-pressed="' + (x[0] === pref) + '">' + x[1] + (x[0] === pref && store.getItem("customColor") && x[0].indexOf("hc-") !== 0 ? " +" : "") + "</button>").join("");
+    const c = store.getItem("customColor");
+    $("colorPick").value = /^#[0-9a-f]{6}$/i.test(c || "") ? c : "#9b5de5";
+    $("colorNote").textContent = themeResolved().indexOf("hc-") === 0 ? "HC themes keep their colors" : (pref === "vivid" ? "Tints the accent; pauses rotation" : "Tints the accent");
     $("miniRandomColorChk").checked = miniRandomColorOn;
     $("pvSizeSel").value = store.getItem("pvSize") || "m";
     $("closeOutsideChk").checked = store.getItem("closeOutside") === "1";
@@ -2164,6 +2397,8 @@ function toggleSettings(force) {
 settingsMenu.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("button");
     if (!b) return;
+    if (b.dataset.themePick) { store.setItem("theme", b.dataset.themePick); applyTheme(); syncSettingsMenu(); return; }
+    if (b.id === "colorReset") { store.removeItem("customColor"); applyCustomColor(); syncSettingsMenu(); return; }
     if (b.id === "backupBtn") { backupSettings(); return; }
     if (b.id === "restoreBtn") { $("restoreFile").click(); return; }
     if (b.id === "resetBtn") { for (const k of RESET_SETTING_KEYS) store.removeItem(k); location.reload(); }
@@ -2171,6 +2406,12 @@ settingsMenu.addEventListener("click", (e) => {
 $("miniRandomColorChk").addEventListener("change", (e) => {
     miniRandomColorOn = e.target.checked;
     store.setItem(MINI_RANDOM_COLOR_KEY, miniRandomColorOn ? "1" : "0");
+});
+$("colorPick").addEventListener("input", (e) => {
+    store.setItem("customColor", e.target.value);
+    // The saved accent pauses rotation without discarding the user's rotation preference.
+    applyCustomColor();
+    syncSettingsMenu();
 });
 $("pvSizeSel").addEventListener("change", (e) => { store.setItem("pvSize", e.target.value); applyPvSize(); });
 $("closeOutsideChk").addEventListener("change", (e) => store.setItem("closeOutside", e.target.checked ? "1" : "0"));
@@ -4038,7 +4279,7 @@ function dbgBuiltinSections() {
         } },
         { id: "page", title: "Page state", fn: () => ({
             url: location.href, path: "/" + currentPath.join("/"), view: viewMode, search: searchQuery, sort: sortKey + " " + sortDir, rowLimit,
-            theme: "Vivid", color: document.documentElement.style.getPropertyValue("--mini-vivid-color").trim() || "fallback", changeColorEveryVisit: miniRandomColorOn, closeOnOutside: store.getItem("closeOutside") === "1",
+            theme: themePref() + " -> " + themeResolved(), color: document.documentElement.style.getPropertyValue("--mini-vivid-color").trim() || "inactive", changeColorEveryVisit: miniRandomColorOn, customColor: store.getItem("customColor") || "none", closeOnOutside: store.getItem("closeOutside") === "1",
             preview: PREVIEW.active ? PREVIEW.label : "off", viewport: innerWidth + "x" + innerHeight + " @" + devicePixelRatio, online: navigator.onLine, secure: isSecureContext,
             cores: navigator.hardwareConcurrency, ua: navigator.userAgent,
         }) },
