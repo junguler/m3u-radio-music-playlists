@@ -2260,7 +2260,11 @@ function themePref() {
     const t = store.getItem("theme");
     if (THEME_LIST.some((x) => x[0] === t)) return t;
     if (t !== null) return "dark";
-    return /^#[0-9a-f]{6}$/i.test(store.getItem("customColor") || "") ? "dark" : "vivid";
+    if (/^#[0-9a-f]{6}$/i.test(store.getItem("customColor") || "")) {
+        store.setItem("theme", "dark"); // Migrate legacy custom-color installs before the color can be reset.
+        return "dark";
+    }
+    return "vivid";
 }
 function themeResolved() {
     const p = themePref();
