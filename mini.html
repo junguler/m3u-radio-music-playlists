@@ -2481,6 +2481,8 @@ document.addEventListener("click", (e) => {
 // file-preview modal already follows with modalReturnFocus).
 function winOpened(w) { w._returnFocus = document.activeElement; }
 function winClosed(w) {
+    // A delayed preview focus (openPreviewWin) must not fire into a window that just closed.
+    if (w._pvFocusTimer) { clearTimeout(w._pvFocusTimer); w._pvFocusTimer = null; }
     const el = w._returnFocus;
     w._returnFocus = null;
     if (el && document.contains(el)) {
@@ -3231,7 +3233,7 @@ $("modal").addEventListener("click", (e) => { if (e.target === $("modal") && sto
 /* Tab trap: while the modal is open, keyboard focus stays inside it (aria-modal="true"). */
 $("modal").addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || !$("modal").classList.contains("active")) return;
-    const focusables = Array.from($("modal").querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]'))
+    const focusables = Array.from($("modal").querySelectorAll('button, a[href], input, select, textarea, video[controls], [tabindex="0"]'))
         .filter((el) => !el.disabled && el.offsetParent !== null);
     if (!focusables.length) return;
     const first = focusables[0];
@@ -4590,7 +4592,11 @@ function openPreviewWin() {
     pvStatus(PREVIEW.active ? "Previewing " + PREVIEW.label + "\nFiles are read from " + SRC.raw : "");
     winOpened(pvWin);
     pvWin.classList.add("active");
-    setTimeout(() => $("pvJson").focus(), 30);
+    if (pvWin._pvFocusTimer) clearTimeout(pvWin._pvFocusTimer);   // a stale timer from an earlier session must not fire into this one
+    pvWin._pvFocusTimer = setTimeout(() => {
+        pvWin._pvFocusTimer = null;
+        if (pvWin.classList.contains("active")) $("pvJson").focus();
+    }, 30);
 }
 $("pvLoad").addEventListener("click", pvLoad);
 $("pvStop").addEventListener("click", pvExit);
