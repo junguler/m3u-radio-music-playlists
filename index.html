@@ -763,6 +763,8 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 .playlist-btn.active { background: var(--accent-solid, var(--accent)); border-color: var(--accent-solid, var(--accent)); color: var(--on-accent); }
 .playlist-info { flex: 1 1 8rem; min-width: 0; display: flex; font-size: 0.8rem; color: var(--text-secondary); overflow: hidden; white-space: nowrap; line-height: 1.4; }
 .playlist-track { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); font-weight: 500; }
+/* Track position ("3/12") in the bar: same numeric treatment as the playlist window's .plist-num. */
+.pl-num { font-variant-numeric: tabular-nums; color: var(--text-muted); margin-right: 0.35rem; }
 .playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool {
     box-sizing: border-box; height: var(--bar-btn-h); min-width: var(--bar-btn-w); padding-top: 0; padding-bottom: 0; line-height: 1; gap: 0.35rem;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap;
@@ -829,8 +831,6 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek-row .player-wave:not(.player-wave-lit) { opacity: 0.4; }
 .player-seek-row.wave-on.wave-idle .player-wave-lit { display: none; }
 .player-seek-row.wave-on .player-seek { position: relative; z-index: 1; background: transparent !important; }
-.player-seek-row.wave-on .player-seek::-webkit-slider-thumb { width: 3px; height: calc(var(--seek-h, 22px)); margin-top: 0; border-radius: 0; border: 0; background: var(--on-control); }
-.player-seek-row.wave-on .player-seek::-moz-range-thumb { width: 3px; height: calc(var(--seek-h, 22px)); border-radius: 0; border: 0; background: var(--on-control); }
 html[data-theme="concrete"] .player-seek-row .player-wave { color: var(--yellow); }
 html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-webkit-slider-thumb { background: var(--yellow) !important; }
 html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-thumb { background: var(--yellow) !important; }
@@ -5024,11 +5024,12 @@ function loadSettings() {
     updatePsyModeUI(); // reveals the strength control when unlocked
     applyHueCycle(); // debug-menu hue rotation (also set pre-paint by the boot script)
     const t = store.getItem("fontSize");
-    t &&
-        ((currentFontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, parseInt(t) || 16))),
-        document.documentElement.style.setProperty("--font-size-base", currentFontSize + "px")),
-        updateThemeButtons(),
+    if (t) {
+        currentFontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, parseInt(t) || 16));
+        document.documentElement.style.setProperty("--font-size-base", currentFontSize + "px");
+        updateThemeButtons();
         updateFontSizeLabel();
+    }
     initPreviewFontSize();
     let v = store.getItem("viewMode");
     if (v === "list") v = "tree"; // legacy value: the old list view became the tree view
@@ -5569,7 +5570,7 @@ function setCustomColor(hex) {
     vividColor = hex;
     bootColor = undefined; // a fresh pick shows as picked; the turning starts at the next visit
     bootIdx = 0; saveRandomStep(0); // this picked color is the current default step; rotate on the next visit
-    store.setItem(CUSTOM_COLOR_KEY, hex);
+    try { store.setItem(CUSTOM_COLOR_KEY, hex); } catch (err) { swallow(err); }
     document.documentElement.style.setProperty("--custom-theme-swatch", hex);
     applyCustomColor();
     renderIntensityBar();
@@ -5690,7 +5691,7 @@ function renderIntensityBar() {
 }
 function setColorIntensity(pct) {
     colorIntensity = pct;
-    store.setItem(COLOR_INTENSITY_KEY, String(pct));
+    try { store.setItem(COLOR_INTENSITY_KEY, String(pct)); } catch (err) { swallow(err); }
     updateColorIntensityUI();
     if (customColor()) applyCustomColor();
 }
@@ -5698,7 +5699,9 @@ function updateColorIntensityUI() {
     const wrap = document.getElementById("colorIntensityControl");
     if (!wrap) return;
     wrap.querySelectorAll("button[data-intensity]").forEach((btn) => {
-        btn.classList.toggle("active", parseInt(btn.dataset.intensity, 10) === colorIntensity);
+        const on = parseInt(btn.dataset.intensity, 10) === colorIntensity;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
     });
 }
 // Interface corner rounding, square (1, default) to round (5), via data-depth on <html>.
@@ -5706,14 +5709,16 @@ function applyDepth(level, persist) {
     uiDepth = level;
     if (level === 1) document.documentElement.removeAttribute("data-depth");
     else document.documentElement.setAttribute("data-depth", String(level));
-    if (persist !== false) store.setItem(DEPTH_KEY, String(level));
+    if (persist !== false) { try { store.setItem(DEPTH_KEY, String(level)); } catch (err) { swallow(err); } }
     updateDepthUI();
 }
 function updateDepthUI() {
     const wrap = document.getElementById("depthControl");
     if (!wrap) return;
     wrap.querySelectorAll("button[data-depth]").forEach((btn) => {
-        btn.classList.toggle("active", parseInt(btn.dataset.depth, 10) === uiDepth);
+        const on = parseInt(btn.dataset.depth, 10) === uiDepth;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
     });
 }
 function markActiveSwatch(hex) {
@@ -6123,10 +6128,10 @@ function updateFontSizeLabel() {
     scheduleBtnFit();
 }
 function changeFontSize(e) {
-    (currentFontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, currentFontSize + e))),
-        document.documentElement.style.setProperty("--font-size-base", currentFontSize + "px"),
-        store.setItem("fontSize", currentFontSize),
-        updateFontSizeLabel();
+    currentFontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, currentFontSize + e));
+    document.documentElement.style.setProperty("--font-size-base", currentFontSize + "px");
+    try { store.setItem("fontSize", currentFontSize); } catch (err) { swallow(err); }
+    updateFontSizeLabel();
 }
 // Preview text (code/text previews) has its own rem size, default 0.8rem, stored as "previewFontSize".
 const PREVIEW_FONT_DEFAULT = 0.8, PREVIEW_FONT_MIN = 0.5, PREVIEW_FONT_MAX = 2.4, PREVIEW_FONT_STEP = 0.1;
@@ -9013,7 +9018,7 @@ function setupEventListeners() {
     initBtnLabelFit();
     document.getElementById("skipDeadToggle").addEventListener("change", (e) => {
         skipDeadStreams = e.target.checked;
-        store.setItem(SKIPDEAD_KEY, skipDeadStreams ? "1" : "0");
+        try { store.setItem(SKIPDEAD_KEY, skipDeadStreams ? "1" : "0"); } catch (err) { swallow(err); }
     });
     document.getElementById("playlistToPlayerToggle").addEventListener("change", (e) => {
         playlistToPlayer = e.target.checked;
@@ -9033,15 +9038,15 @@ function setupEventListeners() {
     wireThumbSize();
     document.getElementById("compactDensityToggle").addEventListener("change", (e) => {
         document.body.classList.toggle("compact-density", e.target.checked);
-        store.setItem("compactDensity", e.target.checked ? "1" : "0");
+        try { store.setItem("compactDensity", e.target.checked ? "1" : "0"); } catch (err) { swallow(err); }
     });
     document.getElementById("zebraStripingToggle").addEventListener("change", (e) => {
         document.documentElement.classList.toggle("no-zebra", !e.target.checked);
-        store.setItem("zebraStriping", e.target.checked ? "1" : "0");
+        try { store.setItem("zebraStriping", e.target.checked ? "1" : "0"); } catch (err) { swallow(err); }
     });
     document.getElementById("extColorsToggle").addEventListener("change", (e) => {
         document.documentElement.classList.toggle("no-xc", !e.target.checked);
-        store.setItem("extColors", e.target.checked ? "1" : "0");
+        try { store.setItem("extColors", e.target.checked ? "1" : "0"); } catch (err) { swallow(err); }
     });
     const depthControl = document.getElementById("depthControl");
     if (depthControl) depthControl.addEventListener("click", (e) => {
@@ -9762,7 +9767,7 @@ function getCurrentItems() {
 function setView(e) {
     if (e === "recent" && currentView !== "recent") viewBeforeRecent = currentView;
     currentView = e;
-    if (e !== "recent") store.setItem("viewMode", e); // Recent is a look at the history, not a place to start from next time
+    if (e !== "recent") { try { store.setItem("viewMode", e); } catch (err) { swallow(err); } } // Recent is a look at the history, not a place to start from next time
     syncViewBtns();
     document.getElementById("treePanel").classList.toggle("visible", e === "tree" && !treeHidden);
     if (e === "tree") {
@@ -9813,7 +9818,11 @@ function viewBtnClick(v) {
     setView(v);
 }
 function setSortBy(e) {
-    (sortBy = e), store.setItem("sortBy", e), (LPAGE.page = 0), syncSortUI(), render();
+    sortBy = e;
+    try { store.setItem("sortBy", e); } catch (err) { swallow(err); }
+    LPAGE.page = 0;
+    syncSortUI();
+    render();
 }
 function getItemSize(item) {
     if (typeof item.size === "number") return item.size;
@@ -14083,12 +14092,12 @@ function recRender() {
     b.title = r ? "Recording. Show or hide the recording panel" : "Record this station and save it as audio files";
     b.setAttribute("aria-label", r ? "Recording in progress. Show or hide the recording panel" : "Record this station");
     const n = REC.items.length;
-    const dl = '<svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>';
+    const dl = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>';
     const saveBtn = n ? '<button type="button" class="playlist-btn" id="recSaveAllBtn" aria-label="Save recording" title="' + (n === 1 ? "Save the recording to your device" : "Save all recordings to your device as one zip file") + '">' + dl + (n === 1 ? '<span class="lbl-long">Save recording</span><span class="lbl-short">Save</span>' : '<span class="blabel">Save all ' + n + "</span>") + "</button>" : "";
     const listBtn = n > 1 ? '<button type="button" class="playlist-btn" id="recOpenBtn" aria-label="View list" title="See each recording and save them one at a time"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="blabel">View list</span></button>' : "";
     if (r) {
         const st = recStat(r);
-        const stopBtn = '<button type="button" class="playlist-btn rec-stop" id="recStopBtn" title="Stop recording and keep what was recorded" aria-label="Stop recording"><svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="blabel">Stop recording</span></button>';
+        const stopBtn = '<button type="button" class="playlist-btn rec-stop" id="recStopBtn" title="Stop recording and keep what was recorded" aria-label="Stop recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="blabel">Stop recording</span></button>';
         recSetPanel(p, '<span class="rec-live"><i class="rec-dot"></i>' + '<span class="lbl-long">Recording </span><span class="rec-time">' + st.time + '</span></span><span class="rec-meta" title="' + escapeHtml(st.meta) + '">' + recMetaHtml(st) + '</span><div class="rec-actions">' + saveBtn + stopBtn + "</div>");
     } else {
         const hint = REC.msg || (n ? "Recordings are kept in this browser until you press Clear. Save them to your device." : "");
@@ -14660,7 +14669,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
         el.volume = volToEl(currentVolume);
         el.onvolumechange = (ev) => {
             currentVolume = elToVol(ev.target.volume);
-            store.setItem(VOL_KEY, currentVolume);
+            try { store.setItem(VOL_KEY, currentVolume); } catch (err) { swallow(err); }
         };
         if (cors) setupAudioNormalization(el);
         attachEqButton(el);
@@ -16587,7 +16596,7 @@ async function openFile(filePath, fileType, fileName, plain) {
     };
     const wireSingleMedia = (el) => {
         el.volume = volToEl(currentVolume);
-        el.onvolumechange = (e) => { currentVolume = elToVol(e.target.volume); store.setItem(VOL_KEY, currentVolume); };
+        el.onvolumechange = (e) => { currentVolume = elToVol(e.target.volume); try { store.setItem(VOL_KEY, currentVolume); } catch (err) { swallow(err); } };
         setupAudioNormalization(el);
         attachEqButton(el);
         setupMediaSession(el, fileName);
@@ -16772,7 +16781,7 @@ function showUnavailable(containerEl, fileName, fileUrl, err, opts) {
         <div class="preview-unavailable">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>
           <h3>Preview not available</h3>
-          <p>${reason}</p>
+          <p>${escapeHtml(reason)}</p>
           ${actions.length ? `<div class="preview-actions">${actions.join("")}</div>` : ""}
           ${detail ? `<details class="preview-err-details"><summary>Technical details</summary><pre>${escapeHtml(String(detail).slice(0, 600))}</pre></details>` : ""}
         </div>
@@ -24179,9 +24188,15 @@ dbgBoot();
         } catch (e) {}
     }
     markSortActive();
-    new MutationObserver(markSortActive).observe(document.body, {
-        childList: true, subtree: true, attributes: true, attributeFilter: ["class"]
-    });
+    // ChildList only: a header's active column changes when headers or their arrows are
+    // rebuilt (which is what re-renders do), never from a bare class flip elsewhere —
+    // and the main list re-marks via syncSortUI() on every render anyway. rAF-batched so
+    // a burst of mutations costs one pass per frame, not one per batch.
+    var frame = 0;
+    new MutationObserver(function () {
+        if (frame) return;
+        frame = requestAnimationFrame(function () { frame = 0; markSortActive(); });
+    }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
