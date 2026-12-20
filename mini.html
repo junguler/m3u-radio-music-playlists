@@ -328,8 +328,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .tree-toggle svg { width: 11px; height: 11px; transition: transform 0.12s ease; }
 .tree-toggle.expanded svg { transform: rotate(90deg); }
-.tree-toggle.empty { visibility: hidden; }
-.tree-loading { padding-left: 2.2rem; color: var(--text-muted); font-size: 0.78rem; }
 
 /* ---- breadcrumb + rows ---- */
 .crumbs {
@@ -573,9 +571,18 @@ input[type="range"].seek::-moz-range-thumb {
     .overlay { padding: 0; }
     .modal { width: 100%; height: 100%; max-height: none; border: 0; }
 }
+@media (max-width: 460px) {
+    /* Everything in the header must shrink or truncate so no tool is clipped off-screen. */
+    .header h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .header h1 .sub { display: none; }
+    .hbtn { width: 2rem; height: 2rem; }
+    .search-box { min-width: 4rem; }
+}
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
     .spinner { animation-duration: 2.4s; }
+    /* The now-playing marquee never stops on its own; the ellipsis fallback already covers overflow. */
+    .mq.run, .mq.run.rtl { animation: none; }
 }
     
 /* =====================================================================================
@@ -583,20 +590,20 @@ input[type="range"].seek::-moz-range-thumb {
    rows, settings menu, small windows, richer file previews, player extras.
    Same rules as everything above: flat, hairline borders, square corners, purple accent.
    ===================================================================================== */
-:root { --zebra: rgba(255, 255, 255, 0.025); --success: #5bbf6a; --warning: #d9a441; --pv-size: 0.8rem; }
+:root { --zebra: rgba(255, 255, 255, 0.025); --pv-size: 0.8rem; }
 html[data-theme="light"] {
     --bg-primary: #ffffff; --bg-secondary: #f5f5f5; --bg-tertiary: #ececec; --bg-hover: #dddddd;
     --border-color: #d6d6d6; --text-primary: #1a1a1a; --text-secondary: #4d4d4d; --text-muted: #5c5c5c;
     --accent: #5b21b6; --accent-hover: #4c1a99; --accent-text: var(--accent);
     --accent-solid: var(--accent); --accent-solid-hover: var(--accent-hover); --on-accent: #ffffff;
-    --success: #256a29; --warning: #8a5a00; --danger: #b3261e; --border-strong: #8a8a8a;
+    --danger: #b3261e; --border-strong: #8a8a8a;
     --zebra: rgba(0, 0, 0, 0.03); color-scheme: light;
 }
 /* High contrast dark: black base, white text, cyan accent. */
 html[data-theme="hc-dark"] {
     --bg-primary: #000000; --bg-secondary: #000000; --bg-tertiary: #000000; --bg-hover: #262626;
     --border-color: #ffffff; --text-primary: #ffffff; --text-secondary: #ffffff; --text-muted: #a3a3a3;
-    --accent: #00ffff; --accent-hover: #33ffff; --on-accent: #000000; --success: #00ffff; --warning: #ff37cb;
+    --accent: #00ffff; --accent-hover: #33ffff; --on-accent: #000000;
     --danger: #ff4444; --accent-text: var(--accent); --accent-solid: var(--accent);
     --accent-solid-hover: var(--accent-hover); --border-strong: var(--border-color);
     --zebra: rgba(255, 255, 255, 0.06); color-scheme: dark;
@@ -605,7 +612,7 @@ html[data-theme="hc-dark"] {
 html[data-theme="hc-light"] {
     --bg-primary: #ffffff; --bg-secondary: #ffffff; --bg-tertiary: #ffffff; --bg-hover: #d9d9d9;
     --border-color: #000000; --text-primary: #000000; --text-secondary: #000000; --text-muted: #5c5c5c;
-    --accent: #0033cc; --accent-hover: #002299; --on-accent: #ffffff; --success: #006b2d; --warning: #8a4b00;
+    --accent: #0033cc; --accent-hover: #002299; --on-accent: #ffffff;
     --danger: #b00020; --accent-text: var(--accent); --accent-solid: var(--accent);
     --accent-solid-hover: var(--accent-hover); --border-strong: var(--border-color);
     --zebra: rgba(0, 0, 0, 0.06); color-scheme: light;
@@ -797,13 +804,13 @@ table.csv th { position: sticky; top: 0; }
 </head>
 <body>
     <header class="header">
-        <button id="treeToggle" title="Folders" aria-label="Toggle folder tree">
+        <button id="treeToggle" title="Folders" aria-label="Toggle folder tree" aria-expanded="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#121212"/><rect x="2" y="6" width="28" height="20" fill="#9b5de5"/><rect x="4.5" y="8" width="23" height="6" fill="#f1e9ff"/><rect x="6" y="9.2" width="11" height="1" fill="#6a3aa8"/><rect x="6" y="11.4" width="16" height="1" fill="#6a3aa8"/><rect x="23.5" y="9.2" width="2.5" height="2.5" fill="#ff5d8f"/><rect x="8" y="15" width="16" height="6.5" fill="#121212"/><circle cx="13" cy="18.25" r="2.7" fill="#9b5de5"/><circle cx="13" cy="18.25" r="1" fill="#121212"/><circle cx="19.5" cy="18.25" r="2.2" fill="#9b5de5"/><circle cx="19.5" cy="18.25" r=".9" fill="#121212"/><path d="M10 25.2L12 22.4H20L22 25.2Z" fill="#6a3aa8"/><circle cx="14" cy="23.8" r=".8" fill="#121212"/><circle cx="18" cy="23.8" r=".8" fill="#121212"/><circle cx="4.3" cy="24" r=".9" fill="#121212"/><circle cx="27.7" cy="24" r=".9" fill="#121212"/></svg>
         <h1><span class="tap" id="titleTap">File Viewer</span> <span class="sub">mini</span></h1>
         <div class="search-box"><input id="search" type="search" placeholder="Search   ( / )" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search files"><button type="button" id="searchClear" hidden aria-label="Clear search">&times;</button></div>
-        <span id="loadStatus">loading index…</span>
+        <span id="loadStatus" role="status">loading index…</span>
         <div class="hdr-btns">
             <button type="button" class="hbtn" id="favBtn" title="Favorites" aria-label="Favorites">STAR</button>
             <button type="button" class="hbtn" id="recentBtn" title="Recently opened" aria-label="Recently opened">CLOCK</button>
@@ -828,14 +835,14 @@ table.csv th { position: sticky; top: 0; }
                 <div class="modal-actions">
                     <button type="button" class="txt-btn hidden" id="srcBtn" title="Switch between rendered and source">Source</button>
                     <button type="button" class="icon-btn hidden" id="fitBtn" title="Actual size (1:1)" aria-label="Fit or actual size">FIT</button>
-                    <button id="playBtn" class="hidden" title="Play as playlist" aria-label="Play as playlist">
+                    <button type="button" id="playBtn" class="hidden" title="Play as playlist" aria-label="Play as playlist">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h10M3 12h6M3 18h6"/><circle cx="16" cy="18" r="2.5"/><path d="M18.5 18V6h3"/></svg>
                         Play
                     </button>
                     <button type="button" class="icon-btn" id="starBtn" title="Add to favorites" aria-label="Favorite">STAR</button>
                     <button type="button" class="icon-btn" id="linkBtn" title="Copy link" aria-label="Copy link">LINK</button>
                     <a class="icon-btn" id="dlBtn" title="Download" aria-label="Download" href="#" download>DOWNLOAD</a>
-                    <button class="icon-btn" id="closeBtn" title="Close (stops the player)" aria-label="Close">
+                    <button type="button" class="icon-btn" id="closeBtn" title="Close (stops the player)" aria-label="Close">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
@@ -862,7 +869,7 @@ function swallow(e) { /* silence is golden */ }
 const $ = (id) => document.getElementById(id);
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 function escapeHtml(e) {
-    return (e == null ? "" : String(e)).replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
+    return (e == null ? "" : String(e)).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 function formatTime(seconds) {
     if (!isFinite(seconds) || seconds < 0) return "--:--";
@@ -891,11 +898,11 @@ let currentVolume = 0.25;
     if (!isNaN(v) && v >= 0 && v <= 1) currentVolume = v;
 })();
 
-async function fetchWithTimeout(url, opts, ms, outerSignal) {
+async function fetchWithTimeout(url, opts, ms) {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), ms || 10000) : 0;
     try {
-        return await fetch(url, Object.assign({}, opts || {}, outerSignal ? { signal: outerSignal } : ctl ? { signal: ctl.signal } : {}));
+        return await fetch(url, Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {}));
     } finally {
         if (timer) clearTimeout(timer);
     }
@@ -1045,6 +1052,9 @@ async function graftFromApi(node, pathStr) {
 }
 
 let fullIndexPromise = Promise.resolve();
+// Bumped whenever the tree changes, so the search index is rebuilt. Declared here, above its
+// first callers (graftFromApi / loadIndex), instead of with the list-view state further down.
+let indexVersion = 0;
 async function ensureChildren(node, pathStr) {
     if (node.children) return node.children;
     if (!fullIndexReady) {
@@ -1933,6 +1943,9 @@ function loadHlsEngine() {
                 else reject(new Error("HLS engine did not load"));
             } catch (err) { reject(err); }
         });
+        // A failed compile must not pin the rejection forever: clear the memo so the next
+        // play attempt rebuilds the engine instead of returning the same rejected promise.
+        hlsLoading.catch(() => { hlsLoading = null; });
     }
     return hlsLoading;
 }
@@ -2463,13 +2476,38 @@ document.addEventListener("click", (e) => {
 });
 
 /* ------------------------------ small windows (keys, preview an index) ------------------------------ */
+// Focus bookkeeping for the small .overlay.win dialogs: remember the element that had focus
+// when a window opens and put focus back on it when the window closes (the same contract the
+// file-preview modal already follows with modalReturnFocus).
+function winOpened(w) { w._returnFocus = document.activeElement; }
+function winClosed(w) {
+    const el = w._returnFocus;
+    w._returnFocus = null;
+    if (el && document.contains(el)) {
+        try { el.focus(); } catch (e) { /* trigger may have been removed */ }
+    }
+}
 function makeWindow(id, title, bodyHtml) {
     const w = document.createElement("div");
+    // These windows sit on the full-screen .overlay treatment and behave like modal dialogs,
+    // so they carry aria-modal="true" and trap Tab focus just like the file-preview modal.
     w.className = "overlay win"; w.id = id; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
     w.innerHTML = '<div class="modal"><div class="modal-header"><div class="modal-title">' + escapeHtml(title) + '</div><div class="modal-actions"><button type="button" class="icon-btn" data-win-close aria-label="Close" title="Close">' + icons.close + '</button></div></div><div class="modal-body">' + bodyHtml + "</div></div>";
     w.addEventListener("click", (e) => {
-        if (e.target.closest && e.target.closest("[data-win-close]")) { w.classList.remove("active"); return; }
-        if (e.target === w && store.getItem("closeOutside") === "1") w.classList.remove("active");
+        if (e.target.closest && e.target.closest("[data-win-close]")) { w.classList.remove("active"); winClosed(w); return; }
+        if (e.target === w && store.getItem("closeOutside") === "1") { w.classList.remove("active"); winClosed(w); }
+    });
+    /* Tab trap: while the window is open, keyboard focus stays inside it (aria-modal="true"). */
+    w.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || !w.classList.contains("active")) return;
+        const focusables = Array.from(w.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]'))
+            .filter((el) => !el.disabled && el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const inside = w.contains(document.activeElement);
+        if (!inside || (!e.shiftKey && document.activeElement === last)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     });
     document.body.appendChild(w);
     return w;
@@ -2484,7 +2522,7 @@ const keysWin = makeWindow("keysWin", "Keyboard shortcuts",
     "<tr><td>ext:m3u</td><td>Only these extensions (comma list)</td></tr><tr><td>size:&gt;1mb</td><td>Size filter (&gt;, &lt;, or a..b)</td></tr>" +
     "<tr><td>newer:7d</td><td>Changed within 7d / 2w / 3m / 1y (older: too)</td></tr><tr><td>in:jazz</td><td>Match inside the whole path</td></tr>" +
     "<tr><td>type:folder</td><td>Folders or files only</td></tr><tr><td>-word</td><td>Leave out matches</td></tr><tr><td>sort:size</td><td>name, size, new, old</td></tr></table>");
-$("keysBtn").addEventListener("click", () => keysWin.classList.add("active"));
+$("keysBtn").addEventListener("click", () => { winOpened(keysWin); keysWin.classList.add("active"); keysWin.querySelector("[data-win-close]").focus(); });
 
 /* Escape closes the topmost thing; "/" jumps to search. */
 document.addEventListener("keydown", (e) => {
@@ -2492,7 +2530,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
         if (settingsMenu.classList.contains("open")) { toggleSettings(false); return; }
         const wins = Array.from(document.querySelectorAll(".overlay.win.active"));
-        if (wins.length) { wins[wins.length - 1].classList.remove("active"); return; }
+        if (wins.length) { const w = wins[wins.length - 1]; w.classList.remove("active"); winClosed(w); return; }
         const ov = document.querySelector(".ov.open");
         if (ov) { ov.classList.remove("open"); return; }
         if (document.activeElement === $("search") && $("search").value) { $("search").value = ""; onSearchInput(); return; }
@@ -2510,7 +2548,6 @@ document.addEventListener("keydown", (e) => {
    ADDITIONS (v2): list views. Folder list with sortable columns, fuzzy search with
    operators, favorites (export as m3u), recently opened.
    ===================================================================================== */
-let indexVersion = 0;               // bumped whenever the tree changes, so the search index is rebuilt
 let viewMode = "folder";            // "folder" | "favs" | "recent"
 let searchQuery = "";
 let sortKey = store.getItem("sortKey") || "name";
@@ -2751,7 +2788,7 @@ function renderMain() {
         entries = folderEntries();
         sortable = true;
     }
-    bar.innerHTML = note || tools ? '<span class="note">' + escapeHtml(note) + "</span>" + tools : "";
+    bar.innerHTML = note || tools ? '<span class="note" role="status">' + escapeHtml(note) + "</span>" + tools : "";
     if (!entries.length) {
         sbar.innerHTML = "";
         rows.innerHTML = '<div class="empty-note">' + (q ? "Nothing matches that search." : viewMode === "favs" ? "No favorites yet. Use the star on any file or folder." : viewMode === "recent" ? "Nothing opened yet." : "This folder is empty or not loaded yet.") + "</div>";
@@ -2799,13 +2836,18 @@ function syncFavUi() {
 }
 
 /* Leaving search / favorites / recent for a plain folder (called by navigateTo). */
+function clearSearchUI() {
+    searchQuery = "";
+    $("search").value = "";
+    $("searchClear").hidden = true;
+}
 function exitSpecialViews() {
     viewMode = "folder";
-    if (searchQuery) { searchQuery = ""; $("search").value = ""; $("searchClear").hidden = true; }
+    if (searchQuery) clearSearchUI();
     $("favBtn").classList.remove("on"); $("recentBtn").classList.remove("on");
 }
 function setView(mode) {
-    if (searchQuery) { searchQuery = ""; $("search").value = ""; $("searchClear").hidden = true; }
+    if (searchQuery) clearSearchUI();
     viewMode = viewMode === mode ? "folder" : mode;
     rowLimit = 500;
     $("favBtn").classList.toggle("on", viewMode === "favs");
@@ -2844,6 +2886,14 @@ function exportFavoritesM3u() {
     a.download = "favorites.m3u";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* The folder panel is also closed automatically when a folder is picked, so every path that
+   opens or closes #treePanel goes through this helper, which keeps #treeToggle's
+   aria-expanded attribute in sync with the panel's real state. */
+function setTreePanel(open) {
+    $("treePanel").classList.toggle("open", !!open);
+    $("treeToggle").setAttribute("aria-expanded", String(!!open));
 }
 
 /* ------------------------------ clicks ------------------------------ */
@@ -2886,7 +2936,7 @@ document.addEventListener("click", (e) => {
     if (treeItem) {
         const p = treeItem.getAttribute("data-path");
         navigateTo(p ? p.split("/") : []);
-        $("treePanel").classList.remove("open");
+        setTreePanel(false);
         return;
     }
     const row = t.closest(".row");
@@ -2898,9 +2948,18 @@ document.addEventListener("click", (e) => {
     }
 });
 document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("row")) e.target.click();
+    const onActionRow = e.target.classList && (e.target.classList.contains("row") || e.target.classList.contains("ov-row"));
+    if (!onActionRow) return;
+    // Enter activates; Space is the secondary activation key on role="button" rows
+    // (real buttons nested inside keep their native Space behavior: focus never sits on the row then).
+    if ((e.key === "Enter" || e.key === " ") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        e.target.click();
+    }
 });
-$("treeToggle").addEventListener("click", () => $("treePanel").classList.toggle("open"));
+$("treeToggle").addEventListener("click", () => {
+    setTreePanel(!$("treePanel").classList.contains("open"));
+});
 
 /* =====================================================================================
    ADDITIONS (v2): file previews. Text (as before), Markdown (rendered, View source),
@@ -3117,6 +3176,7 @@ async function openFile(node, path) {
     const body = $("modalBody");
     body.classList.add("scrollable");
     body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+    modalReturnFocus = document.activeElement;
     $("modal").classList.add("active");
     $("closeBtn").focus();
     if (node.missing) { showUnavailable(body, node.name, urls[0], { status: 404 }); return; }
@@ -3152,6 +3212,7 @@ async function openFile(node, path) {
         showUnavailable(body, node.name, urls[0], e);
     }
 }
+let modalReturnFocus = null;   // trigger element, restored when the modal closes
 function closeModal() {
     ++openSeq;
     if (typeof REC !== "undefined" && REC.on) REC.autoSave = true;
@@ -3160,9 +3221,25 @@ function closeModal() {
     closeOverlays();
     $("modal").classList.remove("active");
     $("modalBody").innerHTML = "";
+    if (modalReturnFocus && document.contains(modalReturnFocus)) {
+        try { modalReturnFocus.focus(); } catch (e) { /* trigger may have been removed */ }
+    }
+    modalReturnFocus = null;
 }
 $("closeBtn").addEventListener("click", closeModal);
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal") && store.getItem("closeOutside") === "1") closeModal(); });
+/* Tab trap: while the modal is open, keyboard focus stays inside it (aria-modal="true"). */
+$("modal").addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || !$("modal").classList.contains("active")) return;
+    const focusables = Array.from($("modal").querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]'))
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const inside = $("modal").contains(document.activeElement);
+    if (!inside || (!e.shiftKey && document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+});
 $("srcBtn").addEventListener("click", () => { if (currentFile && currentFile.text != null) { currentFile.src = !currentFile.src; renderTextKind(); } });
 $("fitBtn").addEventListener("click", () => {
     const w = $("modalBody").querySelector(".imgwrap");
@@ -3585,7 +3662,7 @@ async function azuraCastNowPlaying(streamUrl, signal) {
     if (!slug && Array.isArray(data)) {
         if (data.length === 1) candidate = data[0];
         else {
-            const currentPath = u.pathname.replace(/\/$/, "");
+            const npPath = u.pathname.replace(/\/$/, "");
             const matches = data.filter((entry) => {
                 const station = entry && (entry.station || entry);
                 const urls = [
@@ -3597,8 +3674,8 @@ async function azuraCastNowPlaying(streamUrl, signal) {
                 }
                 return urls.some((value) => {
                     if (!value) return false;
-                    try { return new URL(value, u.origin).pathname.replace(/\/$/, "") === currentPath; }
-                    catch (e) { return String(value).replace(/\/$/, "") === currentPath; }
+                    try { return new URL(value, u.origin).pathname.replace(/\/$/, "") === npPath; }
+                    catch (e) { return String(value).replace(/\/$/, "") === npPath; }
                 });
             });
             candidate = matches.length === 1 ? matches[0] : null;
@@ -4140,7 +4217,8 @@ function updateRecUi() {
         const lb = l.querySelector(".lb");
         if (lb) lb.textContent = "Files (" + REC.list.length + ")";
     }
-    if ($("ov") && $("ov").classList.contains("open") && $("ovTitle").textContent.indexOf("Recordings") === 0 && !REC.on) { /* list is redrawn by its own actions */ }
+    // If the recordings overlay is open and recording has stopped, its list is redrawn
+    // by its own actions — nothing to refresh here.
 }
 function saveRecEntry(entry) {
     const a = document.createElement("a");
@@ -4399,7 +4477,7 @@ onTaps(document.querySelector(".header .logo"), 5, 5000, () => dbgSetOn(!DBG.on)
    ===================================================================================== */
 const PREVIEW = { active: false, saved: null, busy: false, url: "", label: "" };
 const pvWin = makeWindow("pvWin", "Preview an index",
-    '<div class="pv-actions" id="pvPresets"><button type="button" data-pv="junguler/placeholder">placeholder</button><button type="button" data-pv="junguler/m3u-radio-music-playlists">m3u-repo</button></div>' +
+    '<div class="pv-actions"><button type="button" data-pv="junguler/placeholder">placeholder</button><button type="button" data-pv="junguler/m3u-radio-music-playlists">m3u-repo</button></div>' +
     '<label class="pv-label" for="pvJson">Index JSON link</label>' +
     '<input class="pv-input" id="pvJson" type="text" inputmode="url" placeholder="user/repo   (or a full link to its file_index.json)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
     '<label class="pv-label" for="pvFiles">Load files from <span>(optional)</span></label>' +
@@ -4510,6 +4588,7 @@ function openPreviewWin() {
     $("pvStop").hidden = !PREVIEW.active;
     $("pvLoad").textContent = PREVIEW.active ? "Load another" : "Load";
     pvStatus(PREVIEW.active ? "Previewing " + PREVIEW.label + "\nFiles are read from " + SRC.raw : "");
+    winOpened(pvWin);
     pvWin.classList.add("active");
     setTimeout(() => $("pvJson").focus(), 30);
 }
