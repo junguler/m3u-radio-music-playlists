@@ -1564,6 +1564,9 @@ body { margin: 0; overflow: hidden; }
 .sa-empty { margin: auto; max-width: 32rem; padding: 2rem 1rem; text-align: center; color: var(--text-secondary); line-height: 1.5; }
 .sa-empty h2 { margin: 0 0 0.5rem; color: var(--text-primary); font-size: 1.15rem; }
 .sa-empty p { margin: 0; }
+.sa-empty .sa-library-prompt { margin-top: 0.45rem; font-size: 0.8rem; }
+.sa-empty .sa-library-prompt button { border: 0; padding: 0; background: none; color: var(--accent-text, var(--accent)); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sa-empty .sa-library-prompt button:hover { color: var(--accent-hover); }
 .sa-empty .sa-row { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 1.25rem; }
 
 /* Import dialogs */
@@ -1981,7 +1984,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
     <input type="file" id="saFileInput" class="sr-only" multiple accept="audio/*,video/*,.m3u,.m3u8,.pls,.xspf,.asx,.wax,.wvx,.wpl,.ram,.csv,.tsv,.json,.txt,.mp3,.aac,.m4a,.ogg,.opus,.flac,.wav,.mp4,.webm,.mkv" tabindex="-1" aria-hidden="true" />
     <input type="file" id="saM3uInput" class="sr-only" multiple accept=".m3u,.m3u8,.pls,.xspf,.asx,.wax,.wvx,.wpl,.ram,.rpm,.csv,.tsv,.txt,.json,audio/x-mpegurl,application/vnd.apple.mpegurl" tabindex="-1" aria-hidden="true" />
     <input type="file" id="saDirInput" class="sr-only" webkitdirectory directory multiple tabindex="-1" aria-hidden="true" />
-    <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Add something to play. Drop files, playlists or a whole folder anywhere on this window.</p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">M3U</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
+    <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Add something to play. Drop files, playlists or a whole folder anywhere on this window.</p><p class="sa-library-prompt">Need a playlist? <button type="button" data-act="saApi" aria-label="Browse the radio playlist library">Browse the radio library.</button></p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">M3U</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
     <div id="srAnnouncer" class="sr-only" aria-live="polite" role="status"></div>
 <script>
 "use strict";
@@ -10861,8 +10864,9 @@ function categoryForName(name) {
 // An "API" here is a static JSON site such as the m3u REST API: an index.json lists endpoints and every endpoint is one playlist (a genre).
 // No schema is assumed. The index is searched for links to .json files of the same site, so any layout that lists its endpoints works.
 // Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
-// One catalogue reader feeds both entry points: "Load extra source" (a visitor feature, opens as a virtual folder, see apiLibrary)
-// and the hidden five-tap preview (see loadRadioApiIndex). Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
+// One catalogue reader powers the built-in API button and custom API links through loadExtraSource, plus the hidden five-tap preview.
+// Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
+const M3U_REST_API_INDEX_URL = "https://junguler.github.io/m3u-rest-api/api/index.json";
 const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
 const API_STATS = { url: "", name: "", count: 0, unit: "playlists", opened: 0, failed: 0, last: "" };
@@ -12171,8 +12175,8 @@ function showLibrary(l) {
 }
 function libRender() {
     const f = $("saLibFilter").value.trim().toLowerCase(), rows = libRows.filter((p) => !f || p.toLowerCase().includes(f));
-    $("saLibList").innerHTML = rows.slice(0, 500).map((p) => `<button type="button" data-p="${escapeHtml(p)}" title="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join("") || '<button type="button" disabled>No match</button>';
-    $("saLibCount").textContent = rows.length > 500 ? `Showing 500 of ${rows.length}. Type to narrow it down.` : `${rows.length} item${rows.length === 1 ? "" : "s"}`;
+    $("saLibList").innerHTML = rows.slice(0, 10000).map((p) => `<button type="button" data-p="${escapeHtml(p)}" title="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join("") || '<button type="button" disabled>No match</button>';
+    $("saLibCount").textContent = rows.length > 10000 ? `Showing 10000 of ${rows.length}. Type to narrow it down.` : `${rows.length} item${rows.length === 1 ? "" : "s"}`;
 }
 async function libOpen(path) {
     const ent = lib.files.get(path), name = path.split("/").pop();
@@ -12222,6 +12226,7 @@ function wireImport() {
         saDir: () => $("saDirInput").click(),
         saM3u: () => $("saM3uInput").click(),
         saLink: () => { openDialog("saLinkModal", "saLinkInput"); },
+        saApi: () => importLink(M3U_REST_API_INDEX_URL),
         saGit: () => openGit()
     };
     document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && acts[b.dataset.act]) { e.preventDefault(); acts[b.dataset.act](); } });
