@@ -14,8 +14,8 @@
         var savedTheme = ls.getItem("theme");
         var hasManualColor = /^#[0-9a-f]{6}$/i.test(ls.getItem("customColor") || "");
         // Respect every saved theme choice; only an unconfigured install defaults to Vivid.
-        var pref = themeNames.indexOf(savedTheme) >= 0 ? savedTheme : (savedTheme === null && !hasManualColor ? "vivid" : "dark");
-        if (savedTheme === null && !hasManualColor) ls.setItem("theme", "vivid");
+        var pref = themeNames.indexOf(savedTheme) >= 0 ? savedTheme : (savedTheme === null && !hasManualColor ? "auto" : "dark");
+        if (savedTheme === null && !hasManualColor) ls.setItem("theme", "auto");
         var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
         var light = !!(media && media.matches);
         var resolved = pref === "auto" || pref === "vivid" ? (light ? "light" : "dark") : pref;
@@ -2277,7 +2277,7 @@ function themePref() {
         store.setItem("theme", "dark"); // Migrate legacy custom-color installs before the color can be reset.
         return "dark";
     }
-    return "vivid";
+    return "auto";
 }
 function themeResolved() {
     const p = themePref();

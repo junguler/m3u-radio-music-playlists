@@ -54,7 +54,7 @@
         var resetDefaults = ls.getItem("viewerDefaultsPending") === "1";
         var hasSavedState = savedKeys.some(function (key) { return ls.getItem(key) !== null; });
         if (!hasSavedState || resetDefaults) {
-            ls.setItem("theme", "vivid");
+            ls.setItem("theme", "auto");
             // Vivid starts as a deep violet in dark mode; light-mode users keep the brighter violet.
             var prefersLight = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
             ls.setItem("themeCustomColor", prefersLight ? "#9b5de5" : "#542776");
