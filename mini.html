@@ -13,7 +13,7 @@
         var themeNames = ["auto", "dark", "light", "hc-dark", "hc-light", "vivid"];
         var savedTheme = ls.getItem("theme");
         var hasManualColor = /^#[0-9a-f]{6}$/i.test(ls.getItem("customColor") || "");
-        // Respect every saved theme choice; only an unconfigured install defaults to Vivid.
+        // Respect every saved theme choice; only an unconfigured install defaults to Auto.
         var pref = themeNames.indexOf(savedTheme) >= 0 ? savedTheme : (savedTheme === null && !hasManualColor ? "auto" : "dark");
         if (savedTheme === null && !hasManualColor) ls.setItem("theme", "auto");
         var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
@@ -23,7 +23,7 @@
 
         var randomSetting = ls.getItem("miniRandomColor");
         // Rotation is dormant outside Vivid and never overrides a saved custom accent.
-        var rotate = randomSetting === null ? (pref === "vivid" && !hasManualColor) : randomSetting === "1";
+        var rotate = randomSetting === null ? (!hasManualColor && (savedTheme === null || pref === "vivid")) : randomSetting === "1";
         if (randomSetting === null) ls.setItem("miniRandomColor", rotate ? "1" : "0");
 
         function hsl(color) {
@@ -226,7 +226,7 @@
     <meta name="description" content="Small file viewer and radio player: tree/list, search, favorites, Auto, Dark, Light, high-contrast and Vivid themes, custom accent colors, text/markdown/image previews, playlist player with now-playing titles, loudness leveling and recording." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='2' y='6' width='28' height='20' fill='%239b5de5'/%3E%3Crect x='4.5' y='8' width='23' height='6' fill='%23f1e9ff'/%3E%3Crect x='6' y='9.2' width='11' height='1' fill='%236a3aa8'/%3E%3Crect x='6' y='11.4' width='16' height='1' fill='%236a3aa8'/%3E%3Crect x='23.5' y='9.2' width='2.5' height='2.5' fill='%23ff5d8f'/%3E%3Crect x='8' y='15' width='16' height='6.5' fill='%23121212'/%3E%3Ccircle cx='13' cy='18.25' r='2.7' fill='%239b5de5'/%3E%3Ccircle cx='13' cy='18.25' r='1' fill='%23121212'/%3E%3Ccircle cx='19.5' cy='18.25' r='2.2' fill='%239b5de5'/%3E%3Ccircle cx='19.5' cy='18.25' r='.9' fill='%23121212'/%3E%3Cpath d='M10 25.2L12 22.4H20L22 25.2Z' fill='%236a3aa8'/%3E%3Ccircle cx='14' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='18' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='4.3' cy='24' r='.9' fill='%23121212'/%3E%3Ccircle cx='27.7' cy='24' r='.9' fill='%23121212'/%3E%3C/svg%3E" />
     <style>
-/* The mini keeps its flat look; Vivid is the fresh-install default and an optional selectable palette. */
+/* The mini keeps its flat look; Auto is the fresh-install default and Vivid remains optional. */
 :root {
     --bg-primary: #121212;
     --bg-secondary: #1a1a1a;

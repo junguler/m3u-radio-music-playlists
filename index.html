@@ -55,7 +55,7 @@
         var hasSavedState = savedKeys.some(function (key) { return ls.getItem(key) !== null; });
         if (!hasSavedState || resetDefaults) {
             ls.setItem("theme", "auto");
-            // Vivid starts as a deep violet in dark mode; light-mode users keep the brighter violet.
+            // The rotation seed is deep violet in dark mode and brighter violet in light mode.
             var prefersLight = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
             ls.setItem("themeCustomColor", prefersLight ? "#9b5de5" : "#542776");
             ls.setItem("themeColorIntensity", "100");
