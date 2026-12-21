@@ -454,7 +454,6 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .player-time.is-behind { cursor: pointer; text-decoration: underline dotted; }
 .player-time, .player-vol { font-size: 0.75rem; color: var(--text-secondary); min-width: 2.5rem; text-align: center; user-select: none; }
  .player-info-btn { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.375rem; background: var(--control-surface); border: var(--bw) solid var(--border-color); border-radius: var(--radius); color: var(--on-control); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
-.player-close-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) {
 .player-info-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
@@ -4644,9 +4643,7 @@ function mountPlayerTool(id, cls, svg, label, val, ctlRow) {
     b.id = id;
     b.className = "playlist-btn " + cls + (inBar ? " bar-tool" : "");
     b.innerHTML = svg + (val === undefined ? "" : '<span class="btn-val">' + val + "</span>") + (inBar ? '<span class="btn-txt">' + label + "</span>" : "");
-    const closeDivider = !inBar && host.querySelector("#playerCloseDivider");
-    if (closeDivider) host.insertBefore(b, closeDivider);
-    else host.appendChild(b);
+    host.appendChild(b);
     return b;
 }
 // Per-slot analysis of a decoded buffer: mean loudness (dB) and the sum of loudness rises between 50 ms frames, per second.
@@ -5370,8 +5367,6 @@ function playerControlsHTML() {
             <button type="button" class="playlist-btn" id="volDownBtn" title="Volume down" aria-label="Decrease volume">${icons.volDownCtl}</button>
             <span class="player-vol" id="playerVolLabel" aria-live="polite">25%</span>
             <button type="button" class="playlist-btn" id="volUpBtn" title="Volume up" aria-label="Increase volume">${icons.volUpCtl}</button>
-            <span class="player-divider" id="playerCloseDivider" aria-hidden="true"></span>
-            <button type="button" class="playlist-btn player-close-btn" id="playerCloseBtn" title="Close player and return to the default state" aria-label="Close player and return to the default state">${icons.close}</button>
           </div>
         </div>
       `;
@@ -5643,11 +5638,6 @@ function wireFileTools(mediaEl) {
     const abBtn = mountPlayerTool("playerAbBtn", "player-ab-btn", icons.abCtl, "A-B", "", ctlRow);
     const spBtn = mountPlayerTool("playerSpeedBtn", "player-speed-btn", icons.speedCtl, "Speed", "1\u00d7", ctlRow);
     if (!abBtn || !spBtn) return;
-    // Keep Close immediately after Speed in whichever toolbar currently hosts the optional playback tools.
-    if (abBtn.parentElement === document.getElementById("playlistBar")) {
-        const closeDivider = document.getElementById("playerCloseDivider"), closeBtn = document.getElementById("playerCloseBtn");
-        if (closeDivider && closeBtn) { closeDivider.remove(); closeBtn.remove(); abBtn.parentElement.append(closeDivider, closeBtn); }
-    }
     abBtn.setAttribute("aria-pressed", "false");
     spBtn.setAttribute("aria-label", "Playback speed");
     const abVal = abBtn.querySelector(".btn-val"), spVal = spBtn.querySelector(".btn-val");
@@ -9615,7 +9605,6 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
         setupMediaSession(el, title);
         wireMediaControls(el);
         document.getElementById("streamInfoBtn").addEventListener("click", copyStreamInfo);
-        document.getElementById("playerCloseBtn").addEventListener("click", resetPlayer);
         if (kind === "audio") {
             wirePlayerIconTap(n, session);
         }
