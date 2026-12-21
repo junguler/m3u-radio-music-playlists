@@ -10674,7 +10674,7 @@ function lpBar(page, n) {
         next: '<path d="M8 5l8 7-8 7"/>',
         last: '<path d="M19 5v14 M6 5l8 7-8 7"/>'
     };
-    const b = (act, label, text, off) => `<button type="button" class="modal-btn text-btn lp-btn" data-pg="${act}" title="${label}" aria-label="${label}"${off ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${glyphs[act]}</svg></button>`;
+    const b = (act, label, text, off) => `<button type="button" class="modal-btn lp-btn" data-pg="${act}" title="${label}" aria-label="${label}"${off ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${glyphs[act]}</svg></button>`;
     return `<nav class="lp-bar" aria-label="Pages of this folder">${b("first", "First page", "\u00ab", page === 0)}${b("prev", "Previous page", "\u2039", page === 0)}<label class="lp-pos">Page <input class="lp-in" type="text" inputmode="numeric" value="${page + 1}" style="width:${String(pages).length + 1}ch" aria-label="Page number, 1 to ${pages}"> of ${pages.toLocaleString()}</label>${b("next", "Next page", "\u203a", page >= pages - 1)}${b("last", "Last page", "\u00bb", page >= pages - 1)}<span class="lp-range">${from.toLocaleString()}\u2013${to.toLocaleString()} of ${n.toLocaleString()}</span></nav>`;
 }
 const mainPaged = () => !searchQuery && !!document.querySelector("#main .lp-bar");
