@@ -458,6 +458,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .player-info-btn:hover { background: var(--control-surface-hover); border-color: var(--accent); }
 }
 .player-info-btn svg { width: 16px; height: 16px; }
+.player-close-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .player-eq-btn { right: auto; left: 0.5rem; }
 .player-eq-btn.eq-on { border-color: var(--accent-on-control, var(--accent)); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 .eq-panel { position: absolute; top: 2.9rem; left: 0.5rem; right: 0.5rem; z-index: 6; max-height: min(calc(100% - 3.4rem), calc(100dvh - 8rem)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0.4rem 0.5rem 0.5rem; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-lg); color: var(--text-primary); display: flex; flex-direction: column; gap: 0.35rem; }
@@ -1646,6 +1647,8 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                 <button type="button" class="playlist-btn" id="playlistSongs" hidden title="Songs you heard" aria-label="Songs you heard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="8" cy="18" r="3"/><path d="M11 18V4l7 3"/></svg><span class="btn-txt">Songs</span></button>
                 <button type="button" class="playlist-btn" id="playlistQuality" hidden aria-haspopup="menu" aria-expanded="false" title="Quality" aria-label="Choose the stream quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h18v14H3zM8 9v6M16 9v6M8 12h8"/></svg><span class="btn-txt">Quality</span></button>
                 <button type="button" class="playlist-btn" id="playlistRec" hidden title="Record this station and save it as audio files" aria-label="Record this station"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span class="btn-txt">Record</span></button>
+                <span class="player-divider" id="playerCloseDivider" aria-hidden="true"></span>
+                <button type="button" class="playlist-btn player-close-btn bar-tool" id="playerCloseBtn" title="Close player and return to the default state" aria-label="Close player and return to the default state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg><span class="btn-txt">Close</span></button>
             </div>
             <div class="modal-main">
                 <aside class="gallery-rail" id="galleryRail" aria-label="Playlist">
@@ -4646,7 +4649,9 @@ function mountPlayerTool(id, cls, svg, label, val, ctlRow) {
     b.id = id;
     b.className = "playlist-btn " + cls + (inBar ? " bar-tool" : "");
     b.innerHTML = svg + (val === undefined ? "" : '<span class="btn-val">' + val + "</span>") + (inBar ? '<span class="btn-txt">' + label + "</span>" : "");
-    host.appendChild(b);
+    const closeDivider = inBar && host.querySelector("#playerCloseDivider");
+    if (closeDivider) host.insertBefore(b, closeDivider);
+    else host.appendChild(b);
     return b;
 }
 // Per-slot analysis of a decoded buffer: mean loudness (dB) and the sum of loudness rises between 50 ms frames, per second.
@@ -12221,6 +12226,7 @@ async function ghFind() {
 function wireImport() {
     const pick = (id, fn) => $(id).addEventListener("change", (e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) fn(f); });
     pick("saFileInput", importFiles); pick("saM3uInput", importFiles); pick("saDirInput", importFiles);
+    $("playerCloseBtn").addEventListener("click", resetPlayer);
     const acts = {
         saFiles: () => $("saFileInput").click(),
         saDir: () => $("saDirInput").click(),
