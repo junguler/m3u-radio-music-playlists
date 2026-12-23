@@ -37,7 +37,8 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/viewer-tools" --no-save \
             --package-lock=false --ignore-scripts --no-audit --no-fund \
-            html-minifier-terser@7.2.0 parse5@7.2.1 postcss@8.5.6
+            html-minifier-terser@7.2.0 parse5@7.2.1 postcss@8.5.6 \
+            terser@5.31.6 clean-css@5.3.3
 
       - name: Validate and minify HTML files
         run: |
@@ -176,41 +177,78 @@ jobs:
           })().catch(e => { console.error(e); process.exitCode = 1; });
           NODE
 
-      - name: Validate standalone JavaScript and CSS
+      - name: Validate and minify standalone JavaScript and CSS
         run: |
           set -euo pipefail
           node <<'NODE'
           const fs = require("node:fs");
           const path = require("node:path");
           const { spawnSync } = require("node:child_process");
-          const postcss = require(path.join(process.env.RUNNER_TEMP, "viewer-tools", "node_modules", "postcss"));
 
-          let js = 0, css = 0;
-          function walk(dir) {
+          const tool = name => require(path.join(process.env.RUNNER_TEMP, "viewer-tools", "node_modules", name));
+          const postcss = tool("postcss");
+          const { minify } = tool("terser");
+          const CleanCSS = tool("clean-css");
+
+          function files(dir) {
+            const out = [];
             for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
               if ([".git", "node_modules"].includes(e.name)) continue;
               const p = path.join(dir, e.name);
-              if (e.isDirectory()) walk(p);
-              else if (e.isFile() && /\.(js|mjs|cjs)$/i.test(e.name)) {
-                let r;
-                if (/\.(js|mjs|cjs)$/.test(e.name)) {
-                  r = spawnSync(process.execPath, ["--check", p], { encoding: "utf8" });
-                } else {
-                  const mode = /\.mjs$/i.test(p) ? "module" : "commonjs";
-                  r = spawnSync(process.execPath, ["--check", `--input-type=${mode}`],
-                    { input: fs.readFileSync(p, "utf8"), encoding: "utf8" });
-                }
-                if (r.status !== 0) throw Error(`${p}: JavaScript syntax error: ${r.stderr || r.error}`);
-                js++;
-              } else if (e.isFile() && /\.css$/i.test(e.name)) {
-                postcss.parse(fs.readFileSync(p, "utf8"), { from: p });
-                css++;
-              }
+              if (e.isDirectory()) out.push(...files(p));
+              else if (e.isFile() && /\.(js|mjs|cjs|css)$/i.test(e.name)) out.push(p);
             }
+            return out.sort();
           }
 
-          walk(".");
-          console.log(`Validated ${js} standalone JavaScript files and ${css} CSS files`);
+          // Build and maintenance scripts are validated but never rewritten; the rest are site assets.
+          const keepAsIs = file => file.startsWith(".github" + path.sep) ||
+            ["generate_index.js", "set-default-theme.js"].includes(file);
+
+          function checkJs(code, file, isModule) {
+            const r = spawnSync(process.execPath, ["--check", `--input-type=${isModule ? "module" : "commonjs"}`],
+              { input: code, encoding: "utf8" });
+            if (r.status !== 0) throw Error(`${file}: JavaScript syntax error: ${r.stderr || r.error}`);
+          }
+
+          (async () => {
+            let count = 0, before = 0, after = 0;
+            for (const file of files(".")) {
+              const source = fs.readFileSync(file, "utf8");
+              const isCss = /\.css$/i.test(file);
+              const isModule = /\.mjs$/i.test(file) ||
+                (!/\.cjs$/i.test(file) && /^\s*(import\s|import\{|export\s|export\{)/m.test(source));
+              if (isCss) postcss.parse(source, { from: file });
+              else checkJs(source, file, isModule);
+
+              // Already-minified files are also left as they are.
+              if (keepAsIs(file) || /\.min\.(js|css)$/i.test(file) || !source.trim()) continue;
+
+              let result;
+              if (isCss) {
+                const out = new CleanCSS({ level: 1, rebase: false, inline: false }).minify(source);
+                if (out.errors.length) throw Error(`${file}: CSS minify error: ${out.errors[0]}`);
+                result = out.styles;
+                postcss.parse(result, { from: file });
+              } else {
+                result = (await minify(source, {
+                  module: isModule,
+                  compress: true,
+                  mangle: false,
+                  keep_fnames: true,
+                  keep_classnames: true,
+                  format: { comments: false }
+                })).code;
+                checkJs(result, file, isModule);
+              }
+
+              fs.writeFileSync(file, result);
+              count++;
+              before += Buffer.byteLength(source);
+              after += Buffer.byteLength(result);
+            }
+            console.log(`JS/CSS total: ${count} files, ${before} -> ${after} bytes`);
+          })().catch(e => { console.error(e); process.exitCode = 1; });
           NODE
 
       - name: Generate file index
