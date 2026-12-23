@@ -800,6 +800,12 @@ table.csv th { position: sticky; top: 0; }
 .sub-row button[hidden] { display: none; }
 .ov-tools { display: flex; gap: 0.4rem; flex: none; }
 .ov-row button { min-height: 1.8rem; font-size: 0.78rem; }
+/* Narrow phones: search takes its own row so it and the title stay readable. */
+@media (max-width: 480px) {
+    header { flex-wrap: wrap; }
+    header .search-box { order: 9; flex: 1 0 100%; }
+    header .hdr-btns { margin-left: auto; }
+}
 </style>
 </head>
 <body>
@@ -944,13 +950,16 @@ async function readTextLimited(res, max) {
 }
 // Try each URL in order; first 2xx wins. Keeps the page working both hosted next to
 // the library and standalone (fallbacks to the GitHub Pages / raw endpoints).
+// Resolves with { data, url } so callers know WHICH url supplied the payload: the index
+// source is derived from that url plus the index's own metadata (see applyIndexSource).
 async function fetchFirst(urls, asJson, ms) {
     let lastErr = null;
     for (const u of urls) {
         try {
             const res = await fetchWithTimeout(u, {}, ms || 12000);
             if (!res.ok) { lastErr = new Error("HTTP " + res.status + " for " + u); continue; }
-            return asJson ? await res.json() : await res.text();
+            const data = asJson ? await res.json() : await res.text();
+            return { data, url: u };
         } catch (e) { lastErr = e; }
     }
     throw lastErr || new Error("fetch failed");
@@ -1008,7 +1017,15 @@ const RAW_BASE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/
 const LEAN_URLS = ["./file_index_lean.json", PAGES_BASE + "file_index_lean.json"];
 const FULL_URLS = ["./file_index.json", PAGES_BASE + "file_index.json"];
 // Where file contents come from. The hidden index preview swaps this to another repo.
-const SRC = { local: true, raw: RAW_BASE, alt: "", repo: REPO };
+// REPO/RAW_BASE are only the boot defaults: whichever index actually loads names its own
+// repo and branch (generate_index.js writes them into `source`), and applyIndexSource()
+// re-points SRC there — the same mini.html ships in two repos with different libraries,
+// so a loaded index must never keep using a hard-coded repo it does not belong to.
+const SRC = { local: true, raw: RAW_BASE, alt: "", repo: REPO, branch: BRANCH };
+// The page's own folder; the base for share/export links while SRC is local. Resolved as
+// a URL so the query string and the hash fragment (folder deep links like #/a/b) never
+// leak into it: mini.html#/x/y must still share links into mini.html's own directory.
+const HOME_BASE = new URL(".", location.href).href;
 
 let fileIndex = null;         // { root: [nodes] }
 let fullIndexReady = false;
@@ -1016,39 +1033,155 @@ let currentPath = [];         // path segments of the folder shown in the main l
 let rowLimit = 500;
 const expandedFolders = new Set();
 
+// Branch-name check for index metadata. Git allows "/" in branch names (feature/new-player),
+// so segments of letters/digits/_/./- joined by "/" are accepted; whitespace, control
+// characters, ~^:?*[\, "..", ".lock" endings and empty/edge segments stay rejected — they
+// are either impossible in Git or unsafe to put in a URL.
+function isSafeBranch(b) {
+    return typeof b === "string" && b.length <= 200
+        && /^[A-Za-z0-9_](?:[\w.-]*[\w-])?(?:\/[A-Za-z0-9_](?:[\w.-]*[\w-])?)*$/.test(b)
+        && !b.includes("..") && !/\.lock(\/|$)/i.test(b);
+}
+// The repo/branch an index says it was built from (null when the index carries no usable
+// metadata, e.g. a third-party file_index.json).
+function srcFromIndex(data) {
+    const s = data && typeof data.source === "object" && data.source;
+    const repo = s && typeof s.repo === "string" && /^[^/\\\s]+\/[^/\\\s]+$/.test(s.repo) ? s.repo : "";
+    const branch = s && isSafeBranch(s.branch) ? s.branch : "";
+    if (!repo || !branch) return null;
+    return { repo, branch, raw: "https://raw.githubusercontent.com/" + repo + "/" + encodePath(branch) + "/" };
+}
+// The repo this page itself is served from on github.io ("placeholder" for
+// .../placeholder/mini.html; the host itself for a user site served at the domain root).
+function pageOwnRepo() {
+    if (location.protocol !== "http:" && location.protocol !== "https:") return "";
+    const h = location.hostname.toLowerCase();
+    if (!h.endsWith(".github.io")) return "";
+    const segs = location.pathname.split("/").filter(Boolean);
+    // A project page lives under /<repo>/; a user site serves at the root, where the
+    // single segment would be a file name, not a repo.
+    if (segs.length && (segs.length > 1 || !/\.[a-z0-9]+$/i.test(segs[0]))) return safeDecode(segs[0]).toLowerCase();
+    return h;
+}
+// Points SRC at the repo that actually supplied the loaded index. local: the index was
+// read from next to the page (or the page is hosted in the index's own repo), so plain
+// "./file" URLs work and share links go to that repo's Pages site.
+function applyIndexSource(data, localHit) {
+    const src = srcFromIndex(data);
+    if (!src) return; // keep the built-in defaults for an index without metadata
+    const own = pageOwnRepo();
+    const local = !!localHit || (!!own && src.repo.toLowerCase().endsWith("/" + own));
+    Object.assign(SRC, { local, raw: src.raw, alt: "", repo: src.repo, branch: src.branch });
+}
+
 function nodePath(parentPath, name) { return parentPath ? parentPath + "/" + name : name; }
 
 function expandLeanIndex(lean) {
     const cats = lean.cats || [];
     const expand = (rows) => rows.map((r) => {
         if (typeof r[1] !== "number") return { name: r[0], type: "directory", children: null };
-        return { name: r[0], type: "file", category: cats[r[1]] || "other", size: 0 };
+        // A third row item marks a file the deploy leaves off the site ("---" files):
+        // 1 = lives in the repo at its shown path, a string = the file's real repo path
+        // (a "checked" file shown in its parent folder).
+        const n = { name: r[0], type: "file", category: cats[r[1]] || "other", size: 0 };
+        if (r[2]) { n.external = 1; if (typeof r[2] === "string") n.repo = r[2]; }
+        return n;
     });
     return { root: expand(lean.root) };
 }
 
-// GitHub API listing for one folder (paginated), grafted into the tree when the
-// full index is not available. Returns the children array or null.
+// GitHub API listing for one folder, grafted into the tree when the full index is not
+// available. The Contents API caps a directory listing at 1,000 entries and ignores
+// per_page/page, so asking for "page 2" would just repeat the first page (simulated
+// pagination that the endpoint does not support). A listing of exactly 1,000 entries may
+// therefore be truncated; those folders are re-enumerated with the Git Trees API, whose
+// non-recursive reply is the complete contents of one tree object. A folder that could not
+// be listed throws (so a failed folder never renders as an empty one) and one whose
+// listing could not be completed gets node.partial = true.
 async function graftFromApi(node, pathStr) {
-    const out = [];
-    for (let page = 1; page <= 8; page++) {
-        const res = await fetchWithTimeout(
-            "https://api.github.com/repos/" + SRC.repo + "/contents/" + encodePath(pathStr) + "?per_page=1000&page=" + page,
+    const ref = SRC.branch ? "?ref=" + encodeURIComponent(SRC.branch) : "";
+    const listUrl = "https://api.github.com/repos/" + SRC.repo + "/contents/" + encodePath(pathStr) + ref;
+    const res = await fetchWithTimeout(listUrl, { headers: { Accept: "application/vnd.github+json" } }, 12000);
+    if (!res.ok) throw new Error("HTTP " + res.status + " listing " + pathStr);
+    const items = await res.json();
+    if (!Array.isArray(items)) throw new Error("unexpected Contents API reply for " + pathStr);
+    const out = items.map((it) => it.type === "dir"
+        ? { name: it.name, type: "directory", children: null }
+        : { name: it.name, type: "file", size: it.size || 0, category: "other" });
+    if (items.length < 1000) {
+        // Fewer than the cap: the listing is complete.
+        if (node.children) return node.children; // the full index arrived meanwhile; keep its richer data
+        node.children = out;
+        indexVersion++;
+        return out;
+    }
+    // Exactly at the cap: the folder may hold more. Enumerate its own tree object.
+    let complete = false;
+    try {
+        const sha = await subtreeShaOf(pathStr);
+        const tres = await fetchWithTimeout(
+            "https://api.github.com/repos/" + SRC.repo + "/git/trees/" + encodeURIComponent(sha),
             { headers: { Accept: "application/vnd.github+json" } }, 12000
         );
-        if (!res.ok) return null;
-        const items = await res.json();
-        if (!Array.isArray(items) || !items.length) break;
-        for (const it of items) {
-            out.push(it.type === "dir"
-                ? { name: it.name, type: "directory", children: null }
-                : { name: it.name, type: "file", size: it.size || 0, category: "other" });
+        if (tres.ok) {
+            const data = await tres.json();
+            if (Array.isArray(data.tree) && !data.truncated) {
+                out.length = 0;
+                for (const el of data.tree) {
+                    if (!el || !el.path) continue;
+                    // A non-recursive tree reply lists this folder's own entries. Only
+                    // "tree" entries are browsable directories of this repository;
+                    // "commit" entries are submodules — shown like the Contents API
+                    // shows them, as plain entries (fetching their contents fails with
+                    // an honest error), never as folders to expand.
+                    out.push(el.type === "tree"
+                        ? { name: el.path, type: "directory", children: null }
+                        : { name: el.path, type: "file", size: el.size || 0, category: "other" });
+                }
+                complete = true;
+            }
         }
-        if (items.length < 1000) break;
-    }
+    } catch (e) { swallow(e); /* keep the capped Contents listing below, marked partial */ }
+    if (node.children) return node.children; // the full index arrived meanwhile
     node.children = out;
+    node.partial = !complete; // honest: this folder may hold entries the listing cannot show
     indexVersion++;
     return out;
+}
+// Tree SHA of a folder. The parent's Contents listing carries each child's SHA (one
+// request); when that listing is itself capped or fails, walk the branch's tree objects
+// one level at a time instead.
+async function subtreeShaOf(pathStr) {
+    const segs = pathStr.split("/").filter(Boolean);
+    const name = segs[segs.length - 1];
+    const ref = SRC.branch ? "?ref=" + encodeURIComponent(SRC.branch) : "";
+    try {
+        const res = await fetchWithTimeout(
+            "https://api.github.com/repos/" + SRC.repo + "/contents/" + encodePath(segs.slice(0, -1).join("/")) + ref,
+            { headers: { Accept: "application/vnd.github+json" } }, 12000
+        );
+        if (res.ok) {
+            const items = await res.json();
+            if (Array.isArray(items)) {
+                const hit = items.find((it) => it && it.name === name && (it.type === "dir" || it.type === "submodule") && it.sha);
+                if (hit) return hit.sha;
+            }
+        }
+    } catch (e) { swallow(e); }
+    let sha = SRC.branch || "HEAD"; // the Trees API accepts a branch name for the root tree
+    for (const seg of segs) {
+        const res = await fetchWithTimeout(
+            "https://api.github.com/repos/" + SRC.repo + "/git/trees/" + encodeURIComponent(sha),
+            { headers: { Accept: "application/vnd.github+json" } }, 12000
+        );
+        if (!res.ok) throw new Error("HTTP " + res.status + " resolving " + pathStr);
+        const data = await res.json();
+        if (data.truncated) throw new Error("truncated tree while resolving " + pathStr);
+        const hit = (data.tree || []).find((it) => it && it.path === seg && (it.type === "tree" || it.type === "commit") && it.sha);
+        if (!hit) throw new Error("nothing found at " + pathStr + " in the Git tree");
+        sha = hit.sha;
+    }
+    return sha;
 }
 
 let fullIndexPromise = Promise.resolve();
@@ -1061,18 +1194,50 @@ async function ensureChildren(node, pathStr) {
         try { await fullIndexPromise; } catch (e) { /* fall through to the API */ }
     }
     if (node.children) return node.children;
-    try {
-        return await graftFromApi(node, pathStr);
-    } catch (e) {
-        return null;
-    }
+    // No swallow here: a folder that failed to load must reach the caller as an error
+    // (navigateTo shows it), never as an empty folder.
+    return graftFromApi(node, pathStr);
+}
+
+// Home indexes that resolved while a preview owned the screen; pvExit() swaps the best
+// one in (the full tree when it has arrived, else the lean one) so leaving a preview
+// never drops back to an empty screen or a wrong source.
+let parkedLeanIndex = null; // { data, url }
+let lastFullIndex = null;   // { data, url }
+let fullIndexSettled = false; // the home full-index request has finished (success or failure)
+function applyFullHomeIndex(entry) {
+    lastFullIndex = entry;
+    applyIndexSource(entry.data, entry.url.charAt(0) === ".");
+    fileIndex = entry.data;
+    indexVersion++;
+    fullIndexReady = true;
+    fullIndexSettled = true;
+    const status = $("loadStatus");
+    status.textContent = entry.data.stats ? entry.data.stats.files.toLocaleString() + " files" : "";
+    renderTree();
+    renderMain();
+}
+// The parked lean index on exit: same source derivation as a live lean load, but the
+// screen keeps the preview's restored path and the status reflects the full index's fate.
+function applyParkedLean(entry) {
+    parkedLeanIndex = null;
+    applyIndexSource(entry.data, entry.url.charAt(0) === ".");
+    fileIndex = expandLeanIndex(entry.data);
+    indexVersion++;
+    fullIndexReady = false;
+    const status = $("loadStatus");
+    status.textContent = fullIndexSettled ? "full index unavailable — folders load on demand" : "loading full index…";
+    renderTree();
+    renderMain();
 }
 
 function loadIndex() {
     const status = $("loadStatus");
     // Lean index: root listing in ~3 KB, shown at once.
-    fetchFirst(LEAN_URLS, true, 12000).then((lean) => {
+    fetchFirst(LEAN_URLS, true, 12000).then(({ data: lean, url }) => {
+        if (PREVIEW.active) { parkedLeanIndex = { data: lean, url }; return; } // a preview owns the screen; park it for exit
         if (!fileIndex) {
+            applyIndexSource(lean, url.charAt(0) === ".");
             fileIndex = expandLeanIndex(lean);
             indexVersion++;
             renderTree();
@@ -1082,17 +1247,16 @@ function loadIndex() {
     }).catch(swallow);
 
     // Full index: the complete tree. Runs in the background.
-    fullIndexPromise = fetchFirst(FULL_URLS, true, 60000).then((full) => {
+    fullIndexPromise = fetchFirst(FULL_URLS, true, 60000).then(({ data: full, url }) => {
         if (!full || !Array.isArray(full.root)) throw new Error("bad index");
-        fileIndex = full;
-        indexVersion++;
-        fullIndexReady = true;
-        status.textContent = full.stats ? full.stats.files.toLocaleString() + " files" : "";
-        renderTree();
-        renderMain();
+        if (PREVIEW.active) { lastFullIndex = { data: full, url }; return full; }
+        applyFullHomeIndex({ data: full, url });
         return full;
     }).catch((e) => {
-        status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "index unavailable";
+        fullIndexSettled = true;
+        // A preview owns the screen and the status line: report the home failure only
+        // when the home library is the one being shown (it reappears after exit too).
+        if (!PREVIEW.active) status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "index unavailable";
         throw e;
     });
     fullIndexPromise.catch(swallow);
@@ -1250,6 +1414,13 @@ function showUnavailable(container, name, url, err) {
    Playlist reading: m3u/m3u8, PLS, plain link lists. Stream URL resolution follows
    playlist wrappers up to 5 deep; HLS masters resolve to their best AUDIO-ONLY variant.
    ===================================================================================== */
+// The title separator in #EXTINF is the first comma outside double quotes; a comma inside
+// tvg-name="A, B" is part of the attribute, not the title (kept in sync with the full viewer).
+function plCommaOutsideQuotes(line) {
+    let q = false;
+    for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"') q = !q; else if (c === "," && !q) return i; }
+    return line.indexOf(",");
+}
 function parseM3uItems(text, base) {
     const t = String(text).replace(/^\uFEFF/, "").trim();
     if (!t) return [];
@@ -1263,7 +1434,7 @@ function parseM3uItems(text, base) {
         line = line.trim();
         if (!line) continue;
         if (line.startsWith("#EXTINF:")) {
-            const c = line.indexOf(",");
+            const c = plCommaOutsideQuotes(line);
             currentTitle = c !== -1 ? line.substring(c + 1).trim() : null;
         } else if (line.startsWith("#")) {
             continue;
@@ -2789,11 +2960,19 @@ function renderMain() {
     } else {
         entries = folderEntries();
         sortable = true;
+        const here = currentPath.length ? findNode(currentPath) : null;
+        if (here && here.partial) note = "GitHub's listing for this folder was truncated \u2014 it may be incomplete.";
     }
     bar.innerHTML = note || tools ? '<span class="note" role="status">' + escapeHtml(note) + "</span>" + tools : "";
     if (!entries.length) {
+        const here = currentPath.length ? findNode(currentPath) : null;
+        const emptyMsg = q ? "Nothing matches that search."
+            : viewMode === "favs" ? "No favorites yet. Use the star on any file or folder."
+            : viewMode === "recent" ? "Nothing opened yet."
+            : here && Array.isArray(here.children) && here.children.length === 0 ? "This folder is empty."
+            : "This folder is empty or not loaded yet.";
         sbar.innerHTML = "";
-        rows.innerHTML = '<div class="empty-note">' + (q ? "Nothing matches that search." : viewMode === "favs" ? "No favorites yet. Use the star on any file or folder." : viewMode === "recent" ? "Nothing opened yet." : "This folder is empty or not loaded yet.") + "</div>";
+        rows.innerHTML = '<div class="empty-note">' + emptyMsg + "</div>";
         moreBox.innerHTML = "";
         renderMain._ordered = [];
         return;
@@ -2878,10 +3057,13 @@ $("recentBtn").addEventListener("click", () => setView("recent"));
 
 function exportFavoritesM3u() {
     const lines = ["#EXTM3U"];
+    // Same rule as shareUrlFor: a local library links to its own Pages folder, an
+    // index from another repo links to that repo's raw files.
+    const base = SRC.local ? HOME_BASE : SRC.raw;
     for (const p of favorites) {
         const node = fileIndex ? findNode(p.split("/")) : null;
         if (node && node.type === "directory") continue;
-        lines.push("#EXTINF:-1," + p.split("/").pop().replace(/\.[^.]+$/, ""), PAGES_BASE + encodePath(p));
+        lines.push("#EXTINF:-1," + p.split("/").pop().replace(/\.[^.]+$/, ""), base + encodePath(p));
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" }));
@@ -3141,7 +3323,9 @@ function syncModalStar() {
     b.title = on ? "Remove from favorites" : "Add to favorites";
 }
 function shareUrlFor(f) {
-    return SRC.local ? PAGES_BASE + encodePath(f.path) : absUrl(f.urls[0]);
+    // Local: the file sits beside the page, so its share link is that site's own folder
+    // (HOME_BASE follows the deployment, whatever repo it is); otherwise the raw URL.
+    return SRC.local ? HOME_BASE + encodePath(f.path) : absUrl(f.urls[0]);
 }
 function withFallback(el, urls) {
     let i = 0;
@@ -4504,8 +4688,11 @@ function pvJsonUrl(input) {
     const gh = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i.exec(u);
     return gh ? "https://raw.githubusercontent.com/" + gh[1] + "/" + gh[2] + "/" + gh[3] + "/" + gh[4] : u;
 }
-// Where the previewed repo's files are read from.
-function pvResolveBase(filesIn, spec, hitUrl) {
+// Where the previewed repo's files are read from. `data` is the loaded index: when no
+// branch was spelled out, its own source metadata (repo@branch) is preferred — it names
+// the exact branch the index was built from, including ones with slashes, which a URL
+// alone cannot tell apart from a folder prefix.
+function pvResolveBase(filesIn, spec, hitUrl, data) {
     const rawBase = (u, n, b) => "https://raw.githubusercontent.com/" + u + "/" + n + "/" + encodePath(b) + "/";
     let user = "", name = "", branch = "", alt = "";
     const f = /^\s*([A-Za-z0-9][A-Za-z0-9-]*)\/([\w.-]+?)(?:@(\S+))?\s*$/.exec(filesIn || "");
@@ -4513,13 +4700,27 @@ function pvResolveBase(filesIn, spec, hitUrl) {
     else if (spec) { user = spec.user; name = spec.name; branch = spec.branch; }
     if (!user) {
         let m;
-        if ((m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(.+?)\/[^/]*$/i.exec(hitUrl))) { user = m[1]; name = m[2]; branch = m[3]; }
+        // raw URLs: every path segment between the repo and the file is the ref (a
+        // multi-segment branch name like feature/new-player, or a folder prefix).
+        if ((m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(.+)\/[^/]*$/i.exec(hitUrl))) { user = m[1]; name = m[2]; branch = decodeURIComponent(m[3]); }
         else if ((m = /^https:\/\/([^.]+)\.github\.io\/([^/]*)/i.exec(hitUrl))) { user = m[1]; name = m[2] && !/\.json$/i.test(m[2]) ? m[2] : m[1] + ".github.io"; }
-        else return { raw: hitUrl.replace(/[^/]*$/, ""), alt: "", repo: SRC.repo, label: hitUrl };
+        else return { raw: hitUrl.replace(/[^/]*$/, ""), alt: "", repo: SRC.repo, branch: SRC.branch, label: hitUrl };
     }
-    if (!branch && spec && hitUrl.indexOf("raw.githubusercontent.com") > 0) { const mm = /\/([^/]+)\/file_index\.json$/.exec(hitUrl); if (mm) branch = decodeURIComponent(mm[1]); }
-    if (!branch) { branch = "main"; alt = rawBase(user, name, "master"); }
-    return { raw: rawBase(user, name, branch), alt, repo: user + "/" + name, label: user + "/" + name + (branch && !alt ? "@" + branch : "") };
+    // A URL-derived ref can swallow folders ("main/docs"). When the index's own branch is
+    // its leading part, use that as the branch; raw keeps the URL's directory.
+    let dir = "";
+    if (!f && !spec && branch) {
+        const src = srcFromIndex(data);
+        if (src && src.repo.toLowerCase() === (user + "/" + name).toLowerCase() && branch.startsWith(src.branch + "/")) { dir = branch; branch = src.branch; }
+    }
+    if (!branch || !isSafeBranch(branch)) {
+        // The index knows the branch it was built from; main+master-fallback only for an
+        // index without usable metadata (or an unparseable URL branch).
+        const src = srcFromIndex(data);
+        if (src && src.repo.toLowerCase() === (user + "/" + name).toLowerCase()) branch = src.branch;
+    }
+    if (!branch || !isSafeBranch(branch)) { branch = "main"; alt = rawBase(user, name, "master"); }
+    return { raw: rawBase(user, name, dir || branch), alt, repo: user + "/" + name, branch, label: user + "/" + name + (branch && !alt ? "@" + branch : "") };
 }
 async function pvLoad() {
     if (PREVIEW.busy) return;
@@ -4538,14 +4739,14 @@ async function pvLoad() {
         let data = null, hit = "", firstErr = null;
         for (const u of urls) {
             try {
-                const d = await fetchFirst([u], true, 60000);
+                const { data: d } = await fetchFirst([u], true, 60000);
                 if (!d || !Array.isArray(d.root)) throw new Error("That JSON has no \u201Croot\u201D list, so it is not a file_index.json.");
                 if (d.root.some((r) => Array.isArray(r))) throw new Error("That is the lean index. Use the full file_index.json link.");
                 data = d; hit = u; break;
             } catch (e) { if (!firstErr) firstErr = e; }
         }
         if (!data) throw firstErr || new Error("Could not load that index.");
-        const base = pvResolveBase(filesIn, spec, hit);
+        const base = pvResolveBase(filesIn, spec, hit, data);
         store.setItem("previewJsonUrl", jsonIn); store.setItem("previewFilesFrom", filesIn);
         pvEnter(data, hit, base);
         pvStatus("Previewing " + base.label + "\nFiles are read from " + base.raw);
@@ -4559,7 +4760,7 @@ async function pvLoad() {
 function pvEnter(data, url, base) {
     if ($("modal").classList.contains("active")) closeModal();
     if (!PREVIEW.active) PREVIEW.saved = { fileIndex, fullIndexReady, path: currentPath.slice(), src: Object.assign({}, SRC), status: $("loadStatus").textContent };
-    Object.assign(SRC, { local: false, raw: base.raw, alt: base.alt || "", repo: base.repo });
+    Object.assign(SRC, { local: false, raw: base.raw, alt: base.alt || "", repo: base.repo, branch: base.branch || SRC.branch });
     fileIndex = data; fullIndexReady = true; indexVersion++;
     PREVIEW.active = true; PREVIEW.url = url; PREVIEW.label = base.label;
     fetchCache.clear();
@@ -4575,6 +4776,16 @@ function pvExit() {
     const s = PREVIEW.saved;
     PREVIEW.active = false; PREVIEW.saved = null; PREVIEW.url = ""; PREVIEW.label = "";
     if (s) { Object.assign(SRC, s.src); fileIndex = s.fileIndex; fullIndexReady = s.fullIndexReady; $("loadStatus").textContent = s.status; }
+    // A home index may have resolved while the preview was up (loadIndex parks it then):
+    // swap in the best one — the full tree when it arrived, else the parked lean — so
+    // leaving the preview never drops back to an empty screen. A skip when the saved tree
+    // already IS that index keeps the exit free of redundant work.
+    const home = lastFullIndex || parkedLeanIndex;
+    if (home && (!s || home.data !== s.fileIndex)) {
+        if (home === lastFullIndex) applyFullHomeIndex(home);
+        else applyParkedLean(home);
+    }
+    parkedLeanIndex = null; // consumed (or superseded by the full index) either way
     indexVersion++;
     fetchCache.clear();
     expandedFolders.clear();
@@ -4606,7 +4817,7 @@ pvWin.addEventListener("click", (e) => {
 });
 [$("pvJson"), $("pvFiles")].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); pvLoad(); } }));
 onTaps($("titleTap"), 5, 5000, openPreviewWin);
-dbgSection("preview", "Index preview", () => ({ active: PREVIEW.active, label: PREVIEW.label, indexUrl: PREVIEW.url, filesFrom: SRC.raw, alt: SRC.alt, repo: SRC.repo, local: SRC.local }));
+dbgSection("preview", "Index preview", () => ({ active: PREVIEW.active, label: PREVIEW.label, indexUrl: PREVIEW.url, filesFrom: SRC.raw, alt: SRC.alt, repo: SRC.repo, branch: SRC.branch, local: SRC.local }));
 
 /* last: the debug panel re-opens itself if it was left on */
 if (DBG.on) dbgSetOn(true);
