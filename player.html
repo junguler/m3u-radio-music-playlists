@@ -335,6 +335,10 @@ body {
 #modalBody:fullscreen .preview-video { align-self: stretch; width: 100%; }
 #modalBody:-webkit-full-screen .preview-video { align-self: stretch; width: 100%; }
 .modal.focus-view .gallery-rail { display: none !important; }
+/* Phones: the playlist panel starts collapsed; #railBtn opens it. */
+#modalContent.rail-off .gallery-rail { display: none !important; }
+#railBtn { display: none; }
+@media (max-width: 480px) { #modalContent:not(.focus-view) #railBtn { display: inline-flex; } }
 /* Audio preview content tops out at 500px (.preview-audio-container) but the modal defaults to 95vw, leaving wide gutters; cap the modal to match. */
 .modal.compact-modal { max-width: 560px; }
 #modal .modal:not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
@@ -1074,7 +1078,8 @@ html[data-theme="concrete"] #themeColorBtn { --c: var(--pink); }
 html[data-theme="concrete"] #infoBtn,
 html[data-theme="concrete"] #playlistPrev,
 html[data-theme="concrete"] #playlistNext { --c: var(--cyan); }
-html[data-theme="concrete"] #focusBtn { --c: var(--violet); }
+html[data-theme="concrete"] #focusBtn,
+html[data-theme="concrete"] #railBtn { --c: var(--violet); }
 html[data-theme="concrete"] #fitBtn,
 html[data-theme="concrete"] #playlistShuffle:not([aria-pressed="true"]) { --c: var(--lime); }
 html[data-theme="concrete"] #fullscreenBtn { --c: var(--blue); }
@@ -1529,7 +1534,7 @@ button, input, select, textarea { font-family: inherit; }
 .gal-item.dead { opacity: 0.55; }
 .gal-item.dead .gal-name { text-decoration: line-through; }
 .gal-empty { padding: 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
-#modalContent:not(.focus-view) #playlistBar #playlistList { display: none !important; }
+#modalContent:not(.focus-view):not(.rail-off) #playlistBar #playlistList { display: none !important; }
 html[data-theme="concrete"] .gal-item.active { box-shadow: none; }
 @media (max-width: 640px) { .gallery-rail { width: clamp(5.25rem, 29vw, 7.5rem); } .gal-num { display: none; } .gal-head { padding: 0.45rem 0.4rem 0.3rem; font-size: 0.62rem; } .gal-item { padding: 0.3rem 0.4rem; font-size: 0.74rem; } }
 /* ===== Standalone player layout ===== */
@@ -1615,7 +1620,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                 <span class="modal-title" id="modalTitle" role="heading" aria-level="2">Radio Player</span>
                 <div class="modal-actions">
                     <div class="sa-imports" role="group" aria-label="Import"><button type="button" class="modal-btn sa-import" data-act="saFiles" data-lbl="Files" data-need title="Play audio or video files from this device" aria-label="Play audio or video files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h8l4 4v14H6zM13 3v5h5M9 14h6M9 17h4"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saDir" data-lbl="Folder" data-need title="Play a whole folder from this device (subfolders included)" aria-label="Play a whole folder from this device (subfolders included)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h7l2 3h9v10H3z"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saM3u" data-lbl="M3U" data-need title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more" aria-label="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h12M4 12h12M4 18h7M18 15v5M18 15l3-1"/><circle cx="17" cy="19" r="2.2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saLink" data-lbl="Link" data-need title="Open a playlist, a stream or a file from a link, or paste playlist text" aria-label="Open a playlist, a stream or a file from a link, or paste playlist text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14l4-4M8 12l-2 2a3 3 0 004 4l2-2M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saGit" data-lbl="GitHub" data-need title="Import playlists from a GitHub repository" aria-label="Import playlists from a GitHub repository"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 5v14M7 12c0-4 10-1 10-6M5 3h4v4H5zM5 17h4v4H5zM15 3h4v4h-4z"/></svg></button></div>
-                    <button type="button" class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+                    <button type="button" class="modal-btn" id="railBtn" data-lbl="List" aria-pressed="false" title="Show the playlist panel" aria-label="Show the playlist panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
                     <button type="button" class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
                     <button type="button" class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
                     <button type="button" class="modal-btn" id="infoBtn" data-lbl="Info" data-need aria-pressed="false" title="Show file details" aria-label="File details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
@@ -11753,7 +11758,7 @@ const RESET_SETTING_KEYS = [
     "theme", "themeMode", "fontSize", "playerVolumeUi", "skipDeadStreams", "playerBtnStyle", "uiDepth",
     "themeCustomColor", "themeMutedColors", "themeColorIntensity", "themeRandomColor", "themeRandomLast",
     "levelMode2", "eqState", "playSpeed", "videoFocusView", "videoFitView", "recOpts", "metaBar",
-    "waveform", "perfMode", "crossfadeSec", "glyphPos"
+    "waveform", "perfMode", "crossfadeSec", "glyphPos", "railPhoneOpen"
 ];
 const BACKUP_DATA_KEYS = ["songsHeard", "noCorsHosts"];
 const backupKeys = () => Array.from(new Set([...RESET_SETTING_KEYS, ...BACKUP_DATA_KEYS]));
@@ -11848,10 +11853,6 @@ function openDialog(id, focusId) { rememberModalFocus(id); $(id).classList.add("
 function closeDialog(id) { $(id).classList.remove("active"); syncBackgroundInert(); restoreModalFocus(id); }
 function openShortcutsModal() { openDialog("shortcutsModal", "shortcutsCloseBtn"); }
 function closeShortcutsModal() { closeDialog("shortcutsModal"); }
-function showUnavailable(box, name, url, err) {
-    const why = err && err.message ? err.message : "It may be blocked by CORS, offline, or not playable here.";
-    box.innerHTML = `<div class="preview-unavailable"><h3>Couldn't open ${escapeHtml(name)}</h3><p>${escapeHtml(why)}</p></div>`;
-}
 function copyStreamInfo() {
     const btn = $("streamInfoBtn"), item = currentPlaylist[currentPlaylistIndex];
     if (!item) return;
@@ -12370,6 +12371,22 @@ function wirePlayerWindow() {
         if (save) store.setItem("videoFocusView", on ? "1" : "0");
     };
     setFocusView(store.getItem("videoFocusView") === "1", false);
+    // Collapsed unless the user opened it; wider screens always show the panel.
+    const phone = window.matchMedia("(max-width: 480px)"), railBtn = $("railBtn");
+    const applyRail = () => {
+        const open = store.getItem("railPhoneOpen") === "1";
+        mc.classList.toggle("rail-off", phone.matches && !open);
+        railBtn.setAttribute("aria-pressed", open ? "true" : "false");
+        const label = open ? "Hide the playlist panel" : "Show the playlist panel";
+        railBtn.title = label; railBtn.setAttribute("aria-label", label);
+    };
+    applyRail();
+    phone.addEventListener("change", applyRail);
+    railBtn.addEventListener("click", (e) => {
+        store.setItem("railPhoneOpen", store.getItem("railPhoneOpen") === "1" ? "0" : "1");
+        applyRail();
+        if (e.detail > 0) railBtn.blur();
+    });
     wireRail();
     focusBtn.addEventListener("click", (e) => { setFocusView(!mc.classList.contains("focus-view"), true); if (e.detail > 0) focusBtn.blur(); });
     const setFitView = (on, save) => {
