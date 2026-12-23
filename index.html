@@ -1271,6 +1271,7 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 .header { position: relative; z-index: 10; }
 
 .skeleton-list { display: flex; flex-direction: column; gap: 1px; padding-top: 0.25rem; }
+.index-failed-note { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 1.25rem 1rem; color: var(--text-secondary); font-size: 0.95rem; }
 .skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm); }
 .skeleton-block { border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 37%, var(--skeleton-base) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite; }
 .skeleton-icon { width: 24px; height: 24px; flex-shrink: 0; }
@@ -3137,6 +3138,11 @@ html:not([data-vivid]) .theme-btn.active {
 }
 html:not([data-vivid]) .theme-btn.active svg { color: var(--accent-text); }
 html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-text) !important; }
+/* Narrow phones: the toolbar wraps instead of running off the screen. */
+@media (max-width: 420px) {
+    body.twin-on .header-actions,
+    body .header-actions > .header-tools { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+}
 </style>
 </head>
 <body>
@@ -5672,12 +5678,6 @@ function applyHueCycle() {
     de.style.setProperty("--hue-cycle-period", s.period + "s");
     de.style.setProperty("--hue-cycle-deg", s.deg + "deg");
     de.style.setProperty("--hue-cycle-steps", String(s.steps));
-}
-function setHueCycleSetting(patch) {
-    const s = Object.assign(hueCycleRead(), patch);
-    try { store.setItem(HUE_CYCLE_KEY, JSON.stringify(s)); } catch (e) { swallow(e); }
-    applyHueCycle();
-    return s;
 }
 function renderIntensityBar() {
     const wrap = document.getElementById("colorIntensityControl");
@@ -8603,6 +8603,15 @@ function applyFullIndex(full) {
     TWIN.refresh();
     if (document.getElementById("statsModal").classList.contains("active")) renderLibraryStats();
 }
+// Failure state of the two possible "full index" sources, kept apart: the hosted home
+// library and the active preview each report their own outcome, so a background or
+// stale request can never flip the flag of the index that is actually on screen. A
+// home failure stays parked while a preview is up and reappears after exiting it.
+let homeFullFailed = false;
+let previewFullFailed = false;
+// Which flag render() must consult: the preview's own when one is active, the home
+// library's otherwise.
+function activeFullFailed() { return PREVIEW.active ? previewFullFailed : homeFullFailed; }
 async function finishFullIndex(firstTry) {
     let full = null;
     for (let attempt = 0; attempt < 2 && !full; attempt++) {
@@ -8612,7 +8621,30 @@ async function finishFullIndex(firstTry) {
             if (!attempt) await new Promise((r) => setTimeout(r, 3000));
         }
     }
-    if (full && full.root) applyFullIndex(full);
+    if (full && full.root) { homeFullFailed = false; applyFullIndex(full); } // applyFullIndex parks it while a preview is up
+    else {
+        homeFullFailed = true;
+        // A preview owns the screen: keep the failure parked for exitPreview, don't touch its UI.
+        if (!PREVIEW.active && fileIndex && fileIndex.partial) render();
+    }
+}
+// The button in the "index failed" note: re-run the loader of the index that is on
+// screen — the preview's own source while a preview is active, the home one otherwise.
+function retryFullIndex() {
+    // Only a failed load can be retried, so a second click while one runs does nothing.
+    if (!fileIndex || !fileIndex.partial || !activeFullFailed()) return;
+    const preview = PREVIEW.active && PREVIEW.url;
+    if (preview) previewFullFailed = false;
+    else homeFullFailed = false;
+    render();
+    if (preview) {
+        const res = { url: PREVIEW.url, full: fetchPreviewJson(PREVIEW.url) };
+        res.full.catch(() => {});
+        PREVIEW.pending = res;
+        previewFinishFull(res);
+    } else {
+        finishFullIndex();
+    }
 }
 async function init() {
     loadSettings();
@@ -10356,6 +10388,14 @@ function render() {
 
     // Show a placeholder in folders until the full index arrives, then render again.
     if (fileIndex.partial && !searchQuery && currentPath.length > 0) {
+        if (activeFullFailed()) {
+            // Both full-index attempts failed: say so instead of skeletons that never end.
+            mainEl.innerHTML = '<div class="index-failed-note">The full file index could not be loaded, so folders cannot open right now. ' +
+                '<button type="button" class="theme-reset-btn" id="retryFullIndexBtn">Retry</button></div>';
+            document.getElementById("retryFullIndexBtn").addEventListener("click", retryFullIndex);
+            announce("The full file index could not be loaded.");
+            return;
+        }
         const widths = [45, 60, 35, 50, 40, 55];
         mainEl.innerHTML = `<div class="skeleton-list" aria-hidden="true">${widths.map((w) => `<div class="skeleton-row"><div class="skeleton-block skeleton-icon"></div><div class="skeleton-block skeleton-name" style="width:${w}%"></div><div class="skeleton-block skeleton-meta"></div></div>`).join("")}</div>`;
         announce("Loading folder…");
@@ -10917,6 +10957,13 @@ function plTextItems(text, abs) {
 // Reads the text itself (any extension) and returns its entries as { url, title, header }, [] when it isn't a playlist.
 // base is the playlist's URL (or directory); relative entries resolve against it. asM3u: the caller knows it is an m3u/m3u8
 // (by name), so a list without any #EXT line is still read line by line like before (any non-# line is an entry).
+// The title separator in #EXTINF is the first comma outside double quotes; a comma inside
+// tvg-name="A, B" is part of the attribute, not the title (kept in sync with radio-player).
+function plCommaOutsideQuotes(line) {
+    let q = false;
+    for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"') q = !q; else if (c === "," && !q) return i; }
+    return line.indexOf(",");
+}
 function parsePlaylistItems(text, base, asM3u) {
     plFmt = "none";
     try {
@@ -10938,7 +10985,7 @@ function parsePlaylistItems(text, base, asM3u) {
                 if (!line) continue;
                 if (line.startsWith("#EXTINF:")) {
                     currentHeaderLines = [line];
-                    const commaIndex = line.indexOf(",");
+                    const commaIndex = plCommaOutsideQuotes(line);
                     if (commaIndex !== -1) currentTitle = line.substring(commaIndex + 1).trim();
                 } else if (line.startsWith("#")) {
                     // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP)
@@ -19311,7 +19358,16 @@ async function previewFinishFull(res) {
         try { full = checkPreviewFull(await (attempt ? fetchPreviewJson(res.url) : res.full)); }
         catch (err) { console.warn("Full preview index failed to load", err); if (!attempt) await new Promise((r) => setTimeout(r, 3000)); }
     }
-    if (!full || PREVIEW.pending !== res) return;
+    if (!full) {
+        // Both attempts failed: mark it so a folder in this preview shows the retry note
+        // (render's partial branch) instead of skeletons that never end. Only the request
+        // that is still the active preview's own may report the outcome: a stale preview's
+        // late failure must not touch the one that superseded it.
+        if (PREVIEW.pending === res) { previewFullFailed = true; if (PREVIEW.active) render(); }
+        return;
+    }
+    if (PREVIEW.pending !== res) return; // superseded: the newer preview reports its own outcome
+    previewFullFailed = false;
     PREVIEW.pending = null;
     const parked = installPreviewIndex(full);
     if (parked) { TWIN.refresh(); return; }
@@ -19350,6 +19406,7 @@ function previewPathExists(pathArr) {
 function enterPreview(index, url, base, pending, radioSet) {
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     const parked = installPreviewIndex(index);
+    previewFullFailed = false; // the preview's own full index has not been attempted yet; the home failure stays parked for exit
     PREVIEW.active = true; PREVIEW.url = url; PREVIEW.base = base; PREVIEW.label = previewLabel(base); PREVIEW.pending = pending || null;
     PREVIEW.radioSet = radioSet || new Set();
     fetchCache.clear();
