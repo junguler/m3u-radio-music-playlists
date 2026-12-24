@@ -1609,6 +1609,18 @@ html:not([data-vivid]) .theme-btn.active {
 }
 html:not([data-vivid]) .theme-btn.active svg { color: var(--accent-text); }
 html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-text) !important; }
+/* Phones: keep both player bars and the start buttons on one row each. */
+@media (max-width: 420px) {
+    #modalContent > .modal-header .modal-actions button.modal-btn:not(.text-btn) { width: 27px; min-width: 27px; padding-inline: 0; }
+    .sa-imports { gap: 2px; }
+    .playlist-bar.active { column-gap: 2px; }
+    .playlist-bar.active button:not(#playerSpeedBtn) { width: 25px; min-width: 25px; padding-inline: 0; }
+    .playlist-bar.active #playerSpeedBtn { min-width: 0; padding-inline: 4px; }
+    .playlist-bar.active [class*="sep"] { display: none; }
+    .sa-empty button { padding-inline: 0.55rem; min-width: 0; }
+    .sa-empty div { column-gap: 0.3rem; }
+}
+.settings-control.stack:has(#backupBtn) { flex-direction: row; }
 </style>
 </head>
 <body>
@@ -9483,7 +9495,7 @@ function skipToNext() {
     clearStreamTimeout();
     if (currentPlaylist.length <= 1) {
         announce("Stream unavailable. End of playlist.");
-        stopPlaylist();
+        haltKeepList();
         streamNotice("This stream is unavailable.");
         return;
     }
@@ -9497,10 +9509,17 @@ function skipToNext() {
         if (idx >= 0) {
             playPlaylistTrack(idx);
         } else {
-            stopPlaylist();
+            haltKeepList();
             streamNotice("No more live streams in this playlist.");
         }
     }
+}
+// Nothing left to play: drop the dead connection but keep the list, so a row can be retried.
+function haltKeepList() {
+    const media = $("modal").querySelector("audio, video");
+    endPlaySession();
+    PlayerGlyphs.setActive(false);
+    if (media) releaseMediaElement(media);
 }
 function buildCandidates(url) {
     if (location.protocol === "https:" && /^http:\/\//i.test(url)) return [url.replace(/^http:/i, "https:"), url];
