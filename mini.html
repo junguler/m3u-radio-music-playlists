@@ -559,7 +559,7 @@ input[type="range"].seek::-moz-range-thumb {
 
 /* ---- narrow screens ---- */
 @media (max-width: 760px) {
-    #treeToggle { display: inline-flex; align-items: center; justify-content: center; width: 2.35rem; height: 2.35rem; padding: 0; }
+    #treeToggle { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; padding: 0; }
     #treePanel {
         position: fixed; top: 0; bottom: 0; left: 0; z-index: 50;
         transform: translateX(-105%);
@@ -570,6 +570,10 @@ input[type="range"].seek::-moz-range-thumb {
     .header h1 { font-size: 0.92rem; }
     .overlay { padding: 0; }
     .modal { width: 100%; height: 100%; max-height: none; border: 0; }
+    /* Narrow preview: the file name gets its own line above the actions. */
+    #modal .modal-header { flex-wrap: wrap; }
+    #modal .modal-title { flex-basis: 100%; }
+    #modal .modal-actions { margin-left: auto; }
 }
 @media (max-width: 460px) {
     /* Everything in the header must shrink or truncate so no tool is clipped off-screen. */
@@ -664,6 +668,13 @@ html:not([data-theme="light"]):not([data-theme="hc-light"]) *::after { forced-co
 .grp { padding: 0.7rem 0.6rem 0.25rem; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
 .row:nth-child(4n) { background: var(--zebra); }
 .row:nth-child(4n):hover { background: var(--bg-hover); }
+/* Header columns mirror .row: trailing padding reserves the star column. */
+.sortbar { padding-right: calc(3.6rem + var(--bw)); }
+.sortbar button[data-sort="date"], .sortbar button[data-sort="size"] { justify-content: flex-end; padding: 0; }
+.sortbar button[data-sort="date"] { min-width: 5.6rem; }
+.sortbar button[data-sort="size"] { min-width: 4.2rem; }
+#treeToggle svg { width: 1.15rem; height: 1.15rem; stroke-width: 2.4; }
+.row.folder > svg { position: relative; top: 1px; }
 .row .name .sub { color: var(--text-muted); font-size: 0.74rem; margin-left: 0.55rem; }
 .row .date { color: var(--text-muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; flex: none; min-width: 5.6rem; text-align: right; }
 .row .size { min-width: 4.2rem; text-align: right; }
@@ -1012,10 +1023,10 @@ function iconFor(name) {
    ===================================================================================== */
 const REPO = "junguler/m3u-radio-music-playlists";
 const BRANCH = "main";
-const PAGES_BASE = "https://junguler.github.io/m3u-radio-music-playlists/";
 const RAW_BASE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
-const LEAN_URLS = ["./file_index_lean.json", PAGES_BASE + "file_index_lean.json"];
-const FULL_URLS = ["./file_index.json", PAGES_BASE + "file_index.json"];
+// Only the index next to this page: opened anywhere else it lists nothing (no remote fallback).
+const LEAN_URLS = ["./file_index_lean.json"];
+const FULL_URLS = ["./file_index.json"];
 // Where file contents come from. The hidden index preview swaps this to another repo.
 // REPO/RAW_BASE are only the boot defaults: whichever index actually loads names its own
 // repo and branch (generate_index.js writes them into `source`), and applyIndexSource()
@@ -1257,6 +1268,7 @@ function loadIndex() {
         // A preview owns the screen and the status line: report the home failure only
         // when the home library is the one being shown (it reappears after exit too).
         if (!PREVIEW.active) status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "index unavailable";
+        if (!PREVIEW.active && !fileIndex) $("rows").innerHTML = '<div class="empty-note">No file index next to this page.</div>';
         throw e;
     });
     fullIndexPromise.catch(swallow);
@@ -4480,6 +4492,7 @@ dbgSection("player", "Player", () => {
         noCorsHosts: noCorsHosts.size,
     };
 });
+dbgSection("sitedef", "Site defaults", () => JSON.parse(store.getItem("siteDefaults") || "{}"));
 dbgSection("np", "Now playing", () => ({ enabled: store.getItem("npEnabled") !== "0", job: npJob ? "running" : "idle", ...npDebug, songsHeard: songsHeard.length, badSources: Array.from(npBad) }));
 dbgSection("rec", "Recording", () => ({ on: REC.on, mode: REC.mode, bytes: REC.bytes, elapsed: REC.on ? Math.round((Date.now() - REC.t0) / 1000) + " s" : 0, name: REC.name, mime: REC.mime, ext: REC.ext, splitHourly: store.getItem("recSplitHourly") === "1", files: REC.list.map((r) => r.name + " (" + formatFileSize(r.size) + ")"), error: REC.err }));
 
