@@ -480,6 +480,11 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .fx-ctl > .eq-chip:not(.eq-mini) { width: 100%; text-align: center; }
 .fx-ctl .eq-bal { width: 100%; }
 .fx-ctl .eq-bal input { flex: 1 1 auto; width: auto; min-width: 0; }
+.fx-sl { display: flex; flex-direction: column; gap: 0.15rem; width: 100%; font-size: var(--data-size); }
+.fx-sl-head { display: flex; justify-content: space-between; gap: 0.3rem; }
+.fx-sl output { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.fx-sl input { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.fx-sl input:disabled { opacity: 0.45; cursor: not-allowed; }
 .fx-desc { flex: 1 1 12rem; min-width: 0; font-size: 0.72rem; line-height: 1.3; color: var(--text-muted); }
 .eq-mini { display: inline-flex; align-items: center; padding: 0.2rem 0.3rem; }
 .eq-mini svg { width: 0.8rem; height: 0.8rem; display: block; }
@@ -1716,6 +1721,13 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                                         </label>
                                     </div>
                                     <div class="settings-row">
+                                        <span class="settings-label">Audio compressor</span>
+                                        <label class="switch">
+                                            <input type="checkbox" id="compToggle" aria-label="Compress loud parts of the audio" />
+                                            <span class="switch-slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="settings-row">
                                         <span class="settings-label">Skip off-air streams</span>
                                         <label class="switch">
                                             <input type="checkbox" id="skipDeadToggle" checked aria-label="Skip streams that tested or played as off air when moving between playlist tracks" />
@@ -1891,6 +1903,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                     <div class="shortcut-row"><dt><kbd>F</kbd></dt><dd>Full screen (video)</dd></div>
                     <div class="shortcut-row"><dt><kbd>?</kbd></dt><dd>Show this help</dd></div>
                     <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close the open menu or dialog</dd></div>
+                    <div class="shortcut-row"><dt>Sound</dt><dd>Leveling, equalizer, preamp, bass boost, compressor and stereo effects, from the player's Sound button</dd></div>
                     <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>Drop files, playlists or whole folders on the player</dd></div>
                 </dl>
             </div>
@@ -3811,7 +3824,7 @@ function isPlaylistExtension(e) {
 // ---- Loudness leveler (on by default) ----
 // Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers. The level gain follows loudness measured per EBU R128 / BS.1770
 // (K-weighting, 3 s window, silence ignored); only the limiter catches peaks. The element's own volume is applied before Web Audio, so the meter divides it back out.
-const LEVEL_TARGET_LUFS = 16;
+// The loudness target (stream loudness at the level gain's output) is a sound setting: FX_DEFAULTS.target.
 // stream loudness at the level gain's output, as -LUFS (-16 LUFS)
 const LEVEL_POST_DB = 14;
 // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
@@ -3862,6 +3875,7 @@ function applyLevelModeAll() {
 // Returns the dB the level gain should move toward, or null to hold (silence, paused, too little data).
 function levelUpdate(lv, e, now) {
     const blocks = lv.blocks;
+    const target = getEqState().target;
     blocks.push({ t: now, e });
     // About 3 s of blocks; at least 12 so a throttled background tab still has data.
     while (blocks.length > 12 && blocks[0].t < now - 3000) blocks.shift();
@@ -3875,9 +3889,9 @@ function levelUpdate(lv, e, now) {
     const recent = loud.filter((b) => b.t > now - 400);
     const momentary = recent.length ? lufs(mean(recent)) : short;
     const clamp = (g) => Math.max(LEVEL_GAIN_MIN, Math.min(LEVEL_GAIN_MAX, g));
-    let want = clamp(-LEVEL_TARGET_LUFS - short), tau;
-    if (momentary + lv.gainDb > -LEVEL_TARGET_LUFS + 4 && want < lv.gainDb) {
-        want = clamp(-LEVEL_TARGET_LUFS - momentary); // a sudden loud passage (an ad break, say): come down quickly
+    let want = clamp(target - short), tau;
+    if (momentary + lv.gainDb > target + 4 && want < lv.gainDb) {
+        want = clamp(target - momentary); // a sudden loud passage (an ad break, say): come down quickly
         tau = 0.25;
     } else if (now < lv.fastUntil) {
         tau = 0.3;
@@ -3890,8 +3904,12 @@ function levelUpdate(lv, e, now) {
     lv.gainDb += (want - lv.gainDb) * (1 - Math.exp(-dt / tau));
     return lv.gainDb;
 }
+// A lower target starts correspondingly quieter.
+function levelStartDb() {
+    return LEVEL_START_DB + Math.min(0, getEqState().target - FX_DEFAULTS.target);
+}
 function newLevelState(now) {
-    return { blocks: [], gainDb: LEVEL_START_DB, lufs: null, lastUpdate: now, fastUntil: now + 6000 };
+    return { blocks: [], gainDb: levelStartDb(), lufs: null, lastUpdate: now, fastUntil: now + 6000 };
 }
 // Fades: each element's chain ends in a fade gain, silent while loading/buffering/paused and ramping up on start, so nothing clicks.
 // A pause from the player's controls (softPause) fades out first; a station change cuts the old audio and fades the new one in.
@@ -3956,7 +3974,7 @@ function buildLeveler(ctx, source, el) {
     const comp = ctx.createDynamicsCompressor();
     const gain = ctx.createGain();
     // Set before anything is connected: the very first samples already go through the safe starting gain.
-    gain.gain.value = getLevelMode() === "off" ? 1 : Math.pow(10, LEVEL_START_DB / 20);
+    gain.gain.value = getLevelMode() === "off" ? 1 : Math.pow(10, levelStartDb() / 20);
     source.connect(comp);
     comp.connect(gain);
     const fade = ctx.createGain();
@@ -4147,6 +4165,9 @@ function buildEqChain(ctx) {
     mono.channelInterpretation = "speakers";
     let node = input;
     for (const b of bands) { node.connect(b); node = b; }
+    const bass = ctx.createBiquadFilter();
+    bass.type = "lowshelf"; bass.frequency.value = BASS_HZ; bass.gain.value = 0;
+    node.connect(bass); node = bass;
     // De-esser: dry and split paths side by side; switching crossfades, so it is transparent when off.
     const dsDry = ctx.createGain(), dsWet = ctx.createGain(), dsOut = ctx.createGain();
     dsWet.gain.value = 0;
@@ -4187,8 +4208,18 @@ function buildEqChain(ctx) {
     const bs = ctx.createChannelSplitter(2), bm = ctx.createChannelMerger(2), bal = [ctx.createGain(), ctx.createGain()], bup = upmix();
     mono.connect(bup); bup.connect(bs);
     for (let ch = 0; ch < 2; ch++) { bs.connect(bal[ch], ch); bal[ch].connect(bm, 0, ch); }
-    return { input, bands, mono, output: bm, ds: { dry: dsDry, wet: dsWet, comp: dsComp, trim: dsTrim }, xd, xc, wide, bal };
+    // User compressor, last in the chain: dry and compressed paths, crossfaded like the de-esser.
+    const cDry = ctx.createGain(), cWet = ctx.createDynamicsCompressor(), cTrim = ctx.createGain(), cOut = ctx.createGain();
+    cWet.knee.value = 0; cWet.attack.value = 0.01; cWet.release.value = 0.25;
+    cTrim.gain.value = 0;
+    bm.connect(cDry); cDry.connect(cOut);
+    bm.connect(cWet); cWet.connect(cTrim); cTrim.connect(cOut);
+    return { input, bands, bass, comp: { dry: cDry, node: cWet, trim: cTrim }, mono, output: cOut, ds: { dry: dsDry, wet: dsWet, comp: dsComp, trim: dsTrim }, xd, xc, wide, bal };
 }
+// Sound settings beyond the graphic EQ. Stored inside eqState, so backup, restore and reset cover them.
+const FX_DEFAULTS = { pre: 0, bass: 0, target: -16, thr: -18, ratio: 3 };
+const FX_LIMITS = { pre: [-12, 6], bass: [0, 12], target: [-24, -12], thr: [-36, 0], ratio: [1.5, 12] };
+const BASS_HZ = 100;
 function getEqState() {
     if (eqState) return eqState;
     let s = null;
@@ -4201,8 +4232,15 @@ function getEqState() {
     if (s && s.on === false) { gains.fill(0); preset = "Flat"; }
     const bal = s && Number.isFinite(Number(s.bal)) ? Math.max(-1, Math.min(1, Math.round(Number(s.bal) * 20) / 20)) : 0;
     const cross = !!(s && s.cross); // crossfeed (headphones) and the widener (speakers) are opposites: never both
-    eqState = { preset, gains, mono: !!(s && s.mono), cross, wide: !!(s && s.wide) && !cross, deess: !!(s && s.deess), bal };
+    eqState = { preset, gains, mono: !!(s && s.mono), cross, wide: !!(s && s.wide) && !cross, deess: !!(s && s.deess), bal, comp: !!(s && s.comp) };
+    for (const k in FX_DEFAULTS) {
+        const v = s && typeof s[k] === "number" && Number.isFinite(s[k]) ? s[k] : FX_DEFAULTS[k];
+        eqState[k] = Math.max(FX_LIMITS[k][0], Math.min(FX_LIMITS[k][1], v));
+    }
     return eqState;
+}
+function fxChanged(s) {
+    return s.mono || s.cross || s.wide || s.deess || s.comp || s.bal !== 0 || s.pre !== 0 || s.bass !== 0 || s.target !== FX_DEFAULTS.target;
 }
 function saveEqState() {
     try { store.setItem(EQ_KEY, JSON.stringify(eqState)); } catch (e) { swallow(e); }
@@ -4213,14 +4251,19 @@ let eqBypass = false;
 function applyEq() {
     const btn = document.getElementById("eqBtn");
     const s = getEqState();
-    if (btn) btn.classList.toggle("eq-on", s.gains.some((g) => g !== 0) || s.mono || s.cross || s.wide || s.deess || s.bal !== 0);
+    if (btn) btn.classList.toggle("eq-on", s.gains.some((g) => g !== 0) || fxChanged(s));
+    const compSwitch = document.getElementById("compToggle");
+    if (compSwitch) compSwitch.checked = s.comp;
     if (!eqNodes || !audioCtx) return;
     const t = audioCtx.currentTime;
-    const e = eqBypass ? { gains: EQ_FLAT, mono: false, cross: false, wide: false, deess: false, bal: 0 } : s;
-    const boost = Math.max(0, ...e.gains);
+    const e = eqBypass ? { gains: EQ_FLAT, mono: false, cross: false, wide: false, deess: false, bal: 0, comp: false, pre: 0, bass: 0 } : s;
+    const boost = Math.max(0, e.bass, ...e.gains); // headroom for the largest boost
+    eqNodes.bass.gain.setTargetAtTime(e.bass, t, 0.03);
     eqNodes.bands.forEach((b, i) => b.gain.setTargetAtTime(e.gains[i], t, 0.03));
-    eqNodes.input.gain.setTargetAtTime(Math.pow(10, -boost / 20), t, 0.03);
+    eqNodes.input.gain.setTargetAtTime(Math.pow(10, (e.pre - boost) / 20), t, 0.03);
     eqNodes.mono.channelCount = e.mono ? 1 : 2;
+    eqNodes.comp.dry.gain.setTargetAtTime(e.comp ? 0 : 1, t, 0.03);
+    updateComp(); // also sets the compressed path's gain
     if (eqNodes.ds) {
         eqNodes.ds.dry.gain.setTargetAtTime(e.deess ? 0 : 1, t, 0.03);
         eqNodes.ds.wet.gain.setTargetAtTime(e.deess ? 1 : 0, t, 0.03);
@@ -4235,13 +4278,25 @@ function applyEq() {
     eqNodes.bal[0].gain.setTargetAtTime(b > 0 ? Math.cos(b * Math.PI / 2) : 1, t, 0.03);
     eqNodes.bal[1].gain.setTargetAtTime(b < 0 ? Math.cos(-b * Math.PI / 2) : 1, t, 0.03);
 }
+// The threshold is meant relative to the stream at full volume, so it follows the volume slider and the leveling make-up gain.
+// The compressor's built-in make-up gain is trimmed back out, as for the de-esser.
+function updateComp() {
+    if (!eqNodes || !eqNodes.comp || !audioCtx) return;
+    const s = getEqState(), t = audioCtx.currentTime;
+    const vol = Math.max(deessVol === null ? volToEl(currentVolume) : deessVol, 0.003);
+    const thr = Math.max(-100, Math.min(0, s.thr + (getLevelMode() === "off" ? 0 : LEVEL_POST_DB) + 20 * Math.log10(vol)));
+    eqNodes.comp.node.threshold.setTargetAtTime(thr, t, 0.05);
+    eqNodes.comp.node.ratio.setTargetAtTime(s.ratio, t, 0.05);
+    eqNodes.comp.trim.gain.setTargetAtTime(s.comp && !eqBypass ? Math.pow(10, 0.6 * thr * (1 - 1 / s.ratio) / 20) : 0, t, 0.03);
+}
 // Moves the de-esser threshold (and the trim cancelling the compressor make-up) with the volume.
 let deessVol = null;
 function updateDeess(v) {
     if (!eqNodes || !eqNodes.ds || !audioCtx) return;
     if (typeof v === "number") deessVol = v;
+    updateComp();
     const vol = Math.max(deessVol === null ? volToEl(currentVolume) : deessVol, 0.003);
-    const prog = (getLevelMode() === "off" ? DEESS_PROG_RAW : DEESS_PROG_LEVELED) + 20 * Math.log10(vol);
+    const prog = (getLevelMode() === "off" ? DEESS_PROG_RAW : DEESS_PROG_LEVELED + getEqState().target - FX_DEFAULTS.target) + 20 * Math.log10(vol);
     const thr = Math.max(-100, Math.min(0, prog + DEESS_THRESH_REL));
     const t = audioCtx.currentTime;
     eqNodes.ds.comp.threshold.setTargetAtTime(thr, t, 0.1);
@@ -4255,8 +4310,20 @@ function closeEqPanel() {
     if (panel) panel.remove();
     if (btn) { btn.setAttribute("aria-expanded", "false"); btn.focus(); }
 }
+// An open Sound panel would show stale switches after a change made elsewhere.
+function closeEqPanelIfOpen() {
+    const panel = document.getElementById("eqPanel"), btn = document.getElementById("eqBtn");
+    if (panel) panel.remove(); // no focus move: the change came from somewhere else
+    if (btn) btn.setAttribute("aria-expanded", "false");
+}
 // What each effect does, in plain words (shown in the Effects window).
 const FX_TEXT = {
+    pre: "Raises or lowers the level going into the effects. Lower it if the Limit light stays on.",
+    bass: "Adds low end without changing your equalizer curve.",
+    comp: "Turns down the loud parts, with your own threshold and ratio. Works on top of the Leveling mode.",
+    thr: "Sound above this level is compressed. Lower means more of it is.",
+    ratio: "How hard it is turned down. 3:1 is moderate.",
+    target: "How loud stations are matched to. Higher is louder. Needs Leveling on.",
     bal: "Moves the sound toward the left or the right side. The small button puts it back in the center.",
     mono: "Plays both sides as one signal. Helps with old or badly mixed stereo, or when you only hear one earbud.",
     cross: "For headphones. Lets a little of each side reach the other ear, as speakers do, so the sound sits less inside your head. Turns Widen off.",
@@ -4277,11 +4344,12 @@ function openEqPanel(mediaEl, host) {
     const bypassTitle = "Hold to hear the original: the equalizer and the effects are bypassed (leveling stays, so the volume matches)";
     const fxRow = (ctl, text) => `<div class="fx-row"><div class="fx-ctl">${ctl}</div><div class="fx-desc">${text}</div></div>`;
     const toggle = (id, label) => `<button type="button" class="eq-chip" id="${id}" aria-pressed="false">${label}</button>`;
+    const slider = (k, label, step) => fxRow(`<label class="fx-sl"><span class="fx-sl-head">${label}<output id="eqOut_${k}"></output></span><input type="range" data-fx="${k}" min="${FX_LIMITS[k][0]}" max="${FX_LIMITS[k][1]}" step="${step}" title="Double-click for the default"></label>`, FX_TEXT[k]);
     panel.innerHTML = `
                 <div class="eq-view" id="eqMain">
                 <div class="eq-head">
                     <span class="eq-titlebox"><span class="eq-title">Sound</span><span class="eq-lim" title="${limTitle}">Limit</span></span>
-                    <button type="button" class="eq-chip" id="eqFxBtn" title="Effects: balance, mono, crossfeed, widen, de-ess"><svg class="eq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>Effects</button>
+                    <button type="button" class="eq-chip" id="eqFxBtn" title="Effects: preamp, bass, balance, stereo, de-ess, compressor, loudness target"><svg class="eq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>Effects</button>
                     <button type="button" class="eq-chip eq-bypass" id="eqBypassBtn" aria-pressed="false" title="${bypassTitle}">Bypass</button>
                     <button type="button" class="eq-chip" id="eqResetBtn" title="Set every band back to 0">Reset</button>
                     <button type="button" class="eq-close" id="eqCloseBtn" aria-label="Close equalizer">&times;</button>
@@ -4306,13 +4374,20 @@ function openEqPanel(mediaEl, host) {
                 <div class="eq-head">
                     <button type="button" class="eq-chip" id="eqBackBtn" title="Back to leveling and equalizer"><svg class="eq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
                     <span class="eq-titlebox"><span class="eq-title">Effects</span><span class="eq-lim" title="${limTitle}">Limit</span></span>
+                    <button type="button" class="eq-chip" id="eqFxReset" title="Set all effects and the equalizer back to their defaults (the Leveling mode is kept)">Reset all</button>
                     <button type="button" class="eq-close eq-close2" id="eqCloseBtn2" aria-label="Close equalizer">&times;</button>
                 </div>
+                ${slider("pre", "Preamp", 1)}
+                ${slider("bass", "Bass boost", 1)}
                 ${fxRow(`<div class="eq-bal"><span aria-hidden="true">L</span><input type="range" id="eqBal" min="-100" max="100" step="5" value="0" aria-label="Balance, left to right" title="Double-click to center"><span aria-hidden="true">R</span><button type="button" class="eq-chip eq-mini" id="eqBalReset" aria-label="Center balance" title="Center balance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4v6h6M4 10a9 9 0 11-1 5"/></svg></button></div>`, "<b>Balance.</b> " + FX_TEXT.bal)}
                 ${fxRow(toggle("eqMonoBtn", "Mono"), "<b>Mono.</b> " + FX_TEXT.mono)}
                 ${fxRow(toggle("eqCrossBtn", "Crossfeed"), "<b>Crossfeed.</b> " + FX_TEXT.cross)}
                 ${fxRow(toggle("eqWideBtn", "Widen"), "<b>Widen.</b> " + FX_TEXT.wide)}
                 ${fxRow(toggle("eqDeessBtn", "De-ess"), "<b>De-ess.</b> " + FX_TEXT.deess)}
+                ${fxRow(toggle("eqCompBtn", "Compressor"), "<b>Compressor.</b> " + FX_TEXT.comp)}
+                ${slider("thr", "Threshold", 1)}
+                ${slider("ratio", "Ratio", 0.5)}
+                ${slider("target", "Loudness", 1)}
                 ${fxRow(`<button type="button" class="eq-chip eq-bypass" id="eqBypassBtn2" aria-pressed="false" title="${bypassTitle}">Bypass</button>`, "<b>Bypass.</b> " + FX_TEXT.bypass)}
                 <div class="eq-note" id="eqFxNote"></div>
                 </div>`;
@@ -4340,12 +4415,36 @@ function openEqPanel(mediaEl, host) {
     };
     q("eqFxBtn").addEventListener("click", () => showView(true));
     q("eqBackBtn").addEventListener("click", () => showView(false));
+    const fxSliders = Array.from(panel.querySelectorAll("[data-fx]"));
+    const fxFmt = { pre: (v) => fmt(v) + " dB", bass: (v) => fmt(v) + " dB", thr: (v) => v + " dB", ratio: (v) => v + ":1", target: (v) => v + " LUFS" };
+    const setFx = (k, v) => {
+        s[k] = v;
+        if (k === "target") activeLevelers.forEach((lv) => { lv.fastUntil = performance.now() + 3000; lv.lastUpdate = performance.now(); });
+        saveEqState(); applyEq(); sync();
+    };
+    fxSliders.forEach((sl) => {
+        sl.addEventListener("input", () => setFx(sl.dataset.fx, Number(sl.value)));
+        sl.addEventListener("dblclick", () => setFx(sl.dataset.fx, FX_DEFAULTS[sl.dataset.fx]));
+    });
+    q("eqCompBtn").addEventListener("click", () => { s.comp = !s.comp; saveEqState(); applyEq(); sync(); });
+    q("eqFxReset").addEventListener("click", () => {
+        Object.assign(s, FX_DEFAULTS, { gains: EQ_FLAT.slice(), preset: "Flat", mono: false, cross: false, wide: false, deess: false, comp: false, bal: 0 });
+        setFx("target", FX_DEFAULTS.target);
+    });
     function sync() {
         q("eqMonoBtn").setAttribute("aria-pressed", String(s.mono));
         q("eqCrossBtn").setAttribute("aria-pressed", String(s.cross));
         q("eqWideBtn").setAttribute("aria-pressed", String(s.wide));
         q("eqDeessBtn").setAttribute("aria-pressed", String(s.deess));
-        q("eqFxBtn").classList.toggle("fx-on", s.mono || s.cross || s.wide || s.deess || s.bal !== 0);
+        q("eqFxBtn").classList.toggle("fx-on", fxChanged(s));
+        q("eqCompBtn").setAttribute("aria-pressed", String(s.comp));
+        fxSliders.forEach((sl) => {
+            const k = sl.dataset.fx;
+            sl.value = s[k];
+            sl.disabled = !ready || ((k === "thr" || k === "ratio") && !s.comp) || (k === "target" && getLevelMode() === "off");
+            sl.setAttribute("aria-valuetext", fxFmt[k](s[k]));
+            q("eqOut_" + k).textContent = fxFmt[k](s[k]);
+        });
         q("eqBalReset").style.opacity = s.bal === 0 ? "0.45" : "";
         q("eqBal").value = Math.round(s.bal * 100);
         q("eqBal").setAttribute("aria-valuetext", s.bal === 0 ? "Center" : (s.bal < 0 ? "Left " : "Right ") + Math.abs(Math.round(s.bal * 100)) + "%");
@@ -4407,7 +4506,7 @@ function openEqPanel(mediaEl, host) {
         q("eqLive").textContent = live;
     };
     q("eqLevel").value = getLevelMode();
-    q("eqLevel").addEventListener("change", (e) => { setLevelMode(e.target.value); levelNote(); });
+    q("eqLevel").addEventListener("change", (e) => { setLevelMode(e.target.value); levelNote(); sync(); });
     levelNote();
     const noteTimer = setInterval(() => { if (!document.getElementById("eqPanel")) clearInterval(noteTimer); else levelNote(); }, 500);
     q("eqPreset").addEventListener("change", (e) => {
@@ -12481,6 +12580,8 @@ function initStandalone() {
     $("fontIncrease").addEventListener("click", () => changeFontSize(1));
     $("btnStyleSel").addEventListener("change", (e) => { document.body.dataset.btnStyle = e.target.value; try { store.setItem(BTNSTYLE_KEY, e.target.value); } catch (err) { swallow(err); } fitBtnLabels(); });
     initBtnLabelFit();
+    $("compToggle").checked = getEqState().comp;
+    $("compToggle").addEventListener("change", (e) => { getEqState().comp = e.target.checked; saveEqState(); applyEq(); closeEqPanelIfOpen(); });
     $("closeOutsideToggle").addEventListener("change", (e) => { closeOnOutsideClick = e.target.checked; store.setItem(CLOSE_OUTSIDE_KEY, closeOnOutsideClick ? "1" : "0"); });
     $("skipDeadToggle").addEventListener("change", (e) => { skipDeadStreams = e.target.checked; store.setItem(SKIPDEAD_KEY, skipDeadStreams ? "1" : "0"); });
     $("waveStyleSel").addEventListener("change", (e) => setWaveMode(e.target.value));
