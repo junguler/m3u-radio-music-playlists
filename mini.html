@@ -3451,14 +3451,15 @@ $("starBtn").addEventListener("click", () => { if (currentFile) toggleFav(curren
 $("linkBtn").addEventListener("click", async () => {
     if (!currentFile) return;
     const url = shareUrlFor(currentFile);
+    let copied = true;
     try { await navigator.clipboard.writeText(url); }
     catch (e) {
         const ta = document.createElement("textarea");
         ta.value = url; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); } catch (err) { swallow(err); }
+        try { copied = document.execCommand("copy"); } catch (err) { copied = false; swallow(err); }
         ta.remove();
     }
-    $("linkBtn").classList.add("on"); $("linkBtn").title = "Link copied";
+    $("linkBtn").classList.toggle("on", copied); $("linkBtn").title = copied ? "Link copied" : "Copy was refused by the browser";
     setTimeout(() => { $("linkBtn").classList.remove("on"); $("linkBtn").title = "Copy link"; }, 1400);
 });
 dbgSection("file", "Open file", () => currentFile ? { path: currentFile.path, kind: currentFile.kind, urls: currentFile.urls, textChars: currentFile.text == null ? null : currentFile.text.length, truncated: currentFile.truncated, showingSource: currentFile.src } : "(none)");
