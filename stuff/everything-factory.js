@@ -21,8 +21,14 @@ const NUMBER_GROUP = '0-9';
 
 // files are read and written as latin1 so every byte survives untouched
 // (titles that are not valid UTF-8 would otherwise be garbled)
+// the same characters String.trim() removes, written as their UTF-8 byte
+// sequences because lines are held as latin1 (one char per byte)
+const SPACE = '(?:[\\t\\n\\v\\f\\r ]|\\xC2\\xA0|\\xE1\\x9A\\x80|\\xE2\\x80[\\x80-\\x8A\\xA8\\xA9\\xAF]' +
+  '|\\xE2\\x81\\x9F|\\xE3\\x80\\x80|\\xEF\\xBB\\xBF)';
+const TRIM = new RegExp(`^${SPACE}+|${SPACE}+$`, 'g');
+
 function cleanLine(line) {
-  return line.replace(/^\xEF\xBB\xBF/, '').replace(/^[ \t\r]+|[ \t\r]+$/g, '');
+  return line.replace(TRIM, '');
 }
 
 function isUrl(line) {
@@ -114,7 +120,10 @@ function findM3u(dir, list = []) {
 }
 
 function buildChecked(folder) {
-  const files = findM3u(folder).sort((a, b) => byteOrder(a.name, b.name));
+  // by filename; equal filenames fall back to the path inside the folder
+  const rel = file => path.relative(folder, file.full).split(path.sep).join('/');
+  const files = findM3u(folder)
+    .sort((a, b) => byteOrder(a.name, b.name) || byteOrder(rel(a), rel(b)));
   if (files.length === 0) {
     console.error(`No .m3u files found in ${folder}`);
     process.exit(1);
