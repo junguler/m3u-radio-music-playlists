@@ -646,6 +646,7 @@ html:not([data-theme="light"]):not([data-theme="hc-light"]) *::after { forced-co
 .search-box button:hover:not(:disabled) { background: transparent; color: var(--text-primary); }
 .search-box button[hidden] { display: none; }
 .hdr-btns { display: flex; gap: 0.35rem; flex: none; margin-left: auto; }
+/* Overrides the base #loadStatus rule (margin-left: auto): .hdr-btns owns that margin now. */
 #loadStatus { margin-left: 0; flex: 0 1 auto; min-width: 0; }
 .hbtn { width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .hbtn svg { width: 16px; height: 16px; }
@@ -826,13 +827,13 @@ table.csv th { position: sticky; top: 0; }
         </button>
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#121212"/><rect x="2" y="6" width="28" height="20" fill="#9b5de5"/><rect x="4.5" y="8" width="23" height="6" fill="#f1e9ff"/><rect x="6" y="9.2" width="11" height="1" fill="#6a3aa8"/><rect x="6" y="11.4" width="16" height="1" fill="#6a3aa8"/><rect x="23.5" y="9.2" width="2.5" height="2.5" fill="#ff5d8f"/><rect x="8" y="15" width="16" height="6.5" fill="#121212"/><circle cx="13" cy="18.25" r="2.7" fill="#9b5de5"/><circle cx="13" cy="18.25" r="1" fill="#121212"/><circle cx="19.5" cy="18.25" r="2.2" fill="#9b5de5"/><circle cx="19.5" cy="18.25" r=".9" fill="#121212"/><path d="M10 25.2L12 22.4H20L22 25.2Z" fill="#6a3aa8"/><circle cx="14" cy="23.8" r=".8" fill="#121212"/><circle cx="18" cy="23.8" r=".8" fill="#121212"/><circle cx="4.3" cy="24" r=".9" fill="#121212"/><circle cx="27.7" cy="24" r=".9" fill="#121212"/></svg>
         <h1><span class="tap" id="titleTap">File Viewer</span> <span class="sub">mini</span></h1>
-        <div class="search-box"><input id="search" type="search" placeholder="Search   ( / )" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search files"><button type="button" id="searchClear" hidden aria-label="Clear search">&times;</button></div>
+        <div class="search-box"><input id="search" type="search" placeholder="Search ( / )" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search files"><button type="button" id="searchClear" hidden aria-label="Clear search">&times;</button></div>
         <span id="loadStatus" role="status">loading index…</span>
         <div class="hdr-btns">
-            <button type="button" class="hbtn" id="favBtn" title="Favorites" aria-label="Favorites">STAR</button>
-            <button type="button" class="hbtn" id="recentBtn" title="Recently opened" aria-label="Recently opened">CLOCK</button>
-            <button type="button" class="hbtn" id="keysBtn" title="Keyboard shortcuts and search words" aria-label="Keyboard shortcuts">HELP</button>
-            <button type="button" class="hbtn" id="settingsBtn" title="Settings" aria-label="Settings">SLIDERS</button>
+            <button type="button" class="hbtn" id="favBtn" title="Favorites" aria-label="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z"/></svg></button>
+            <button type="button" class="hbtn" id="recentBtn" title="Recently opened" aria-label="Recently opened"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+            <button type="button" class="hbtn" id="keysBtn" title="Keyboard shortcuts and search words" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8.5 9a3.5 3.5 0 117 0c0 2.5-3.5 2.5-3.5 5.5M12 18.5v1"/></svg></button>
+            <button type="button" class="hbtn" id="settingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7h12M19 7h2M3 17h2M9 17h12"/><path d="M15 4h4v6h-4zM5 14h4v6H5z"/></svg></button>
         </div>
     </header>
     <div class="wrap">
@@ -851,14 +852,14 @@ table.csv th { position: sticky; top: 0; }
                 <div class="modal-title" id="modalTitle"></div>
                 <div class="modal-actions">
                     <button type="button" class="txt-btn hidden" id="srcBtn" title="Switch between rendered and source">Source</button>
-                    <button type="button" class="icon-btn hidden" id="fitBtn" title="Actual size (1:1)" aria-label="Fit or actual size">FIT</button>
+                    <button type="button" class="icon-btn hidden" id="fitBtn" title="Actual size (1:1)" aria-label="Fit or actual size"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
                     <button type="button" id="playBtn" class="hidden" title="Play as playlist" aria-label="Play as playlist">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h10M3 12h6M3 18h6"/><circle cx="16" cy="18" r="2.5"/><path d="M18.5 18V6h3"/></svg>
                         Play
                     </button>
-                    <button type="button" class="icon-btn" id="starBtn" title="Add to favorites" aria-label="Favorite">STAR</button>
-                    <button type="button" class="icon-btn" id="linkBtn" title="Copy link" aria-label="Copy link">LINK</button>
-                    <a class="icon-btn" id="dlBtn" title="Download" aria-label="Download" href="#" download>DOWNLOAD</a>
+                    <button type="button" class="icon-btn" id="starBtn" title="Add to favorites" aria-label="Favorite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z"/></svg></button>
+                    <button type="button" class="icon-btn" id="linkBtn" title="Copy link" aria-label="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
+                    <a class="icon-btn" id="dlBtn" title="Download" aria-label="Download" href="#" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg></a>
                     <button type="button" class="icon-btn" id="closeBtn" title="Close (stops the player)" aria-label="Close">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
