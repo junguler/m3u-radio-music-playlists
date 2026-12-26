@@ -9279,8 +9279,8 @@ function fallbackCopy(text, onDone) {
     (ta.value = text), (ta.style.position = "fixed"), (ta.style.opacity = "0"), document.body.appendChild(ta);
     ta.select();
     try {
-        document.execCommand("copy");
-        onDone();
+        // false (not a throw) means the browser refused the copy
+        if (document.execCommand("copy")) onDone();
     } catch (e) {
         console.warn("Copy failed:", e);
     }
@@ -16910,9 +16910,9 @@ function copyPlainTextFallback(text) {
         ta.style.cssText = "position:fixed;left:-999px;top:0;opacity:0";
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand("copy");
+        const ok = document.execCommand("copy");
         ta.remove();
-        return Promise.resolve();
+        return ok ? Promise.resolve() : Promise.reject(new Error("copy refused"));
     } catch (err) { return Promise.reject(err); }
 }
 function showUnavailable(containerEl, fileName, fileUrl, err, opts) {
@@ -22849,7 +22849,7 @@ function dbgBuild() {
     const headerText = () => "file viewer debug log\n" + new Date().toString() + "\n" + location.href.replace(/#.*/, "") + "\n" + navigator.userAgent + "\n" + innerWidth + "x" + innerHeight + " @" + devicePixelRatio + "\n\n";
     function copyText(text, sec, label) {
         const done = () => flash(sec, "Copied " + label + ".");
-        const fallback = () => { try { const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;left:-999px;top:0;opacity:0"; root.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done(); } catch (e) { flash(sec, "Copy was refused by the browser."); } };
+        const fallback = () => { try { const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;left:-999px;top:0;opacity:0"; root.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); if (ok) done(); else flash(sec, "Copy was refused by the browser."); } catch (e) { flash(sec, "Copy was refused by the browser."); } };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     }
     function exportText() {
