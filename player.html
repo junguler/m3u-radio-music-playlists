@@ -5973,8 +5973,9 @@ function fallbackCopy(text, onDone) {
     (ta.value = text), (ta.style.position = "fixed"), (ta.style.opacity = "0"), document.body.appendChild(ta);
     ta.select();
     try {
-        document.execCommand("copy");
-        onDone();
+        // execCommand returns false when the copy is refused (it does not throw),
+        // so gate the "copied" feedback on the result instead of assuming success.
+        if (document.execCommand("copy")) onDone();
     } catch (e) {
         swallow(e);
     }
