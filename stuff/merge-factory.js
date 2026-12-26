@@ -15,7 +15,8 @@ const path = require('path');
  * 4. Smart de-duplication (keeps first good #EXTINF + URL pair)
  * 5. Strips #EXTM3U / blank lines / CR
  * 6. Writes a clean #EXTM3U header
- * 7. Organizes the resulting files into single-letter folders (a/, b/, …)
+ * 7. Organizes the resulting files into folders: a/ … z/, plus 0-9/ for
+ *    names starting with a digit or any other character
  */
 
 const SKIP_DIRS = new Set(['node_modules', '.git']);
@@ -140,9 +141,9 @@ function main() {
   // Write the final files into single-letter folders
   let written = 0;
   for (const { name, content } of results) {
-    const first = name.charAt(0).toLowerCase();
-    // only a-z / 0-9, otherwise put in "_"
-    const dir = /^[a-z0-9]$/.test(first) ? first : '_';
+    // a-z get their own folder; digits and everything else go into 0-9
+    const first = name.charAt(0);
+    const dir = /^[a-z]$/.test(first) ? first : '0-9';
 
     fs.mkdirSync(dir, { recursive: true });
     const dest = path.join(dir, name);
@@ -150,7 +151,7 @@ function main() {
     written++;
   }
 
-  console.log(`Wrote ${written} clean playlist(s) into letter folders.`);
+  console.log(`Wrote ${written} clean playlist(s) into a-z and 0-9 folders.`);
   console.log('Done.');
 }
 
