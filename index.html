@@ -3090,8 +3090,10 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
    2. active view-btn used off-palette white in dark, accent in light
    3. view-btn sizes: 24px tall vs 30/26px neighbours; Vivid's active
       segment grew 2px wider than its siblings
-   4. list ships sortBy="name-asc" but no column ever gets .col.active
-   5. selected theme segment/tile = grey ring + muted label
+   4. selected theme segment/tile = grey ring + muted label
+   (The old item 4 — list columns never getting .col.active — is fixed
+   at the render source now: the twin header marks it via hcol(), the
+   main list via syncSortUI(); the observer patch was removed.)
    ===================================================================== */
 
 /* 1 + 3 (non-vivid): standard button face and metrics */
@@ -3128,7 +3130,7 @@ html[data-theme="light"] .view-btn.active {
 /* 3b (vivid): keep the flat segments, but stop the active one growing 2px */
 html[data-vivid] .view-btn:not(.active) { width: 30px; }
 
-/* 5: selected segment / theme tile wears the accent, not a grey step */
+/* 4: selected segment / theme tile wears the accent, not a grey step */
 html:not([data-vivid]) #variantToggle .variant-btn.active,
 html:not([data-vivid]) .variant-btn.active {
     box-shadow: inset 0 0 0 1px var(--accent);
@@ -20686,7 +20688,10 @@ const TWIN = (() => {
             for (const it of all) p.map.set(it.name, it);
         } else p.pk = "";
         p.summary = `${nf} ${nf === 1 ? "file" : "files"}, ${nd} ${nd === 1 ? "folder" : "folders"}${nf ? " \u00b7 " + formatFileSize(bytes) : ""}`;
-        const hcol = (key, label, cls) => `<span class="col ${cls}" data-sort="${key}">${label}<span class="sort-arrow">${sortArrow(key, p.sort)}</span></span>`;
+        const activeSortKey = String(p.sort || "").includes("-") ? p.sort.split("-")[0] : String(p.sort || "");
+        // Mark the active column at render time (CSS keys off .col.active for the accent arrow);
+        // the main list does the same via syncSortUI().
+        const hcol = (key, label, cls) => `<span class="col ${cls}${key === activeSortKey ? " active" : ""}" data-sort="${key}">${label}<span class="sort-arrow">${sortArrow(key, p.sort)}</span></span>`;
         const extSeen = new Map(), extSlot = lp.ext;
         const base = p.path.length ? p.path.join("/") + "/" : "";
         // One row builder for the first paint and the chunked fill (see twAppendRows).
@@ -24322,54 +24327,5 @@ dbgBoot();
 </script>
 
 
-<script>
-/* Visual-pass fix 4 (file_viewer): the list ships sorted (sortBy="name-asc")
-   but no column ever receives .col.active on render, so the stylesheet's
-   accent rule for the sort arrow never fires. Re-apply the app's own
-   active-marking whenever headers re-render. Each header follows its own
-   sort state: the main list uses the global sortBy, while every Twin panel
-   uses that panel's p.sort, which its arrows already encode (each header
-   renders them from its own sort). (No-op where no headers exist.) */
-(function () {
-    // The faint up-down mark sortArrow() puts on every column that is not the
-    // header's active one (SORT_SVG.both's path).
-    var BOTH_D = "M12 3l6 7H6zM12 21l6-7H6z";
-    function headerSortKey(header) {
-        // Twin panels keep their own sorting preference (p.sort), so read the
-        // active column back from the arrows the panel rendered; only the main
-        // list follows the global sortBy.
-        if (header.closest(".tw-pane")) {
-            var key = "";
-            header.querySelectorAll(".col[data-sort] .sort-arrow").forEach(function (arrow) {
-                if (key || (arrow.innerHTML || "").indexOf(BOTH_D) !== -1) return;
-                key = arrow.closest(".col[data-sort]").dataset.sort;
-            });
-            return key;
-        }
-        return String(typeof sortBy !== "undefined" && sortBy ? sortBy : "").split("-")[0];
-    }
-    function markSortActive() {
-        try {
-            document.querySelectorAll(".file-list-header").forEach(function (header) {
-                var key = headerSortKey(header);
-                if (!key) return;
-                header.querySelectorAll(".col[data-sort]").forEach(function (col) {
-                    col.classList.toggle("active", col.dataset.sort === key);
-                });
-            });
-        } catch (e) {}
-    }
-    markSortActive();
-    // ChildList only: a header's active column changes when headers or their arrows are
-    // rebuilt (which is what re-renders do), never from a bare class flip elsewhere —
-    // and the main list re-marks via syncSortUI() on every render anyway. rAF-batched so
-    // a burst of mutations costs one pass per frame, not one per batch.
-    var frame = 0;
-    new MutationObserver(function () {
-        if (frame) return;
-        frame = requestAnimationFrame(function () { frame = 0; markSortActive(); });
-    }).observe(document.body, { childList: true, subtree: true });
-})();
-</script>
 </body>
 </html>
