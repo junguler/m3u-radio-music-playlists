@@ -19,7 +19,14 @@ const path = require('path');
  *    names starting with a digit or any other character
  */
 
-const SKIP_DIRS = new Set(['node_modules', '.git']);
+const STAGE_DIR = '.merge-tmp';
+const SKIP_DIRS = new Set(['node_modules', '.git', STAGE_DIR]);
+
+// files are read and written as latin1 so every byte survives untouched
+// (titles that are not valid UTF-8 would otherwise be garbled)
+function cleanLine(line) {
+  return line.replace(/^\xEF\xBB\xBF/, '').replace(/^[ \t\r]+|[ \t\r]+$/g, '');
+}
 
 function isUrl(line) {
   return /^https?:\/\//i.test(line);
@@ -55,7 +62,7 @@ function extractEntries(content) {
   let pending = null;
 
   for (let line of lines) {
-    line = line.trim();
+    line = cleanLine(line);
     if (!line) continue;
     if (/^#EXTM3U/i.test(line)) continue;
 
@@ -74,6 +81,11 @@ function extractEntries(content) {
 }
 
 function main() {
+  if (fs.existsSync(STAGE_DIR)) {
+    console.error(`${STAGE_DIR}/ is left over from an interrupted run. Check its contents before removing it.`);
+    process.exit(1);
+  }
+
   const allFiles = walk('.');
   if (allFiles.length === 0) {
     console.error('No .m3u files found.');
@@ -99,7 +111,7 @@ function main() {
     const outLines = ['#EXTM3U'];
 
     for (const file of paths) {
-      const raw = fs.readFileSync(file, 'utf8');
+      const raw = fs.readFileSync(file, 'latin1');
       const entries = extractEntries(raw);
 
       for (const { extinf, url } of entries) {
@@ -114,8 +126,17 @@ function main() {
     // only keep playlists that actually have streams
     if (outLines.length > 1) {
       results.push({ name, content: outLines.join('\n') + '\n' });
+    } else {
+      console.log(`No http(s) streams, will be removed: ${paths.join(', ')}`);
     }
   }
+
+  // Write all output to a staging folder first, so a failed write
+  // (full disk, crash) leaves the source files untouched
+  fs.mkdirSync(STAGE_DIR);
+  results.forEach(({ content }, i) => {
+    fs.writeFileSync(path.join(STAGE_DIR, String(i)), content, 'latin1');
+  });
 
   // Clean up: remove everything we just processed (files + empty dirs)
   // We do this carefully so we don't delete the script itself or the new output
@@ -138,18 +159,18 @@ function main() {
   }
   removeEmptyDirs('.');
 
-  // Write the final files into single-letter folders
+  // Move the finished files into single-letter folders
   let written = 0;
-  for (const { name, content } of results) {
+  results.forEach(({ name }, i) => {
     // a-z get their own folder; digits and everything else go into 0-9
     const first = name.charAt(0);
     const dir = /^[a-z]$/.test(first) ? first : '0-9';
 
     fs.mkdirSync(dir, { recursive: true });
-    const dest = path.join(dir, name);
-    fs.writeFileSync(dest, content, 'utf8');
+    fs.renameSync(path.join(STAGE_DIR, String(i)), path.join(dir, name));
     written++;
-  }
+  });
+  fs.rmdirSync(STAGE_DIR);
 
   console.log(`Wrote ${written} clean playlist(s) into a-z and 0-9 folders.`);
   console.log('Done.');
