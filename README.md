@@ -42,7 +42,7 @@
 <br>
 
 ### Dedicated file previewer
-if you don't like how the github file viewer looks, you can open the dedicated file viewer [here](https://junguler.github.io/m3u-radio-music-playlists/), which is a better viewing experience (i think)
+if you don't like how the github file viewer looks, you can open the dedicated file viewer [here](https://junguler.github.io/m3u-radio-music-playlists/), which is a better viewing experience (i think). there are also two more variants of this page: [player](https://junguler.github.io/m3u-radio-music-playlists/player.html) which is the player section of the file viewer as a standalone page, it already has built-in playlists using my rest-api if you don't want to import or link your own playlists, and [mini](https://junguler.github.io/m3u-radio-music-playlists/mini.html) which is a pared-down, essentials-only version of the file viewer, especially designed for lower-powered devices and a bloat-free listening experience
 
 <br>
 
