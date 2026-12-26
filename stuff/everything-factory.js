@@ -11,6 +11,10 @@ const OUT_SORTED = '---sorted.m3u';
 
 const SKIP = new Set([OUT_FULL, OUT_LITE, OUT_RAND, OUT_SORTED]);
 
+// every source playlist whose name starts with a digit (0.m3u … 9.m3u, 10.m3u, …)
+// goes into this single folder instead of one folder per number
+const NUMBER_GROUP = '0-9';
+
 function isUrl(line) {
   return /^https?:\/\//i.test(line);
 }
@@ -30,6 +34,11 @@ function isCommentOrTag(line) {
 /** Natural-ish sort (close enough to `ls -v`) */
 function naturalCompare(a, b) {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+/** Folder name for a source file: digit-prefixed files share one "0-9" group */
+function groupNameFor(filename) {
+  return /^\d/.test(filename) ? NUMBER_GROUP : filename;
 }
 
 function listM3uFiles() {
@@ -80,6 +89,7 @@ function build() {
   console.log(`Processing ${files.length} playlist(s)…`);
 
   const seenUrls = new Set();
+  const writtenGroups = new Set();   // folders already announced (#PLAYLIST: lines)
   const fullLines = ['#EXTM3U'];
   const uniqueUrls = [];
 
@@ -87,16 +97,16 @@ function build() {
     const entries = processFile(file);
     if (entries.length === 0) continue;
 
-    // playlist header (only once per source file, before its first kept entry)
-    let playlistHeaderWritten = false;
+    const group = groupNameFor(file);
 
     for (const { extinf, url } of entries) {
       if (seenUrls.has(url)) continue;          // smart dedupe by URL
       seenUrls.add(url);
 
-      if (!playlistHeaderWritten) {
-        fullLines.push(`#PLAYLIST: ${file}`);
-        playlistHeaderWritten = true;
+      // playlist folder header (each folder written once, before its first kept entry)
+      if (!writtenGroups.has(group)) {
+        fullLines.push(`#PLAYLIST: ${group}`);
+        writtenGroups.add(group);
       }
 
       if (extinf) fullLines.push(extinf);
