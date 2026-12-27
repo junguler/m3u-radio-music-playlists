@@ -2,14 +2,14 @@
 /*
  * playlist_tool.js — zero-dependency M3U playlist copier, shuffler and limiter.
  *
- * Run from the folder that should receive the playlists:
+ * Run from the repo root (the folder holding the published playlists):
  *   node playlist_tool.js
  *
- * The script recursively searches the current working directory for the
- * playlist filenames embedded below. Each found playlist is copied to the
- * current directory (unless it is already there), then its stations are
- * shuffled and limited independently. A station's metadata lines always
- * remain attached to its stream URL.
+ * For every filename embedded below, the newest copy is read from SOURCE_DIR
+ * (searched recursively), shuffled, limited, and written over the root file.
+ * Root filenames never change, so hardcoded links keep working. If a source
+ * is missing or has no stations, the root file is left untouched. A station's
+ * metadata lines always remain attached to its stream URL.
  *
  * No combined_N output playlists are generated. Old root-level combined_N.m3u
  * files from earlier versions are removed.
@@ -21,6 +21,8 @@ const path = require('path');
 const PROGRAM = 'playlist_tool.js';
 
 // Defaults. Change these here if you ever want different behavior.
+const SOURCE_DIR = '+checked+';   // the only folder sources are read from
+const DEDUPE_URLS = true;         // drop repeated stream URLs within a playlist
 const SHUFFLE_STATIONS = true;
 const MAX_STATIONS_PER_PLAYLIST = 1000;
 
@@ -187,7 +189,7 @@ function parseM3U(filePath) {
   for (const raw of source.split(/\r?\n/)) {
     const line = raw.replace(/^\uFEFF/, '').trim();
     if (!line) continue;
-    if (line.toUpperCase() === '#EXTM3U') {
+    if (/^#EXTM3U(\s|$)/i.test(line)) {
       headerSeen = true;
       continue;
     }
@@ -228,59 +230,60 @@ function readAlternativeItems(root) {
   return urls;
 }
 
-function processPlaylist(filePath, alternativeUrls) {
+// Reads sourcePath and writes the result to destination. The destination is
+// only replaced once a complete, non-empty playlist is ready.
+function processPlaylist(sourcePath, destination, alternativeUrls) {
+  const name = path.basename(destination);
   let parsed;
   try {
-    parsed = parseM3U(filePath);
+    parsed = parseM3U(sourcePath);
   } catch (error) {
-    warn('cannot read playlist ' + filePath + ': ' + error.message);
-    return { ok: false, stations: 0, selected: 0 };
-  }
-
-  const originalCount = parsed.entries.length;
-  if (!originalCount) {
-    warn('no station entries found; left unchanged: ' + path.basename(filePath));
-    return { ok: false, stations: 0, selected: 0 };
+    warn('cannot read playlist ' + sourcePath + ': ' + error.message);
+    return false;
   }
 
   let entries = parsed.entries;
+  const originalCount = entries.length;
+  if (!originalCount) {
+    warn('source has no station entries; kept old ' + name);
+    return false;
+  }
+
   if (alternativeUrls) {
     entries = entries.filter((entry) => alternativeUrls.has(entry.url));
     if (!entries.length) {
-      warn('no stations matched the alternative list; left unchanged: ' + path.basename(filePath));
-      return { ok: false, stations: originalCount, selected: 0 };
+      warn('no stations matched the alternative list; kept old ' + name);
+      return false;
     }
+  }
+
+  if (DEDUPE_URLS) {
+    const seen = new Set();
+    entries = entries.filter((entry) => !seen.has(entry.url) && seen.add(entry.url));
   }
 
   if (SHUFFLE_STATIONS) shuffle(entries);
   const eligibleCount = entries.length;
-  if (MAX_STATIONS_PER_PLAYLIST > 0 && entries.length > MAX_STATIONS_PER_PLAYLIST) {
-    entries = entries.slice(0, MAX_STATIONS_PER_PLAYLIST);
-  }
+  entries = entries.slice(0, MAX_STATIONS_PER_PLAYLIST);
 
   const output = ['#EXTM3U'];
-  for (const entry of entries) {
-    for (const metadata of entry.meta) output.push(metadata);
-    output.push(entry.url);
-  }
+  for (const entry of entries) output.push(...entry.meta, entry.url);
   output.push(...parsed.trailing);
 
+  // Write beside the target, then rename, so a crash never leaves half a file.
+  const temporary = destination + '.tmp';
   try {
-    fs.writeFileSync(filePath, output.join('\n') + '\n', 'utf8');
+    fs.writeFileSync(temporary, output.join('\n') + '\n', 'utf8');
+    fs.renameSync(temporary, destination);
   } catch (error) {
-    warn('cannot rewrite playlist ' + filePath + ': ' + error.message);
-    return { ok: false, stations: originalCount, selected: entries.length };
+    warn('cannot write playlist ' + destination + ': ' + error.message);
+    try { fs.unlinkSync(temporary); } catch (ignored) { /* nothing to clean */ }
+    return false;
   }
 
-  const capNote = eligibleCount > entries.length
-    ? ', capped from ' + eligibleCount + ' eligible stations'
-    : '';
-  const pickNote = alternativeUrls ? ', filtered from ' + originalCount : '';
-  log('processed  ' + path.basename(filePath).padEnd(28) +
-      entries.length + ' stations' + capNote + pickNote +
-      (SHUFFLE_STATIONS ? ', shuffled' : ''));
-  if (!parsed.headerSeen) warn('added missing #EXTM3U header to ' + path.basename(filePath));
-  return { ok: true, stations: originalCount, selected: entries.length };
+  log('updated    ' + name.padEnd(28) + entries.length + ' of ' + originalCount +
+      ' stations' + (eligibleCount > entries.length ? ', capped' : ''));
+  return true;
 }
 
 function removeOldCombinedFiles(root) {
@@ -320,86 +323,70 @@ function main() {
   catch (error) { fail('cannot access current directory ' + root + ': ' + error.message); }
   if (!rootStat.isDirectory()) fail('current working directory is not a folder: ' + root);
 
+  const sourceRoot = path.join(root, SOURCE_DIR);
+  if (!fs.existsSync(sourceRoot) || !fs.statSync(sourceRoot).isDirectory()) {
+    fail('source folder not found: ' + sourceRoot);
+  }
+
   const names = readEmbeddedList();
   const alternativeUrls = readAlternativeItems(root);
-  const allFiles = walk(root);
-  const exact = new Map();
-  const insensitive = new Map();
-  const rootFiles = new Map();
 
-  for (const file of allFiles) {
-    const base = path.basename(file);
-    if (!exact.has(base)) exact.set(base, []);
-    exact.get(base).push(file);
-    const lower = base.toLowerCase();
-    if (!insensitive.has(lower)) insensitive.set(lower, []);
-    insensitive.get(lower).push(file);
-    if (path.dirname(file) === root) rootFiles.set(lower, file);
+  const sources = new Map(); // lowercase filename -> matching paths
+  for (const file of walk(sourceRoot)) {
+    const key = path.basename(file).toLowerCase();
+    if (!sources.has(key)) sources.set(key, []);
+    sources.get(key).push(file);
   }
 
-  let copied = 0;
-  let present = 0;
-  let processed = 0;
-  let missing = 0;
-  const duplicates = [];
+  // Existing root files keep their exact spelling, since URLs are case-sensitive.
+  const rootFiles = new Map();
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (entry.isFile() && /\.m3u8?$/i.test(entry.name)) {
+      rootFiles.set(entry.name.toLowerCase(), entry.name);
+    }
+  }
+
   log(PROGRAM + ' | folder: ' + root);
-  log('             embedded playlist names: ' + names.length);
-  log('             shuffle: ' + (SHUFFLE_STATIONS ? 'ON' : 'OFF'));
-  log('             maximum stations per playlist: ' + MAX_STATIONS_PER_PLAYLIST);
-  log('             searching recursively...');
+  log('source folder: ' + SOURCE_DIR + ' | playlist names: ' + names.length);
+  log('shuffle: ' + (SHUFFLE_STATIONS ? 'ON' : 'OFF') +
+      ' | maximum stations: ' + MAX_STATIONS_PER_PLAYLIST);
   log('');
 
+  let updated = 0;
+  const notUpdated = [];
   for (const name of names) {
-    let source;
-    let destination;
-    const rootMatch = rootFiles.get(name.toLowerCase());
-
-    if (rootMatch) {
-      source = rootMatch;
-      destination = rootMatch;
-      present++;
-    } else {
-      let matches = exact.get(name) || [];
-      if (!matches.length) matches = insensitive.get(name.toLowerCase()) || [];
-      if (!matches.length) {
-        missing++;
-        warn('not found: ' + name);
-        continue;
-      }
-      matches.sort((a, b) => path.relative(root, a).localeCompare(
-        path.relative(root, b), 'en', { sensitivity: 'base' }
-      ));
-      if (matches.length > 1) duplicates.push({ name, matches });
-      source = matches[0];
-      destination = path.join(root, name);
-      try {
-        fs.copyFileSync(source, destination);
-        copied++;
-        log('copied     ' + name.padEnd(28) + '(from ' + path.relative(root, source) + ')');
-      } catch (error) {
-        warn('could not copy ' + source + ' to ' + destination + ': ' + error.message);
-        continue;
-      }
+    const key = name.toLowerCase();
+    const matches = sources.get(key);
+    if (!matches) {
+      warn('no source in ' + SOURCE_DIR + ': ' + name);
+      notUpdated.push(name);
+      continue;
     }
-
-    const result = processPlaylist(destination, alternativeUrls);
-    if (result.ok) processed++;
+    if (matches.length > 1) {
+      warn(name + ' has several sources, using the first: ' +
+          matches.map((file) => path.relative(root, file)).join(' | '));
+    }
+    const destination = path.join(root, rootFiles.get(key) || name);
+    if (processPlaylist(matches[0], destination, alternativeUrls)) updated++;
+    else notUpdated.push(name);
   }
 
-  if (duplicates.length) {
-    log('');
-    warn(duplicates.length + ' filename(s) had multiple nested matches; the first alphabetical match was used:');
-    for (const item of duplicates) {
-      log('           ' + item.name + ': ' + item.matches.map((file) =>
-        path.relative(root, file)).join(' | '));
-    }
-  }
+  const listed = new Set(names.map((name) => name.toLowerCase()));
+  const unlisted = [...rootFiles.keys()]
+    .filter((key) => !listed.has(key) && !/^combined_\d+\.m3u$/.test(key))
+    .map((key) => rootFiles.get(key));
 
   const removed = removeOldCombinedFiles(root);
   log('');
-  log('Done. ' + copied + ' copied, ' + present + ' already at root, ' +
-      processed + ' shuffled/limited, ' + missing + ' missing.');
+  log('Done. ' + updated + ' of ' + names.length + ' updated.');
   if (removed) log('Removed ' + removed + ' obsolete combined_N playlist(s).');
+  if (unlisted.length) {
+    warn('root playlists missing from the embedded list (never updated): ' + unlisted.join(', '));
+  }
+  if (notUpdated.length) {
+    warn('not updated: ' + notUpdated.join(', '));
+    process.exitCode = 1;
+  }
 }
 
 main();
