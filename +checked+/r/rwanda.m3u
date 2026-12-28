@@ -1,10 +1,10 @@
 #EXTM3U
 #EXTINF:-1,102.3 KISS FM Rwanda
 https://kissfm-atunwadigital.streamguys1.com/kissfm
-#EXTINF:-1,RFI Afrique
-https://rfiafrique64k.ice.infomaniak.ch/rfiafrique-64.mp3
 #EXTINF:-1,Radio Isango Star
 http://80.241.215.175:8000/stream.mp3
+#EXTINF:-1,Radio Umucyo
+http://80.241.215.175:4000/
 #EXTINF:-1,RADIO MARIA RWANDA
 http://dreamsiteradiocp.com:8044/stream
 #EXTINF:-1,Radio Flash 89.2
@@ -16,9 +16,9 @@ https://ice.zradio.org/z/high.mp3
 #EXTINF:-1,Flash FM Rwanda
 http://80.241.215.175:7410/stream.mp3
 #EXTINF:-1,hairrockradio Listen live
-https://hairrockradio.stream.laut.fm/hairrockradio?ref=radiode&uuid=03e08bc6-dd9e-3a93-3c9d-ab34ad9c487b&t302=2026-10-25_21-55-28
+https://hairrockradio.stream.laut.fm/hairrockradio?ref=radiode&t302=2026-12-22_01-34-37&uuid=f0f32018-2ac1-f32e-71b3-d7f280aeebe5
 #EXTINF:-1,Digital Room Radio Listen live
-https://digitalroomradio.stream.laut.fm/digitalroomradio?ref=radiode&uuid=34b2c4e2-a22b-9e05-f2ec-f8ef48e7943e&t302=2026-10-25_21-55-28
+https://digitalroomradio.stream.laut.fm/digitalroomradio?uuid=11855189-f7dc-97d5-bc41-df80032a8c27&ref=radiode&t302=2026-12-22_01-34-37
 #EXTINF:-1,Radio Rwanda
 http://listen.rba.co.rw:8000/
 #EXTINF:-1,102.3 Kiss FM
@@ -37,18 +37,24 @@ http://80.241.215.175:8000/
 http://dreamsiteradiocp2.com:8098/stream/
 #EXTINF:-1,Radio10
 http://listen.rba.co.rw:8000/stream.nsv
+#EXTINF:-1,Radio 10 Rwanda
+https://radio10rwanda-atunwadigital.streamguys1.com/Radio10Rwanda
+#EXTINF:-1,Radio Rubavu – RW-G
+http://listen.rba.co.rw:4000/
 #EXTINF:-1,Radio Maria Rwanda – Kigali – RW
 http://dreamsiteradiocp2.com:8098/audio.mp3
 #EXTINF:-1,Flash FM Rwanda – 89.2 FM – Kigali – RW
 http://80.241.215.175:7410/listen.pls
 #EXTINF:-1,Fine Fm radio
 https://a5.asurahosting.com:8210/radio.mp3
+#EXTINF:-1,Umucyo Radio
+http://80.241.215.175:4000/stream.nsv
 #EXTINF:-1,DOVE LIFE RADIO 96.0 FM
 https://uk25freenew.listen2myradio.com/live.mp3?typeportmount=s1_24659_stream_738125595
 #EXTINF:-1,KT RADIO
 http://80.241.215.175:7410/;
-#EXTINF:-1,Antenna Web Kigali
-https://halo.streamerr.co/listen/italiavera/stream.mp3
+#EXTINF:-1 tvg-logo="https://radiospinner.com/media/logos/180/78137/logo_emQaWaYKm9.png",Umucyo Radio
+http://80.241.215.175:4000/stream
 #EXTINF:-1 tvg-logo="https://radiospinner.com/media/logos/180/78140/logo_o5qqJP9QPx.png",Radio Rwanda
 http://listen.rba.co.rw:8000/stream
 #EXTINF:-1 tvg-logo="https://radiospinner.com/media/logos/180/78198/logo_P8dbowoS4R.png",Hero Radio (Rwanda)
@@ -59,11 +65,33 @@ http://80.241.215.175:7480/
 https://radio.mp3islam.com/listen/abdulbasit/radio.mp3
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-radio-isango-star-logo.jpg",Radio Isango Star
 http://80.241.215.175:8000/;
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/umucyo-radio-629845-logo.jpg",Umucyo Radio
+http://80.241.215.175:4000/;
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/radio-maria-rwanda-592948-logo.jpg",Radio Maria Rwanda
 http://dreamsiteradiocp.com:8044/;
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-magic-fm-logo.jpg",Radio Magic FM
 http://listen.rba.co.rw:8080/;
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-radio-rubavu-logo.jpg",Radio Rubavu
 http://listen.rba.co.rw:4000/;
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-umucyo-radio-logo.jpg",Umucyo Radio
+http://80.241.215.175:4000/;stream.nsv
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-radio-maria-logo.jpg",Radio Maria
+http://dreamsiteradiocp2.com:8098/stream/;
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-radio-musanze-logo.jpg",Radio Musanze
+http://listen.rba.co.rw:5000/;
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-favor-radio-rwanda-logo.jpg",Favor Radio (Rwanda)
+https://a10.asurahosting.com:7660/rwanda.mp3
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/rw-umwezi-radio-953-fm-logo.jpg",Umwezi Radio 95.3 FM
 http://80.241.215.175:7480/;
+#EXTINF:-1,B&B Kigali 89.7FM
+https://a5.asurahosting.com:7290/Rwanda
+#EXTINF:-1,90.7 Magic FM
+https://listen.rba.co.rw:8008/rwanda/
+#EXTINF:-1,Free FM Classics
+https://xxdelgado.radioca.st/stream
+#EXTINF:-1,Free FM Rock
+https://freefmrock.radioca.st/stream
+#EXTINF:-1,Free FM 80s
+https://freefm80.radioca.st/stream?sid=1
+#EXTINF:-1,Free FM World
+https://rocafmadrid.radioca.st/stream
