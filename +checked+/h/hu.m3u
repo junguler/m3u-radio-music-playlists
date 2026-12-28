@@ -1,8 +1,6 @@
 #EXTM3U
 #EXTINF:-1,Folkrádió
 https://stream.folkradio.hu/folkradio.mp3
-#EXTINF:-1,SuperDj Radio
-http://s03.diazol.hu:35150/stream
 #EXTINF:-1,Retro Rádió
 https://icast.connectmedia.hu/5001/live.mp3
 #EXTINF:-1,Rádió 1
@@ -25,26 +23,28 @@ https://icast.connectmedia.hu/5401/live.mp3/
 http://stream1.nexusradio.fm:80/nexusdance.mp3
 #EXTINF:-1,COOL FM ROCK (from COOLFM.hu)
 https://mediagw.e-tiger.net/stream/zc10.m3u
+#EXTINF:-1,Oxygen Music
+https://oxygenmusic.hu:8443/oxygenmusic
+#EXTINF:-1,RadiOzora - Chill
+https://chill.out.airtime.pro/chill_a
 #EXTINF:-1,Danubius Radio
-http://stream.danubiusradio.hu/danubius_320k
-#EXTINF:-1,Tordas Rádió
-http://stream.tilos.hu/tordas_radio_online
+https://www.danubiusradio.hu/live_320.mp3
 #EXTINF:-1,Ez az a nap! Radio
 https://listen.radioking.com/radio/320174/stream/370600
+#EXTINF:-1,Tamási Radio
+https://stream.42netmedia.com:8443/sc_tamas
+#EXTINF:-1,Sarvar Radio
+https://stream.42netmedia.com:8443/sarvar
 #EXTINF:-1,Radio Bias - Bias Rádió
 https://admin.biasradio.com/radio/8000/live
 #EXTINF:-1,COOL FM (from COOLFM.hu)
 https://mediagw.e-tiger.net/stream/coolfmtin
 #EXTINF:-1,Fm 103.9 A Rock
 https://icast.connectmedia.hu/5301/live.mp3/
-#EXTINF:-1,Hit FM
-http://radio.hitfm.hu/
-#EXTINF:-1,Duna World Rádió
-https://mr-stream.connectmedia.hu/4761/dwr.mp3
 #EXTINF:-1,X Radio
 https://ip169.ozelip.com/7774/play.mp3
 #EXTINF:-1,BDPST ROCK
-http://s2.audiostream.hu/bdpstrock_192k
+https://bdpstrock.hu/live.mp3
 #EXTINF:-1,Radio Inside
 https://s03.diazol.hu:7232/192
 #EXTINF:-1,MR5 Parlament
@@ -55,16 +55,20 @@ https://stream.fm90.hu:8000/stream?icy=http
 https://stream.nextfm.hu/radio/8000/nextfmhu.mp3
 #EXTINF:-1,Sztráda Rádió
 http://stream.diazol.hu:35080/live.mp3
+#EXTINF:-1,PAKS FM
+http://stream.42netmedia.com:8000/paks_fm
 #EXTINF:-1,MR4 Nemzetiseg
 http://mr-stream.mediaconnect.hu/4768/mr4.ogg
 #EXTINF:-1,Rocker Rádió
-http://fast.citrus3.com:8796/stream
+https://rockerradio.online/live.mp3/
 #EXTINF:-1,Rádió DIKH
 https://icast.connectmedia.hu/6121/live.mp3
 #EXTINF:-1,BEST FM Pécs
 https://icast.connectmedia.hu/5128/live.mp3
 #EXTINF:-1,Parlamenti Rádió
 https://mr-stream.connectmedia.hu/4746/mr5.mp3
+#EXTINF:-1,Euro Music Radio
+https://a1.asurahosting.com:9480/radio.mp3
 #EXTINF:-1,Karc FM
 https://stream.rcs.revma.com/wevb267khf9uv
 #EXTINF:-1,Magyar Evangeliumi
@@ -87,8 +91,12 @@ https://ais-sa2.cdnstream1.com/2202_128.mp3
 http://stream.tilos.hu:8000/tilos
 #EXTINF:-1,Irénke Mulatós Rádiója
 https://s03.diazol.hu:10092/stream?
+#EXTINF:-1,Cegled
+http://stream.cegledradio.hu:4387/mp3
+#EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/39960.png",Vorosmarty
+https://cloudfront41.lexanetwork.com:7604/livestream.mp3
 #EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/39966.png",Gong Rádió
-https://radio-gong.stream08.radiohost.de/radio-gong-live_mp3-192?addradio&ar-distributor=f0a0&_art=dD0xNzkyOTUzODY5JmQ9MmE2NGNlMTQwNDFhNTY0NzYxM2Q&upd-meta&upd-scheme=https&ref=f0a0&amsparams=f0a0
+https://radio-gong.stream08.radiohost.de/radio-gong-live_mp3-192?addradio&ar-distributor=f0a0&_art=dD0xNzk3ODk0NjM3JmQ9YTkwZTNhM2I5ZDFjOWRhNzVlYjg&upd-meta&upd-scheme=https&ref=f0a0&amsparams=f0a0
 #EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/39984.png",Szent Korona
 https://szkrcast.ddns.net/radio/8000/radio.mp3#W
 #EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/39985.png",Hit Rádió
@@ -101,7 +109,5 @@ https://stream.szunetrad.io/listen/szunetradio/stream_sq.mp3
 https://n11.rcs.revma.com/7hnrkawf4p8uv.mp3?rj-ttl=5&rj-tok=AAABg0DfwZcA0nUkcYlmlbT7dw
 #EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/40083.png",RoyalMusic Radio
 https://royalfm.stream.laut.fm/royalfm
-#EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/40086.png",Up&Down 4ever Rock Radio
-https://streamingp.shoutcast.com/JamendoLounge?lang=en-US%2cen%3bq%3d0.9%2chi%3bq%3d0.8%2cpa%3bq%3d0.7
 #EXTINF:-1 tvg-logo="https://d371i8ihhgym7w.cloudfront.net/31157128.jpg",Rocker Rádió
 https://fast.citrus3.com:8796/stream

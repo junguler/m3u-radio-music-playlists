@@ -45,8 +45,14 @@ https://icecast.live.yle.fi/radio/YleMikkeli/icecast.audio
 https://icecast.live.yle.fi/radio/YlePohjanmaa/icecast.audio
 #EXTINF:-1,Radio Sun
 http://st.downtime.fi/sun.aac
+#EXTINF:-1,Radio m2o
+https://streamcdnm6-4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master.m3u8
 #EXTINF:-1,Radio Patmos
 https://s3.yesstreaming.net:7011/radio
+#EXTINF:-1,Ålands Radio
+https://stream.alandsradio.ax/stream.ogg
+#EXTINF:-1,bitcoin radio suomenkieli | btcrad.io
+https://btcrad.io/fi
 #EXTINF:-1,Doubleclap Radio
 https://s3.radio.co/scfd7273b2/listen
 #EXTINF:-1,Radio Helsinki (128 kb/s)
@@ -62,13 +68,13 @@ https://kaupunkiradio.radiotaajuus.fi:9013/radio
 #EXTINF:-1,Sea fm
 http://s3.myradiostream.com:4976/listen.pls
 #EXTINF:-1,Sveriges Radio - SR Sisuradio
-https://www.sverigesradio.se/topsy/direkt/226-hi-aac.pls
+https://www.sverigesradio.se/reserv
 #EXTINF:-1,Tampereen Kiakkoradio: Tappara
 https://st.downtime.fi/kiakko-tappara.aac
 #EXTINF:-1,YleRadioSuomiTampere
 https://icecast.live.yle.fi/radio/YleTampere/icecast.audio
-#EXTINF:-1,Metal-WildCat
-https://streaming.brol.tech/rtfmlounge
+#EXTINF:-1,Radio SUN 107.8 FM
+http://app1.downtime.fi/sun.mp3
 #EXTINF:-1,Radio Santa Claus
 https://streaming.radiostreamlive.com/radiosantaclaus_devices
 #EXTINF:-1,Finest FM 1020
@@ -80,19 +86,17 @@ http://s3.myradiostream.com:4976/listen.mp3
 #EXTINF:-1,Järviradio - Alajärvi
 https://jarviradio.radiotaajuus.fi:9000/jr
 #EXTINF:-1,Radio NRJ Finland
-https://streaming.radioplay.fi/nrj/nrj_64.aac?aw_0_1st.bauer_loggedin=false&aw_0_1st.playerid=BMUK_tunein&aw_0_1st.skey=1792960668
+https://streaming.radioplay.fi/nrj/nrj_64.aac?aw_0_1st.bauer_loggedin=false&aw_0_1st.playerid=BMUK_tunein&aw_0_1st.skey=1797899010
 #EXTINF:-1,KISS Finland
-https://streaming.radioplay.fi/kiss/kiss_64.aac?aw_0_1st.bauer_loggedin=false&aw_0_1st.playerid=BMUK_tunein&aw_0_1st.skey=1792960673
+https://streaming.radioplay.fi/kiss/kiss_64.aac?aw_0_1st.bauer_loggedin=false&aw_0_1st.playerid=BMUK_tunein&aw_0_1st.skey=1797899015
 #EXTINF:-1,Sisuradio
-https://edge2.sr.se/finska-mp3-96
+https://www.sverigesradio.se/reserv
 #EXTINF:-1,Basso Radio - 102.8
 http://212.47.220.188:8000
-#EXTINF:-1,YLE Tampereen Radio
-http://stream.radiodacha.ru/14_dacha_28?type=.aac&UID=5CB3E5619446D01077CBB30F60F197B3%20https://yleuni-f.akamaihd.net/i/yleliveradiohd_26@113903/master.m3u8?set-segment-duration=quality
 #EXTINF:-1,Radio SUN- 106.1 FM
 http://st.downtime.fi:80/sun.mp3
 #EXTINF:-1,Raute
-http://rautemusik.stream43.radiohost.de/christmas?upd-meta&upd-scheme=http&_art=dD0xNzkyOTYwOTgyJmQ9OWVmYTI4NGYyYjhiMjkxM2FjNGE
+http://rautemusik.stream38.radiohost.de/christmas?upd-meta&upd-scheme=http&_art=dD0xNzk3ODk5MzE3JmQ9ZDBjZDhjNWZkYjg2Nzk3ZjU0ZTU
 #EXTINF:-1,Radio Rwanda
 http://listen.rba.co.rw:8000/
 #EXTINF:-1,RapulaRadio
@@ -117,6 +121,8 @@ https://rayo.fi/radio-pooki
 https://rayo.fi/auran-aallot
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/fi-radio-classic-logo.jpg",Radio Classic
 https://rayo.fi/radio-classic
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/fi-nrj-suomihitit-logo.jpg",Radio NRJ Suomihitit
+https://rayo.fi/nrj
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/fi-kiss-fm-logo.jpg",Radio Kiss fm
 https://rayo.fi/kiss
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/bassoradio-153566-logo.jpg",Bassoradio
@@ -153,10 +159,14 @@ https://icecast.live.yle.fi/radio/YleHameenlinna/icecast.audio
 https://icecast.live.yle.fi/radio/YleVegaOstnyland/icecast.audio
 #EXTINF:-1,Kesäseuraradio
 https://kesaseuraradio.out.airtime.pro/kesaseuraradio_b
+#EXTINF:-1,Yle Radio 1 Hifi
+https://icecast.live.yle.fi/radio/YleRadio1Hifi/icecast.audio
 #EXTINF:-1,Yle Radio Suomi, Kotka
 https://icecast.live.yle.fi/radio/YleKotka/icecast.audio
 #EXTINF:-1,Yle Radio Suomi, Kuopio
 https://icecast.live.yle.fi/radio/YleKuopio/icecast.audio
+#EXTINF:-1,Pride Radio
+https://streaming.radioplay.fi/fi_pride_128.mp3
 #EXTINF:-1,Radio Kaleva
 https://radiokaleva.digitacdn.net/radio/kaleva/master.m3u8
 #EXTINF:-1,FinnRadio
@@ -171,12 +181,8 @@ https://icecast.live.yle.fi/radio/YleLahti/icecast.audio
 https://jarviradio.radiotaajuus.fi:9000/jrpuhe
 #EXTINF:-1,Yle Radio Suomi - Pori
 https://icecast.live.yle.fi/radio/YlePori/icecast.audio
-#EXTINF:-1,Kerhoradio
-https://c40.radioboss.fm:8056/stream
-#EXTINF:-1,IDA
-https://a8.asurahosting.com:8140/radio.mp3
-#EXTINF:-1,Radio MUSA
-https://audio-edge-sb7rk.ams.i.radiomast.io/1a940889-c9f0-4040-aa8c-1d5945f9d6fc
+#EXTINF:-1,SuomiRap
+https://streaming.radioplay.fi/fi_suomirap_128.mp3
 #EXTINF:-1,Radio Kempele
 https://listen.radioking.com/radio/283663/stream/329548
 #EXTINF:-1,Utajärven seurakunnan Kirkkoradio
@@ -184,7 +190,7 @@ https://listen.radioking.com/radio/486611/stream/543311
 #EXTINF:-1,Yle Klassinen (HLS)
 https://yleradiolive5.akamaized.net/hls/live/20000872/yleklassinen/master.m3u8
 #EXTINF:-1,Yle Radio Suomi, Turku
-https://streaming.radioplay.fi/ysari/ysari_64.aac?aw_0_1st.bauer_loggedin=false&aw_0_1st.playerid=BMUK_tunein&aw_0_1st.skey=1792960761
+https://streaming.radioplay.fi/ysari/ysari_64.aac?aw_0_1st.bauer_loggedin=false&aw_0_1st.playerid=BMUK_tunein&aw_0_1st.skey=1797899087
 #EXTINF:-1,Free FM Classics
 https://xxdelgado.radioca.st/stream
 #EXTINF:-1,Free FM 80s
