@@ -280,5 +280,5 @@ jobs:
 
           git config --local user.email 'action[bot]@github.com'
           git config --local user.name 'github-actions[bot]'
-          git commit -m "man had so many contradictions, opposite day came_n_went, no changes"
+          git commit -m "ran the linter thru code, don't know what it is but sounds fun"
           git push origin "HEAD:${GITHUB_REF_NAME}"
