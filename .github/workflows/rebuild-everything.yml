@@ -1,6 +1,7 @@
 name: Rebuild Everything Playlists
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -12,7 +13,8 @@ permissions:
 
 jobs:
   rebuild:
-    # This is intended to run only when this workflow file is added/updated.
+    # Push-triggered runs occur only when this workflow file is added/updated.
+    # Later rebuilds can be started manually with workflow_dispatch.
     # The bot-actor guard is an additional protection against self-triggering.
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04
@@ -45,56 +47,81 @@ jobs:
           OUTPUT="$WORK/output"
           mkdir -p "$MERGED_INPUT" "$OUTPUT"
 
-          # The normal factory reads top-level M3U files from its current
-          # directory. Symlink only the source playlists into a clean workspace.
-          merged_count=0
-          while IFS= read -r -d '' file; do
-            filename="$(basename "$file")"
-            ln -s "$file" "$MERGED_INPUT/$filename"
-            merged_count=$((merged_count + 1))
-          done < <(
-            find "$ROOT/+merged+" -maxdepth 1 -type f -iname '*.m3u' \
-              ! -name '---*' -print0
-          )
+          # Mirror +merged+ into a temporary tree using hard links. This keeps
+          # the source tree untouched while retaining its nested folder layout.
+          cp -al "$ROOT/+merged+/." "$MERGED_INPUT/"
 
+          # The factory writes these outputs in its working directory. Unlink
+          # any old copies in the mirror first so hard links cannot alter sources.
+          rm -f -- \
+            "$MERGED_INPUT/---everything-full.m3u" \
+            "$MERGED_INPUT/---everything-lite.m3u" \
+            "$MERGED_INPUT/---randomized.m3u" \
+            "$MERGED_INPUT/---sorted.m3u"
+
+          # The checked mode is recursive, but normal mode in the committed
+          # factory only scans its current directory. Create a temporary copy
+          # with recursive source discovery; the repository script is untouched.
+          node - "$ROOT/stuff/everything-factory.js" \
+            "$WORK/everything-factory-recursive.js" <<'NODE'
+          const fs = require('node:fs');
+          const [sourcePath, outputPath] = process.argv.slice(2);
+          let source = fs.readFileSync(sourcePath, 'utf8');
+
+          const listPattern = /function listM3uFiles\(\) \{\s*return fs\.readdirSync\('\.'\)\s*\.filter\(f => f\.toLowerCase\(\)\.endsWith\('\.m3u'\) && !SKIP\.has\(f\) && !f\.startsWith\('---'\)\)\s*\.sort\(naturalCompare\);\s*\}/;
+          const recursiveList = `function listM3uFiles(dir = '.') {
+            const files = [];
+            function walk(current) {
+              for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+                const full = path.join(current, entry.name);
+                if (entry.isDirectory()) {
+                  walk(full);
+                } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.m3u') &&
+                           !SKIP.has(entry.name) && !entry.name.startsWith('---')) {
+                  files.push({ name: entry.name, full });
+                }
+              }
+            }
+            walk(dir);
+            return files.sort((a, b) =>
+              naturalCompare(a.name, b.name) || a.full.localeCompare(b.full)
+            );
+          }`;
+
+          if (!listPattern.test(source)) {
+            throw new Error('Could not locate the expected listM3uFiles() function; factory changed.');
+          }
+          source = source.replace(listPattern, recursiveList);
+
+          const processFileCall = 'const entries = processFile(file);';
+          const groupNameCall = 'const group = groupNameFor(file);';
+          if (!source.includes(processFileCall) || !source.includes(groupNameCall)) {
+            throw new Error('Could not locate the expected build() loop; factory changed.');
+          }
+          source = source.replace(processFileCall, 'const entries = processFile(file.full);');
+          source = source.replace(groupNameCall, 'const group = groupNameFor(file.name);');
+
+          fs.writeFileSync(outputPath, source);
+          console.log('Created temporary recursive factory copy; repository script unchanged.');
+          NODE
+
+          merged_count="$(find "$MERGED_INPUT" -type f -iname '*.m3u' ! -name '---*' -print | wc -l | tr -d ' ')"
           if [[ "$merged_count" -eq 0 ]]; then
-            echo "::error::No source M3U files found directly inside +merged+."
+            echo "::error::No source M3U files found recursively inside +merged+."
             exit 1
           fi
-
-          echo "Found $merged_count source playlist(s) in +merged+."
+          echo "Found $merged_count source playlist(s), including nested folders in +merged+."
 
           # +merged+: full output and the sorted lite output.
           (
             cd "$MERGED_INPUT"
-            node "$ROOT/stuff/everything-factory.js"
+            node "$WORK/everything-factory-recursive.js"
           )
 
           cp "$MERGED_INPUT/---everything-full.m3u" \
             "$OUTPUT/merged-full-unsplit.m3u"
-
-          # Some factory revisions write ---sorted.m3u; the current main
-          # revision does not, so reproduce its naturalCompare sort from
-          # ---everything-lite.m3u when needed.
-          if [[ -f "$MERGED_INPUT/---sorted.m3u" ]]; then
-            cp "$MERGED_INPUT/---sorted.m3u" \
-              "$OUTPUT/---everything-lite-repo.m3u"
-          elif [[ -f "$MERGED_INPUT/---everything-lite.m3u" ]]; then
-            node - "$MERGED_INPUT/---everything-lite.m3u" \
-              "$OUTPUT/---everything-lite-repo.m3u" <<'NODE'
-          const fs = require('node:fs');
-          const [input, output] = process.argv.slice(2);
-          const lines = fs.readFileSync(input, 'latin1').split(/\r?\n/).filter(Boolean);
-          lines.sort((a, b) => a.localeCompare(b, undefined, {
-            numeric: true,
-            sensitivity: 'base'
-          }));
-          fs.writeFileSync(output, lines.join('\n') + '\n', 'latin1');
-          NODE
-          else
-            echo "::error::The factory did not create a lite playlist."
-            exit 1
-          fi
+          cp "$MERGED_INPUT/---sorted.m3u" \
+            "$OUTPUT/---everything-lite-repo.m3u"
 
           # +checked+: the factory recursively reads M3Us in +checked+ and
           # writes its two aggregate files into OUTPUT (not the source folder).
