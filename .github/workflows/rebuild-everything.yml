@@ -1,0 +1,257 @@
+name: Rebuild Everything Playlists
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/rebuild-everything.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    # This is intended to run only when this workflow file is added/updated.
+    # The bot-actor guard is an additional protection against self-triggering.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate playlists in temporary working directories
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          ROOT="$GITHUB_WORKSPACE"
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+
+          DEST="$ROOT/everything-factory-temp"
+          if [[ -e "$DEST" ]]; then
+            echo "::error::Refusing to overwrite existing path: $DEST"
+            exit 1
+          fi
+
+          MERGED_INPUT="$WORK/merged-input"
+          OUTPUT="$WORK/output"
+          mkdir -p "$MERGED_INPUT" "$OUTPUT"
+
+          # The normal factory reads top-level M3U files from its current
+          # directory. Symlink only the source playlists into a clean workspace.
+          merged_count=0
+          while IFS= read -r -d '' file; do
+            filename="$(basename "$file")"
+            ln -s "$file" "$MERGED_INPUT/$filename"
+            merged_count=$((merged_count + 1))
+          done < <(
+            find "$ROOT/+merged+" -maxdepth 1 -type f -iname '*.m3u' \
+              ! -name '---*' -print0
+          )
+
+          if [[ "$merged_count" -eq 0 ]]; then
+            echo "::error::No source M3U files found directly inside +merged+."
+            exit 1
+          fi
+
+          echo "Found $merged_count source playlist(s) in +merged+."
+
+          # +merged+: full output and the sorted lite output.
+          (
+            cd "$MERGED_INPUT"
+            node "$ROOT/stuff/everything-factory.js"
+          )
+
+          cp "$MERGED_INPUT/---everything-full.m3u" \
+            "$OUTPUT/merged-full-unsplit.m3u"
+
+          # Some factory revisions write ---sorted.m3u; the current main
+          # revision does not, so reproduce its naturalCompare sort from
+          # ---everything-lite.m3u when needed.
+          if [[ -f "$MERGED_INPUT/---sorted.m3u" ]]; then
+            cp "$MERGED_INPUT/---sorted.m3u" \
+              "$OUTPUT/---everything-lite-repo.m3u"
+          elif [[ -f "$MERGED_INPUT/---everything-lite.m3u" ]]; then
+            node - "$MERGED_INPUT/---everything-lite.m3u" \
+              "$OUTPUT/---everything-lite-repo.m3u" <<'NODE'
+          const fs = require('node:fs');
+          const [input, output] = process.argv.slice(2);
+          const lines = fs.readFileSync(input, 'latin1').split(/\r?\n/).filter(Boolean);
+          lines.sort((a, b) => a.localeCompare(b, undefined, {
+            numeric: true,
+            sensitivity: 'base'
+          }));
+          fs.writeFileSync(output, lines.join('\n') + '\n', 'latin1');
+          NODE
+          else
+            echo "::error::The factory did not create a lite playlist."
+            exit 1
+          fi
+
+          # +checked+: the factory recursively reads M3Us in +checked+ and
+          # writes its two aggregate files into OUTPUT (not the source folder).
+          (
+            cd "$OUTPUT"
+            node "$ROOT/stuff/everything-factory.js" --checked "$ROOT/+checked+"
+          )
+
+          # Split the merged full playlist at complete URL-entry boundaries.
+          # Both halves get an #EXTM3U header; a #PLAYLIST group tag is carried
+          # into part two when the split falls in the middle of that group.
+          node - "$OUTPUT/merged-full-unsplit.m3u" \
+            "$OUTPUT/---everything-full-repo.m3u" \
+            "$OUTPUT/---everything-full-repo2.m3u" <<'NODE'
+          const fs = require('node:fs');
+
+          const [input, output1, output2] = process.argv.slice(2);
+          const MAX_PART_BYTES = 95 * 1024 * 1024;
+          const HEADER = '#EXTM3U\n';
+
+          const source = fs.readFileSync(input, 'latin1');
+          const lines = source.split('\n');
+          if ((lines[0] || '').replace(/\r$/, '') !== '#EXTM3U') {
+            throw new Error('Merged full playlist is missing its #EXTM3U header.');
+          }
+          if (lines[lines.length - 1] === '') lines.pop();
+
+          const blocks = [];
+          const groups = [];
+          let pending = [];
+          let activeGroup = null;
+
+          for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].replace(/\r$/, '');
+            if (line === '') continue;
+
+            if (/^https?:\/\//i.test(line)) {
+              for (const prefixLine of pending) {
+                if (/^#PLAYLIST:/i.test(prefixLine)) activeGroup = prefixLine;
+              }
+              blocks.push([...pending, line].join('\n') + '\n');
+              groups.push(activeGroup);
+              pending = [];
+            } else {
+              pending.push(line);
+            }
+          }
+
+          if (pending.length) {
+            throw new Error('Unexpected non-URL lines at the end of the generated playlist.');
+          }
+          if (blocks.length < 2) {
+            throw new Error('Not enough playlist entries to create two non-empty parts.');
+          }
+
+          const sizes = blocks.map(block => Buffer.byteLength(block, 'latin1'));
+          const totalBytes = sizes.reduce((sum, size) => sum + size, 0);
+          const headerBytes = Buffer.byteLength(HEADER, 'latin1');
+          let bestSplit = -1;
+          let bestCarry = '';
+          let bestDifference = Infinity;
+          let prefixBytes = 0;
+
+          for (let split = 1; split < blocks.length; split++) {
+            prefixBytes += sizes[split - 1];
+            const nextStartsNewGroup = /^#PLAYLIST:/i.test(blocks[split]);
+            const carry = !nextStartsNewGroup && groups[split - 1]
+              ? groups[split - 1] + '\n'
+              : '';
+            const carryBytes = Buffer.byteLength(carry, 'latin1');
+            const firstBytes = headerBytes + prefixBytes;
+            const secondBytes = headerBytes + carryBytes + totalBytes - prefixBytes;
+
+            if (firstBytes > MAX_PART_BYTES || secondBytes > MAX_PART_BYTES) continue;
+            const difference = Math.abs(firstBytes - secondBytes);
+            if (difference < bestDifference) {
+              bestDifference = difference;
+              bestSplit = split;
+              bestCarry = carry;
+            }
+          }
+
+          if (bestSplit < 0) {
+            throw new Error(
+              'The merged full playlist cannot fit into two parts of 95 MiB or less.'
+            );
+          }
+
+          const first = HEADER + blocks.slice(0, bestSplit).join('');
+          const second = HEADER + bestCarry + blocks.slice(bestSplit).join('');
+          fs.writeFileSync(output1, first, 'latin1');
+          fs.writeFileSync(output2, second, 'latin1');
+
+          for (const file of [output1, output2]) {
+            const size = fs.statSync(file).size;
+            if (size > MAX_PART_BYTES) {
+              throw new Error(`${file} is larger than the 95 MiB safety limit.`);
+            }
+            console.log(`${file}: ${(size / 1024 / 1024).toFixed(2)} MiB`);
+          }
+          console.log(`Split ${blocks.length} entries across two M3U files.`);
+          NODE
+
+          # Verify the checked outputs exist before preparing the final folder.
+          test -s "$OUTPUT/---everything-checked-repo.m3u"
+          test -s "$OUTPUT/---everything-checked-lite.m3u"
+          test -s "$OUTPUT/---everything-lite-repo.m3u"
+
+          # Delete only the four files explicitly requested by the user.
+          rm -f -- \
+            "$ROOT/+merged+/---randomized.m3u" \
+            "$ROOT/+merged+/---everything-lite.m3u" \
+            "$ROOT/+checked+/---randomized.m3u" \
+            "$ROOT/+checked+/---everything-lite.m3u"
+
+          # Create a new destination. Never write into the existing root-level
+          # aggregate files or remove/rename any existing root-level playlist.
+          mkdir "$DEST"
+          cp "$OUTPUT/---everything-full-repo.m3u" "$DEST/"
+          cp "$OUTPUT/---everything-full-repo2.m3u" "$DEST/"
+          cp "$OUTPUT/---everything-lite-repo.m3u" "$DEST/"
+          cp "$OUTPUT/---everything-checked-repo.m3u" "$DEST/"
+          cp "$OUTPUT/---everything-checked-lite.m3u" "$DEST/"
+
+          # Check every committed output is safely below GitHub's 100 MiB limit.
+          for file in "$DEST"/*.m3u; do
+            size="$(stat -c '%s' "$file")"
+            if (( size > 95 * 1024 * 1024 )); then
+              echo "::error::$(basename "$file") exceeds the 95 MiB safety limit."
+              exit 1
+            fi
+            printf '%-38s %8.2f MiB\n' "$(basename "$file")" \
+              "$(awk -v size="$size" 'BEGIN { print size / 1048576 }')"
+          done
+
+      - name: Commit and push only the temporary outputs and requested deletions
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git add -- 'everything-factory-temp/'
+          for path in \
+            '+merged+/---randomized.m3u' \
+            '+merged+/---everything-lite.m3u' \
+            '+checked+/---randomized.m3u' \
+            '+checked+/---everything-lite.m3u'; do
+            if git ls-files --error-unmatch -- "$path" >/dev/null 2>&1 || [[ -e "$path" ]]; then
+              git add -A -- "$path"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo 'No playlist changes to commit.'
+            exit 0
+          fi
+
+          git config --local user.email 'action[bot]@github.com'
+          git config --local user.name 'github-actions[bot]'
+          git commit -m "man had so many contradictions, opposite day came_n_went, no changes"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
