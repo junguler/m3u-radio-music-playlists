@@ -1,4 +1,6 @@
 #EXTM3U
+#EXTINF:-1,YaFM
+http://173.212.241.223:8000/stream.mp3
 #EXTINF:-1,ZiFM Stereo
 https://edge.iono.fm/xice/134_medium.aac
 #EXTINF:-1,Star FM Zimbabwe
@@ -14,19 +16,17 @@ https://sonicpanel.chileservidores.cl/8012/server
 #EXTINF:-1,Tiako Be Listen live
 https://tiakobe.ice.infomaniak.ch/tiakobe-64.aac?
 #EXTINF:-1,hitbox Listen live
-https://hitbox.stream.laut.fm/hitbox?ref=radiode&uuid=ab7fd067-eefe-e849-2725-40328763748f&t302=2026-10-25_19-35-47
-#EXTINF:-1,Radio Tupinamba 1120 AM Listen live
-https://livecasthd.com.br/play.php?porta=7030
+https://hitbox.stream.laut.fm/hitbox?ref=radiode&t302=2026-12-22_00-03-13&uuid=0eb8fd47-9fa7-7f68-12ca-801ff847225f
 #EXTINF:-1,die neue welle - LOUNGE Listen live
-https://raka.stream49.radiohost.de/raka-dieneuewelle-2000er_mp3-128?addradio&upd-meta&upd-scheme=https&_art=dD0xNzkyOTUzNjUwJmQ9YjBlNzIyMDI5NDVhMWE0ODY3ZjI
+https://raka.stream49.radiohost.de/raka-dieneuewelle-2000er_mp3-128?addradio&upd-meta&upd-scheme=https&_art=dD0xNzk3ODk0NDk2JmQ9MGVkODJkZDJmMmViMDNmMzI0MTE
 #EXTINF:-1,oldies500 Listen live
-https://oldies500.stream.laut.fm/oldies500?ref=radiode&uuid=45d2b8a2-ccf1-24b2-e9b8-d0e209f50b83&t302=2026-10-25_19-35-48
+https://oldies500.stream.laut.fm/oldies500?ref=radiode&t302=2026-12-22_00-03-15&uuid=6ab32b48-ce0e-64f0-89c1-ae2420f92213
 #EXTINF:-1,Exclusively Steeleye Span Listen live
 https://streaming.exclusive.radio/er/steeleyespan/icecast.audio
 #EXTINF:-1,Capitalk FM
 https://edge.iono.fm/xice/162_medium.aac
-#EXTINF:-1,Hitsville Stereo CLASSICAL HITS
-https://streaming.brol.tech/rtfmlounge
+#EXTINF:-1,ZalEmpireRadio
+https://s3.citrus3.com:8216/stream.m3u
 #EXTINF:-1,zim NET radio Gospel Channel
 https://zimnetradio.com/
 #EXTINF:-1,ZimOnline Radio
@@ -41,20 +41,20 @@ http://edge.iono.fm/xice/162_medium.aac
 https://zimnetradio.com/
 #EXTINF:-1,ZBC Radio Zimbabwe
 https://zimnetradio.com/
+#EXTINF:-1,National FM ZBC
+http://eu4.fastcast4u.com:5894/stream/
 #EXTINF:-1,Nehanda Radio – ZW-HA
 https://fastcast4u.com/player/lancguma/?pl=winamp&c=0
+#EXTINF:-1,YAFM – Zvishavane – ZW-MV
+http://173.212.241.223:8000/
 #EXTINF:-1,ZiFM radio
 https://zimnetradio.net/mainstream/radio.mp3
 #EXTINF:-1,After5Radio
 https://streamer.radio.co/sbf4f792d1/listen
 #EXTINF:-1,Diamond FM 103.8
 http://edge.iono.fm/xice/160_medium.aac
-#EXTINF:-1,Antenna Web Harare
-https://italiavera.radioca.st/stream
 #EXTINF:-1 tvg-logo="https://radiospinner.com/media/logos/180/80019/logo_Y72idYcBHX.png",Hero Radio (Zimbabwe)
 https://a2.asurahosting.com:6790/Zimbabwe.mp3
-#EXTINF:-1 tvg-logo="https://radiospinner.com/media/logos/180/80018/logo_LVGpG4ccho.png",Antenna Web Harare Radio
-https://halo.streamerr.co/listen/italiavera/stream.mp3
 #EXTINF:-1,CENTRAL RADIO 98.5
 https://centralstream.zbc.co.zw:8000/radio.mp3
 #EXTINF:-1,Abdulbasit Abdulsamad
@@ -67,6 +67,8 @@ https://s27.myradiostream.com:17754/listen.m4a
 https://khulumanistream.zbc.co.zw:8000/radio.mp3
 #EXTINF:-1,Power FM Zimbabwe - Zimbabwe - Harare
 https://backupradiostreaming.zbc.co.zw:8000/radio.mp3
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/zw-yafm-logo.jpg",Radio YAFM
+http://173.212.241.223:8000/;stream.mp3
 #EXTINF:-1 tv-logo="https://im1.lixty.com/images/zw-favor-radio-zimbabwe-logo.jpg",Favor Radio (Zimbabwe)
 https://a10.asurahosting.com:7660/zimbabwe.mp3
 #EXTINF:-1,Free FM 80s
