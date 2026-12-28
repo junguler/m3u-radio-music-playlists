@@ -19,14 +19,18 @@ http://radioserver.dk/gofm
 https://a1.cdn.jetstre.am/sz/VDO-X-404.mp3
 #EXTINF:-1,Globus Guld
 http://media.wlmm.dk/globusguld
+#EXTINF:-1,Radio SLR
+https://stream.probroadcast.dk/slagelsemp3
 #EXTINF:-1,2town Radio
 http://streaming.radio.co:80/sd9d980ff0/listen
+#EXTINF:-1,Radio ABC
+http://radioserver.dk/abc
+#EXTINF:-1,Radio Globus
+http://media.wlmm.dk:80/radioglobus
 #EXTINF:-1,902FM
-https://s25.myradiostream.com:15246/listen.mp3?nocache=1792955482
+https://s25.myradiostream.com:15246/listen.mp3?nocache=1797895533
 #EXTINF:-1,Radio ALR
 https://streamer.radio.co/s6a9beb92e/listen
-#EXTINF:-1,Trance Radio Danmark
-http://chicago.discovertrance.com:9214/
 #EXTINF:-1,Universitetsradioen
 https://uniradio.out.airtime.pro:8443/uniradio_a
 #EXTINF:-1,Radio Alfa (Silkeborg)
@@ -65,14 +69,12 @@ https://radioserver.dk/alfamidt
 https://stream.probroadcast.dk/guldsyd
 #EXTINF:-1,NOVA (København)
 https://live-bauerdk.sharp-stream.com/nova_dk_mp3
-#EXTINF:-1,Webfm
-https://webfm.dk/
 #EXTINF:-1,MyRock (Odense)
 https://live-bauerdk.sharp-stream.com/myrock_dk_mp3
 #EXTINF:-1,Solo FM
 https://radioserver.dk/solo
 #EXTINF:-1,Radio 4
-https://22733.live.streamtheworld.com/RADIO4_ABR.mp3
+https://23623.live.streamtheworld.com/RADIO4_ABR.mp3
 #EXTINF:-1,PartyFM
 https://stream1.partyfm.dk/Party320
 #EXTINF:-1,Retro Radio
@@ -129,8 +131,6 @@ https://live-bauerdk.sharp-stream.com/radio100-premium_96.aac
 http://87.104.40.139:88/broadwave.mp3
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/131418.v1.png",De Største Filmklassikere
 https://live-bauerdk.sharp-stream.com/RP20_premium_96.aac
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/126948.v7.png",Funny Radio
-https://my3.radiolize.com:8030/radio.mp3
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/131250.v1.png",R&B Modern
 https://live-bauerdk.sharp-stream.com/DK_HQ_RP34.aac
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/130220.v3.png",70er Hits
@@ -167,30 +167,24 @@ https://live-bauerdk.sharp-stream.com/RP12_premium_96.aac
 https://northernsounds.stream.laut.fm/northernsounds
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/131212.v1.png",Dansktop Favoritter
 https://live-bauerdk.sharp-stream.com/RP38_premium_96.aac
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/12389.v4.png",Universitetsradioen
-https://uniradio.out.airtime.pro/uniradio_a
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/120344.v3.png",Radio Midtsjælland
 http://player.radiomidt.dk/
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/83614.v4.png",Radio Retro DK
 http://10336.cloudrad.io:9010/live
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/12327.v10.png",902FM - Det Nye Radio Ballerup
 https://s25.myradiostream.com/:15246/
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/48551.v3.png",Streamsound Klassisk
-http://51.255.235.165:5400/stream/0/
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/45347.v7.png",Radio Happy DK
 https://streaming.radio.co/sd9d980ff0/listen
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/11700.v8.png",Radio Køge
 https://stream.probroadcast.dk/slrkoegemp3
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/12649.v1.png",Radio Roende
 http://media.wlmm.dk/djurs
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/130269.v1.png",Boybands Forever
+https://live-bauerdk.sharp-stream.com/RP10_premium_96.aac
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/48555.v2.png",Radio Mælkebøtten
 http://live2.rcast.net:8722/stream
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/130301.v1.png",R&B Classics
 https://live-bauerdk.sharp-stream.com/RP33_premium_96.aac
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/48543.v2.png",Streamsound World
-http://51.255.235.165:5088/stream/0/
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/48414.v4.png",Radio Klassisk Dansk
-http://51.255.235.165:5400/
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/118769.v2.png",Radio Kolding
 https://s4.radio.co/sf3f766dec/listen
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/96849.v4.png",Mix 7
@@ -209,8 +203,16 @@ https://live-bauerdk.sharp-stream.com/DK_HQ_RP13.aac
 http://netradio.radioringkobing.dk:8000/
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/10931.v8.png",Radio Globus
 https://stream.probroadcast.dk/radioglobus
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/71599.v4.png",Radio Soft
+https://live-bauerdk.sharp-stream.com/radiosoft_dk_mp3
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/96816.v3.png",00's Hits
+https://live-bauerdk.sharp-stream.com/DK_HQ_RP07.aac
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/11257.v3.png",DR P5
+http://live-icy.gss.dr.dk/A/A25L.mp3
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/11974.v6.png",Radio Schubert
 http://51.255.235.165:5128/stream/0/
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/10772.v5.png",Radio 100, Skovlunde
+https://live-bauerdk.sharp-stream.com/radio100_dk_mp3
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/84697.v5.png",Classic Rock, København
 http://stream.wlmm.dk/classicrockkbhmp3
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/12329.v3.png",Radio Boost
@@ -239,5 +241,3 @@ https://stream1.partyfm.dk/Party128web
 https://radioserver.dk/alfa
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/96817.v4.png",80's Hits
 https://live-bauerdk.sharp-stream.com/DK_HQ_RP04.aac
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/11205.v5.png",DR P3
-http://live-icy.gss.dr.dk/A/A05L.mp3
