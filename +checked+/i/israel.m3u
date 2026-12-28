@@ -12,7 +12,7 @@ https://cdn88.mediacast.co.il/1075-hfa-live/radiohaifa/icecast.audio
 #EXTINF:-1,Radio Lev HaMedina
 http://cdn.cybercdn.live/Lev_Hamedina/Audio/icecast.audio
 #EXTINF:-1,AVIVmedia
-https://equinox.shoutca.st/tunein/avivmediafm.pls
+https://equinox.shoutca.st:2199/tunein/avivmediafm.pls
 #EXTINF:-1,ECO99FM
 http://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio
 #EXTINF:-1,Galgalatz 91.8 FM
@@ -21,6 +21,8 @@ https://glzicylv01.bynetcdn.com/glglz_mp3
 https://glzwizzlv.bynetcdn.com/glglz_mp3?awCollectionId=misc&awEpisodeId=glglz
 #EXTINF:-1,Glz
 http://glzwizzlv.bynetcdn.com/glz_mp3?awCollectionId=misc\u0026awEpisodeId=glz
+#EXTINF:-1,Jewish Music Stream
+https://stream.jewishmusicstream.com:8000/
 #EXTINF:-1,Joint Radio Beat
 https://betelgeuse.nucast.co.uk/stream/jrn-beat?mp=/stream
 #EXTINF:-1,Joint Radio Blues
@@ -37,6 +39,8 @@ https://cdn.cybercdn.live/103FM/Live/icecast.audio
 https://s3.radio.co/s43b65d791/listen
 #EXTINF:-1,Radios 100FM
 http://gb25.streamgates.net/radios-audio/100Workout/icecast.audio
+#EXTINF:-1,Teder FL
+https://radio.streamgates.net/stream/teder
 #EXTINF:-1,אקו eco 99fm
 https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio?hash=1559501510715.m4a
 #EXTINF:-1,גלי ישראל Galey Yisrael
@@ -59,8 +63,6 @@ https://live.kcm.fm/live-new
 https://live.kcm.fm/livemusic
 #EXTINF:-1,اذاعة الشمس - A-Shams
 https://cdna.streamgates.net/Ashams/Live/icecast.audio
-#EXTINF:-1,Radio Savta
-https://streaming.brol.tech/rtfmlounge
 #EXTINF:-1,Radio Kolamerkaz
 https://liveradio.co.il:1040/
 #EXTINF:-1,Radio Breslev – KolHaNachal
@@ -89,30 +91,28 @@ https://listen6.myradio24.com/25715
 https://cdn88.mediacast.co.il/102-tlv-live/102fm_aac/icecast.audio
 #EXTINF:-1,Radio Briza
 https://rs.mizrahit.fm/
-#EXTINF:-1,Radio Hamesh
-http://ads10.livecdn.biz:8000/995fm
+#EXTINF:-1,The Voice of Peace
+http://uk2-vn.mixstream.net:8004/
 #EXTINF:-1,100% Country - 100FM רדיוס Listen live
 https://gb25.streamgates.net/radios-audio/100Country/chunks.m3u8
 #EXTINF:-1,1000 Melodien Listen live
-https://1000melodien.stream.laut.fm/1000melodien?t302=2026-10-26_17-59-05&uuid=23b3f14d-2245-86d1-0dfb-a4ccff57deea
+https://1000melodien.stream.laut.fm/1000melodien?t302=2026-12-22_20-17-12&uuid=e1873882-1552-fa1c-a08b-ffc1320f9210
 #EXTINF:-1,Metro 94.5 FM Listen live
-https://s24.myradiostream.com:15422/listen.mp3?nocache=1793033945
+https://s24.myradiostream.com:15422/listen.mp3?nocache=1797967033
 #EXTINF:-1,Exclusively Dire Straits Listen live
 https://streaming.exclusive.radio/er/direstraits/icecast.audio
 #EXTINF:-1,Boom Chicka Boom Rockabilly Listen live
-https://boom-chicka-boom-rockabilly.stream.laut.fm/boom-chicka-boom-rockabilly?t302=2026-10-26_17-59-15&uuid=d0a1fca2-40c3-f5af-2ffb-6562058a19f1
+https://boom-chicka-boom-rockabilly.stream.laut.fm/boom-chicka-boom-rockabilly?t302=2026-12-22_20-17-28&uuid=9ad54e87-e6cb-b338-c7e0-7d850be7368f
 #EXTINF:-1,Heart 90s Listen live
 https://media-ssl.musicradio.com/Heart90s
 #EXTINF:-1,EDM Radio Listen live
-https://edm.stream.laut.fm/edm?t302=2026-10-26_17-59-16&uuid=b9d87cd8-3720-0131-a63c-054701a07ad2
+https://edm.stream.laut.fm/edm?t302=2026-12-22_20-17-30&uuid=0732947c-0b9e-f76e-a162-ae9c595eb1c8
 #EXTINF:-1,ROCK ANTENNE Hamburg Listen live
-https://s5-webradio.rockantenne.hamburg/rockantenne-hamburg
+https://s2-webradio.rockantenne.hamburg/rockantenne-hamburg
 #EXTINF:-1,Radio Mania - רדיו מאניה Listen live
 https://cast.ereznet.co.il/radio/8030/radio.mp3
 #EXTINF:-1,C103 Cork - North Listen live
 https://assets.wireless.radio/audio/georestriction-barkers/onic.mp3
-#EXTINF:-1,רדיו חולמים מזרחית Listen live
-https://liveradio.co.il/radioholmim
 #EXTINF:-1,Exclusively Pussycat Dolls Listen live
 https://streaming.exclusive.radio/er/pussycatdolls/icecast.audio
 #EXTINF:-1,Alefa Music Listen live
@@ -128,15 +128,15 @@ https://nettradio.radiobo.com/radiobo-high
 #EXTINF:-1,Radio Archipel Fm Listen live
 https://radioarchipelfm.ice.infomaniak.ch/radioarchipelfm-64.mp3
 #EXTINF:-1,neo_rocks Listen live
-https://neorocks.stream.laut.fm/neo_rocks?t302=2026-10-26_17-59-32&ref=radiode&uuid=bfe9a4cf-1d75-4e33-fc0b-954d83456f2b
+https://neorocks.stream.laut.fm/neo_rocks?ref=radiode&t302=2026-12-22_20-17-42&uuid=e4694c46-d66c-5867-5eee-4419859a731b
 #EXTINF:-1,nikefm Listen live
-https://nikefm.stream.laut.fm/nikefm?t302=2026-10-26_17-59-32&ref=radiode&uuid=681bb4e2-294a-8dcb-842a-d787d3f48402
+https://nikefm.stream.laut.fm/nikefm?ref=radiode&uuid=cc8be912-d09d-0fca-2656-9a1484e61f03&t302=2026-12-22_20-17-42
 #EXTINF:-1,Electro - Radio Record Listen live
 https://radiorecord.hostingradio.ru/elect96.aacp
 #EXTINF:-1,Exclusively Bieber Listen live
 https://streaming.exclusive.radio/er/justinbieber/icecast.audio
 #EXTINF:-1,radiolove Listen live
-https://radiolove.stream.laut.fm/radiolove?t302=2026-10-26_17-59-34&ref=radiode&uuid=7f9505e5-8842-c143-e8c5-f224725228eb
+https://radiolove.stream.laut.fm/radiolove?ref=radiode&uuid=5a65a3f4-0054-5b36-04c2-fa00c00cb7b9&t302=2026-12-22_20-17-43
 #EXTINF:-1,Gaia FM Listen live
 https://s2.stationplaylist.com:9000/gaiafm.aac
 #EXTINF:-1,Первое радио
@@ -149,8 +149,6 @@ https://cdn.cybercdn.live/Radios_100FM/Audio/icecast.audio
 https://listen7.myradio24.com/orenu
 #EXTINF:-1,91 FM Lev Ha'medina
 https://cdn.cybercdn.live/Lev_Hamedina/Audio/icecast.audio
-#EXTINF:-1,רדיו מרטיט מיתר בלב
-https://liveradio.co.il/wet/stream
 #EXTINF:-1,רדיו חם אש
 https://cdn88.mediacast.co.il/995-hfa-live/995fm_aac/icecast.audio
 #EXTINF:-1,Kol HaKinneret
@@ -173,24 +171,22 @@ https://carina.streamerr.co/stream/metsiot1
 https://cdn.cybercdn.live/Kol_Barama/Live_Audio/icecast.audio
 #EXTINF:-1,88.8 FM
 https://cdn88.mediacast.co.il/1075-hfa-live/radiohaifa/icecast.audio
-#EXTINF:-1,Agape.fm
-http://s3.radio.co/s43b65d791/listen
-#EXTINF:-1,101 FM
-https://radio.streamgates.net/stream/101fm
+#EXTINF:-1,1540 The Voice of Peace
+http://uk2-vn.mixstream.net:8004/stream.nsv
+#EXTINF:-1,Radio Anima News
+http://www.listen2myradio.com/
 #EXTINF:-1,כאן REKA
 http://23613.live.streamtheworld.com:80/KAN_REKA_SC
 #EXTINF:-1,הרדיו של מנחם טוקר
 http://live.toker.fm:6060/radio.mp3
 #EXTINF:-1,מכאן - רדיו בערבית
-http://29341.live.streamtheworld.com/RADIO_MAKAN.mp3
+http://27873.live.streamtheworld.com/RADIO_MAKAN.mp3
 #EXTINF:-1,Radio Qualita
 http://listen.radioking.com/radio/345145/stream/393862
 #EXTINF:-1,רדיו ב.ב. ווסטוק - הרדיו הבוכרי
 http://liveradio.co.il:1100/
 #EXTINF:-1,קול פליי
 https://cdn.cybercdn.live/Kol_Barama/Music/icecast.audio
-#EXTINF:-1,Radio Haifa FM 107.5
-http://cp11.livecdn.biz/radiohaifa
 #EXTINF:-1,קול ברמה
 https://radio.streamgates.net/stream/kolbarama
 #EXTINF:-1,רדיו 91FM
@@ -201,8 +197,8 @@ http://cdna.streamgates.net/Ashams/Live/playlist.m3u8
 https://rs.mizrahit.fm/
 #EXTINF:-1,רדיו חולמים מזרחית
 http://liveradio.co.il:8070/
-#EXTINF:-1,avivmedia.fm
-http://176.9.7.145:8127/stream/
+#EXTINF:-1,רדיו "קול דימונה"
+http://62.219.136.74/128
 #EXTINF:-1,רדיו לב השמחה
 http://edge.mixlr.com/channel/fldua
 #EXTINF:-1,Sport 5
@@ -297,8 +293,6 @@ http://radio.jointil.net:9986/
 https://rs.mizrahit.fm/
 #EXTINF:-1,Radio 103 FM
 http://cdn.cybercdn.live/103FM/Live/icecast.audio
-#EXTINF:-1,Radio 5 Israel
-http://liveradio.co.il/radio5
 #EXTINF:-1,Radio El-Hi
 http://nl1.streamingpulse.com:8048/
 #EXTINF:-1,Radio Kol Nesher
@@ -306,7 +300,7 @@ http://radio.kolnesher.co.il:7777
 #EXTINF:-1,Radio Plus Israel
 http://s3.yesstreaming.net:7049/
 #EXTINF:-1,Sawt Al Raja Radio
-http://15113.live.streamtheworld.com/SAM03AAC141_SC
+http://26343.live.streamtheworld.com/SAM03AAC141_SC
 #EXTINF:-1,93fm רדיו קול חי Live voice radio
 https://live.kcm.fm/live-new
 #EXTINF:-1,102fm רדיו תל אביב
@@ -331,8 +325,6 @@ https://edge2.uk.kab.tv/live/tv66-heb-medium/playlist.m3u8
 https://icecast.kab.tv/heb.mp3
 #EXTINF:-1,Kabbalah TV Russian
 https://icecast.kab.tv/rus.mp3
-#EXTINF:-1,Ketzevyamtichoniradio
-https://streaming.starterfm.com/listen/kissfm/starter192
 #EXTINF:-1,Kol Nesher Radio
 http://radio.kolnesher.co.il:7777/
 #EXTINF:-1,Kol Simcha - Hits
@@ -358,7 +350,7 @@ https://ice9.securenetsystems.net/VOH
 #EXTINF:-1,Radios 100fm
 https://cdn.cybercdn.live/Radios_100FM/Audio/playlist.m3u8
 #EXTINF:-1,KAN REKA
-https://25453.live.streamtheworld.com/KAN_REKA.mp3
+https://25603.live.streamtheworld.com/KAN_REKA.mp3
 #EXTINF:-1,Nostalgia Radio
 https://liveradio.co.il/radioyasoo
 #EXTINF:-1,100% Israeli - Radios 100FM
@@ -369,12 +361,10 @@ https://betelgeuse.nucast.co.uk/stream/jrn-blues
 http://live.toker.fm:6060/stream.nsv
 #EXTINF:-1,Toker Radio
 http://live.toker.fm:6060/
-#EXTINF:-1,RADIO 5 ISRAEL
-https://liveradio.co.il/radio5
 #EXTINF:-1,Radio.Fish
 https://listen7.myradio24.com/8317
 #EXTINF:-1,NEW ORLEANS MUSIC
-https://new-orleans.stream.laut.fm/new-orleans?t302=2026-10-26_18-02-21&ref=radiode&uuid=7c383983-3310-b2d8-71d6-5e7d78d898f6
+https://new-orleans.stream.laut.fm/new-orleans?t302=2026-12-22_20-19-41&ref=radiode&uuid=57391f43-fa54-8190-5c5c-cf162b1887ad
 #EXTINF:-1,PsyStation - Progressive Psy Trance
 https://listen.adtonos.com/psystation-minimal
 #EXTINF:-1,Joint Radio Beat
@@ -385,10 +375,14 @@ https://cdn.cybercdn.live/Kol_Rega/Live_Audio/icecast.audio
 https://glzwizzlv.bynetcdn.com/glglz_mp3
 #EXTINF:-1,Radio 100% Country – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Country/playlist.m3u8
+#EXTINF:-1,Deva Radio – Haifa – Haifa District – IL
+http://psrlive3.listenon.in/deva?cb=1797967184&bh=&ah=1f9167fa6a86adb5017ff0a0acce36ae
 #EXTINF:-1,Radio Quraan Chinese – West Jerusalem – Jerusalem – IL
 http://66.45.232.131:9302/
 #EXTINF:-1,Radio 100% Classic – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Classic/playlist.m3u8
+#EXTINF:-1,KJ Yesudas Radio – Haifa – Haifa District – IL
+http://psrlive4.listenon.in/kjy?cb=1797967185&bh=&ah=c494a176d9712dda82d49e2f82722e68
 #EXTINF:-1,Nas Radio (راديو الناس ) – 103.3 FM – Nazareth – Northern District – IL
 https://cdna.streamgates.net/RadioNas/Live-Audio/icecast.audio
 #EXTINF:-1,Лучшее радио – FM 106.4 – 106.4 FM – Beit Jann – Northern District – IL
@@ -399,6 +393,8 @@ https://live.kcm.fm/livemusic
 https://gb25.streamgates.net/radios-audio/100Tiktok/playlist.m3u8
 #EXTINF:-1,Radio 100% Trance – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Trance/playlist.m3u8
+#EXTINF:-1,A R Rahman radio – Haifa – Haifa District – IL
+http://psrlive2.listenon.in/arr?cb=1797967192&bh=&ah=7a74f224ed85c4eabd718fa699f46391
 #EXTINF:-1,Radio 100% Oldies – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Oldies/playlist.m3u8
 #EXTINF:-1,Radio 100% Movies – Haifa – Haifa District – IL
@@ -429,12 +425,46 @@ http://66.45.232.131:9990/
 https://live.ecast.co.il/stream/galimlive
 #EXTINF:-1,Radio 100% Rock – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Rock/playlist.m3u8
+#EXTINF:-1,Ilayaraja Lite Radio – Haifa – Haifa District – IL
+http://psrlive2.listenon.in/irlite?cb=1797967201&bh=&ah=4b35aa151ccc7857294b4bd6d5874a4a
 #EXTINF:-1,Radio 100% France – Jerusalem – IL
 https://gb25.streamgates.net/radios-audio/100France/playlist.m3u8
 #EXTINF:-1,Radio 100% Love – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Love/playlist.m3u8
+#EXTINF:-1,Radio 100% 90s – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/10090s/playlist.m3u8
+#EXTINF:-1,Radio 100% Nostalgia – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/100Nostalgia/playlist.m3u8
+#EXTINF:-1,YSR Radio – Haifa – Haifa District – IL
+http://psrlive3.listenon.in/ysr?cb=1797967202&bh=&ah=66edcf5ff2fc8fd709bb3f07eab2264d
+#EXTINF:-1,Harris Jayaraj Radio – Haifa – Haifa District – IL
+http://psrlive3.listenon.in/hjr?cb=1797967202&bh=&ah=66edcf5ff2fc8fd709bb3f07eab2264d
+#EXTINF:-1,Radio 100% Covers – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/100Covers/playlist.m3u8
+#EXTINF:-1,Radio 100% Brit Pop – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/100Britpop/playlist.m3u8
+#EXTINF:-1,Radio 100% 70s – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/10070s/playlist.m3u8
+#EXTINF:-1,התחנה 101.5 – 101.5 FM – Jerusalem – IL
+https://radio.streamgates.net/stream/hatahana
+#EXTINF:-1,69FM – Tel Aviv – IL
+https://live.ecast.co.il/stream/69fm
 #EXTINF:-1,Radio 100% Mizrachit – Haifa – Haifa District – IL
 http://digital.100fm.co.il/#mizrachit
+#EXTINF:-1,Ilayaraja Super Beats Radio – Jerusalem – IL
+http://psrlive2.listenon.in/irbeat?cb=1797967205&bh=&ah=3471a39a797c5f5aacbd244ca2f30447
+#EXTINF:-1,Ilayamaan Radio – Haifa – Haifa District – IL
+http://psrlive2.listenon.in/ilayam?cb=1797967205&bh=&ah=3471a39a797c5f5aacbd244ca2f30447
+#EXTINF:-1,Radio 100% Legends – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/100Legends/playlist.m3u8
+#EXTINF:-1,Radio 90 FM – 90 FM – Netanya – Central District – IL
+https://radio.streamgates.net/stream/90fm
+#EXTINF:-1,Radio Eurovision song contest – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/100Special/playlist.m3u8
+#EXTINF:-1,רדיו 101.5 – 101.5 FM – IL
+https://cdn.cybercdn.live/Darom_1015FM/Live/icecast.audio
+#EXTINF:-1,Radio 100% Deep – Haifa – Haifa District – IL
+https://gb25.streamgates.net/radios-audio/100Deep/playlist.m3u8
 #EXTINF:-1,Radio 100% 80s – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/10080s/playlist.m3u8
 #EXTINF:-1,Radio 100% Vip – Haifa – Haifa District – IL
@@ -449,10 +479,20 @@ https://gb25.streamgates.net/radios-audio/100Drivetime/playlist.m3u8
 https://streams.radio.co/sb47021c06/listen
 #EXTINF:-1,Radio 100% Dance – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Dance/playlist.m3u8
+#EXTINF:-1,Tamil Lite Radio – Haifa – Haifa District – IL
+http://psrlive4.listenon.in/talite?cb=1797967209&bh=&ah=5b2c5f7f2bc26af22ac6ca5306aff1fb
+#EXTINF:-1,SPB Radio – IL
+http://psrlive4.listenon.in/spb?cb=1797967209&bh=&ah=5b2c5f7f2bc26af22ac6ca5306aff1fb
+#EXTINF:-1,AR Rahman Lite Radio – Haifa – Haifa District – IL
+http://psrlive2.listenon.in/arrlite?cb=1797967210&bh=&ah=492585d2db1b4c218ac3b9ff187d7fe9
 #EXTINF:-1,Radio 100% Chillout – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Chillout/playlist.m3u8
 #EXTINF:-1,Radio 100% Taklitia – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Taklitia/playlist.m3u8
+#EXTINF:-1,TrueColors Radio – Tel Aviv – IL
+https://c14.radioboss.fm/stream/56
+#EXTINF:-1,Vidyasagar Radio – Haifa – Haifa District – IL
+http://psrlive2.listenon.in/vidyasa?cb=1797967211&bh=&ah=785f7996da8483e683948fdf0db321a9
 #EXTINF:-1,Radius 100% ישראלי – Jerusalem – IL
 https://gb25.streamgates.net/radios-audio/100Israeli/playlist.m3u8
 #EXTINF:-1,Radio 100% Hits – Jerusalem – IL
@@ -463,8 +503,12 @@ https://gb25.streamgates.net/radios-audio/100Retro/icecast.audio
 https://gb25.streamgates.net/radios-audio/100Number1/playlist.m3u8
 #EXTINF:-1,Radio 100% Karaoke – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100karaoke/playlist.m3u8
+#EXTINF:-1,Tamil Beat Radio – Haifa – Haifa District – IL
+http://psrlive1.listenon.in/tabeat?cb=1797967212&bh=&ah=f20852334704155093be45375e9bb1b4
 #EXTINF:-1,Radio 100% Club – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Club/playlist.m3u8
+#EXTINF:-1,Anirudh Radio – Haifa – Haifa District – IL
+http://psrlive1.listenon.in/anirud?cb=1797967212&bh=&ah=f20852334704155093be45375e9bb1b4
 #EXTINF:-1,Radio 100% DJ set – Jerusalem – IL
 https://gb25.streamgates.net/radios-audio/100Djset/playlist.m3u8
 #EXTINF:-1,Radio 100% Workout – Haifa – Haifa District – IL
@@ -485,42 +529,8 @@ https://gb25.streamgates.net/radios-audio/100World/playlist.m3u8
 https://live.ecast.co.il/stream/hevrati
 #EXTINF:-1,Radio 100% Selfie – Haifa – Haifa District – IL
 https://gb25.streamgates.net/radios-audio/100Selfie/playlist.m3u8
-#EXTINF:-1,Ilayaraja Radio – Haifa – Haifa District – IL
-https://psrlive1.listenon.in/ir?station=ilayarajaradio
-#EXTINF:-1,Radio 100% Blues – Haifa – Haifa District – IL
-https://gb25.streamgates.net/radios-audio/100Blues/playlist.m3u8
-#EXTINF:-1,Radio 100% Kpop – Haifa – Haifa District – IL
-https://gb25.streamgates.net/radios-audio/100kpop/playlist.m3u8
-#EXTINF:-1,Radio 100% Jazz – Haifa – Haifa District – IL
-https://gb25.streamgates.net/radios-audio/100Jazz/playlist.m3u8
-#EXTINF:-1,Radio Leylotyavan – Jerusalem – IL
-https://leylotyavan.co.il/yavan-wmp.asx
-#EXTINF:-1,Joint Radio Reggae – Tel Aviv – IL
-https://betelgeuse.nucast.co.uk/stream/jrn-reggae
-#EXTINF:-1,Radio Eol – Jerusalem – IL
-https://eol-live.cdnwiz.com/eol/eolsite/playlist.m3u8
-#EXTINF:-1,radio menta
-http://menta-fm.co.il:8281/
-#EXTINF:-1,Radio Kol-Chai radio
-https://live.kcm.fm/live-new
-#EXTINF:-1,Toker FM radio
-https://broadcast.adpronet.com/radio/6060/radio.mp3
-#EXTINF:-1,Radio B.B Bukharian Jewish Music radio
-https://liveradio.co.il:1100/?type=http\u0026nocache=1641830637
-#EXTINF:-1,Eco99FM radio
-https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio
-#EXTINF:-1,Blue Greece radio
-https://icecast.live/proxy/livegreece/livegreece_aac
-#EXTINF:-1,Radio Breslev radio
-https://stream.radiobreslev.co.il/live
-#EXTINF:-1,Radio Lev Hamedina radio
-https://liveradio.co.il:1040/stream.nsv
-#EXTINF:-1,Holmim Mizra Hit radio
-https://liveradio.co.il:8070/
 #EXTINF:-1,Radio 2000 (102.6 FM) radio
 https://cdn.cybercdn.live/Radio2000/MP3/icecast.audio
-#EXTINF:-1,Kiss FM Middle East radio
-https://streaming.starterfm.com/listen/kissfm/starter48
 #EXTINF:-1,Voice of Hope - Middle East radio
 https://streamdb6web.securenetsystems.net/v5/VOH
 #EXTINF:-1,Radio kol Hashfela 1036FM radio
@@ -543,18 +553,24 @@ https://live.ecast.co.il:8030/live
 https://broadcast.radiosavta.com:8000/radio.mp3
 #EXTINF:-1,Radio Musikef 69FM radio
 https://a2.asurahosting.com:6290/radio.mp3
+#EXTINF:-1,Radio Neto radio
+https://live.ecast.co.il/stream/radioneto1
+#EXTINF:-1,Radio Menta radio
+https://menta-fm.co.il/radio/
+#EXTINF:-1,Radio Kesem radio
+https://cdn.cybercdn.live/Kessem_Radio/live/icecast.audio
 #EXTINF:-1,Radio Hof Eilat radio
 https://ec1.yesstreaming.net:3815/stream?ver=724210
 #EXTINF:-1,Radio Qualita radio
 https://listen.radioking.com/radio/345145/stream/393862
 #EXTINF:-1,5 Radio
 https://rgelive.akamaized.net/hls/live/2043150/radio5/playlist.m3u8
-#EXTINF:-1,Radio Adomedia FM radio
-https://liveradio.co.il/adomedeiafm
 #EXTINF:-1,Contrive-M radio
 http://radiostream.ru/contrive-m.aac
 #EXTINF:-1,Radio Kol HaMerkaz radio
 https://liveradio.co.il:9050/
+#EXTINF:-1,Мурзик Радио radio
+http://murzikradio.ru:1040/stream
 #EXTINF:-1,Radio Setareh رادیو ستاره radio
 https://s2.free-shoutcast.com/stream/18256
 #EXTINF:-1,Radio keazvmizrchit (רדיו קצב מזרחית) radio
@@ -603,12 +619,8 @@ https://liveradio.co.il/radiolove
 http://eu10.fastcast4u.com:3420/stream
 #EXTINF:-1,Yaboos 87.8 FM
 https://liveradio.co.il/radiokeazvyamtichoni
-#EXTINF:-1,Eurodance Channel
-https://eu10.fastcast4u.com:13610/?type=http&ampnocache=1708169740
 #EXTINF:-1,Radio Sahar - Talk Radio from Israel
 https://live.ecast.co.il/stream/sahar
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/129553.v1.png",Eurodance channel
-http://eu10.fastcast4u.com:13610/
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/100223.v6.png",רדיו עסקים
 https://icecast.live/ivr
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/131808.v1.png",Antenna Web Tel Aviv
@@ -661,8 +673,6 @@ https://gb25.streamgates.net/radios-audio/100Love/icecast.audio
 https://gb25.streamgates.net/radios-audio/100Number1/icecast.audio
 #EXTINF:-1 tvg-logo="https://radio.streamitter.com/images/logos/RPMY20.png",Oldies - Radios 100FM
 https://gb25.streamgates.net/radios-audio/100Oldies/icecast.audio
-#EXTINF:-1 tvg-logo="https://radio.streamitter.com/images/logos/ZBCED.png",ParisTelAvivMusicWebRadioStation
-https://listen.radioking.com/radio/37085/stream/73406
 #EXTINF:-1 tvg-logo="https://radio.streamitter.com/images/logos/HTUW2G.png",radio keazv mizrch
 https://liveradio.co.il:9040/?type=http&nocache=58391
 #EXTINF:-1 tvg-logo="https://radio.streamitter.com/images/logos/QZ4FLV.png",radioleazvayamaticvhon
@@ -745,12 +755,10 @@ https://gb25.streamgates.net/radios-audio/891Digital/playlist.m3u8
 http://drive.uber.radio/uber/crjohnwilliamsguitarist/icecast.audio
 #EXTINF:-1,Kan Bet
 https://28563.live.streamtheworld.com/KAN_BET.mp3
-#EXTINF:-1,AVIVmedia
-http://176.9.7.145:8127/stream
 #EXTINF:-1,.assalam
 https://backup.qurango.net/radio/ahmad_khader_altarabulsi
 #EXTINF:-1,Kan Tarbut
-https://25453.live.streamtheworld.com/KAN_TARBUT.mp3?dist
+https://27823.live.streamtheworld.com/KAN_TARBUT.mp3?dist
 #EXTINF:-1,Galgalatz
 https://glzwizzlv.bynetcdn.com/glglz_mp3?awCollectionId=misc&awEpisodeId=glglz
 #EXTINF:-1,Radio 90FM
@@ -803,8 +811,6 @@ https://gb25.streamgates.net/radios-audio/100World/icecast.audio
 https://23543.live.streamtheworld.com:443/KAN_88.mp3?dist=bynetredirect
 #EXTINF:-1,BGU Radio - Israel - Midreshet Ben-Gurion
 https://bguradio.co/listen/bguradio/radio.mp3
-#EXTINF:-1,Eurodance Channel - Israel - Tel Aviv-Yafo
-https://eu10.fastcast4u.com:13610/;
 #EXTINF:-1,GLZ Galley Zahal - Israel - Tel Aviv-Yafo
 https://glzwizzlv.bynetcdn.com/glz_mp3?awCollectionId=misc&awEpisodeId=glz
 #EXTINF:-1,Joint Radio - Israel - Tel Aviv-Yafo
@@ -831,18 +837,44 @@ https://s3.yesstreaming.net:7049/stream
 https://live.ecast.co.il/stream/streetstune
 #EXTINF:-1,רדיו עסקים - Israel - Hibat Tzion
 https://icecast.live/proxy/israelivoiceradio/ivr
-#EXTINF:-1 tv-logo="https://im1.lixty.com/images/4lafamilia-fm-631846-logo.jpg",Radio 4LaFamilia FM
-http://nebula.shoutca.st/tunein/forlafamilia.pls
-#EXTINF:-1 tv-logo="",Radio tom
-http://glzwizzlv.bynetcdn.com/glglz_classicil_mp3?awCollectionId=miscu0026awEpisodeId=glglz_classicil
-#EXTINF:-1 tv-logo="https://im1.lixty.com/images/avivmediafm-643417-logo.jpg",Radio avivmedia.fm
-http://equinox.shoutca.st:8127/;
-#EXTINF:-1 tv-logo="https://im1.lixty.com/images/radio-plus-israel-638307-logo.jpg",Radio Plus Israel
-http://s3.yesstreaming.net:7049/;stream.mp3
-#EXTINF:-1 tv-logo="https://im1.lixty.com/images/eco-99-fm-568570-logo.jpg",Radio Eco 99 fm
-http://eco01.mediacast.co.il/ecolive/99fm_aac/icecast.audio
-#EXTINF:-1 tv-logo="https://im1.lixty.com/images/toker-radio-580399-logo.jpg",Toker Radio
-http://live.toker.fm:6060/;
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/102781/logo_zSBlEa9HTK.jpg?v=20260529-media-restore",70s Hits
+https://tower.hayva.ru/m2i4f-96
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004512/logo_iALXO8Bl2D.jpg?v=20260529-media-restore",Kan Bet
+https://25643.live.streamtheworld.com/KAN_BET.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/83936/logo_Z7TCxZUM8U.jpg?v=20260529-media-restore",Мурзик Радио
+https://murzikradio.ru/stream
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004240/logo_BY2rNB2tTe.jpg?v=20260529-media-restore",Joint Radio Blues
+https://betelgeuse.nucast.co.uk/stream/jrn-reggae
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/104035/logo_05U9gyadp2.jpg?v=20260529-media-restore",Radio Holmim Mizrahit
+https://liveradio.co.il:9070/index.html/;
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/83885/logo_kMar02Tpwa.jpg?v=20260529-media-restore",Radio B.B Bukharian Jewish Music
+https://liveradio.co.il:1100/?type=http&nocache=1641830637
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004513/logo_MYL8MN6AYf.jpg?v=20260529-media-restore",Kan Gimel
+https://22193.live.streamtheworld.com/KAN_GIMMEL.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/83980/logo_N7h6Li5REU.jpg?v=20260529-media-restore",Here 88
+https://27743.live.streamtheworld.com/KAN_88.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1005701/logo_QHoIL1Ge0l.jpg?v=20260529-media-restore",Jerusalem FM
+https://radio.streamgates.net:443/stream/101fm
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004518/logo_Va3CeMf7eY.jpg?v=20260529-media-restore",Kan Kol Hamusica
+https://25583.live.streamtheworld.com/KAN_KOL_HAMUSICA.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004514/logo_oSs6svU9my.jpg?v=20260529-media-restore",Kan 88
+https://20043.live.streamtheworld.com/KAN_88.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004517/logo_UCBiv2v9QH.jpg?v=20260529-media-restore",Kan Moreshet
+https://25583.live.streamtheworld.com/KAN_MORESHET.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/83897/logo_IYbhl6xfTs.jpg?v=20260529-media-restore",Kabbalah TV
+https://icecast.kab.tv/live1-heb-574bcfd5.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/1004516/logo_4CcNQwSYWp.jpg?v=20260529-media-restore",Kan Tarbut
+https://27753.live.streamtheworld.com/KAN_TARBUT.mp3
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/83947/logo_d5pkFv04HN.jpg?v=20260529-media-restore",Radio Holmim Yamtichoni
+https://liveradio.co.il:1040/;
+#EXTINF:-1 tv-logo="https://media.pcradio.app/media/logos/180/83995/logo_IDrAW3KLjf.jpg?v=20260529-media-restore",Radio Kol HaMerkaz
+https://liveradio.co.il:9910/;?
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/il-radio-kan-reka-logo.jpg",Radio Kan Reka
+https://25583.live.streamtheworld.com/KAN_REKA.mp3?dist=onlineradiobox
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/il-radio-kol-ramla-logo.jpg",Radio Kol Ramla
+https://liveradio.co.il:7000/;
+#EXTINF:-1 tv-logo="https://im1.lixty.com/images/il-radio-keazvmizrchit-רדיו-קצב-מזרחית-logo.jpg",Radio keazvmizrchit (רדיו קצב מזרחית)
+https://liveradio.co.il:9089/;stream.nsv
 #EXTINF:-1,Radios 100FM רדיוס
 https://glzwizzlv.bynetcdn.com/glz_mp3?awCollectionId=miscu0026awEpisodeId=glz
 #EXTINF:-1,#joint radio Reggae
@@ -854,7 +886,7 @@ https://gb25.streamgates.net/radios-audio/100Relax/icecast.audio
 #EXTINF:-1,Eco 99fm
 https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio?hash=1559501510715.m4a
 #EXTINF:-1,Euphonic FM
-https://das-edge12-live365-dal02.cdnstream.com/a64617/playlist.m3u8
+https://das-edge62-live365-dal03.cdnstream.com/a64617/playlist.m3u8
 #EXTINF:-1,Kan Reshet Bet
 https://icecast.live/up2dance
 #EXTINF:-1,Radios 100FM - 100% Tiktok
@@ -864,7 +896,7 @@ https://n-121-5.il.cdn-redge.media/livehls/oil/kancdn-live/live/radio/kan_reka/l
 #EXTINF:-1,רדיו חמאש - Radio Hamesh
 http://glzwizzlv.bynetcdn.com/glz_mp3?awCollectionId=miscu0026awEpisodeId=glz
 #EXTINF:-1,TIMBR Radio
-https://radio.betteradio.live/listen/better_radio/live
+https://stream.timbr.music/live
 #EXTINF:-1,Radios Nostalgia 96.3FM (רדיוס נוסטלגי)
 https://cdna.streamgates.net/radios-audio/Nostalgia_963fm/icecast.audio
 #EXTINF:-1,Radios 100FM - 100% StandUp
@@ -872,15 +904,13 @@ https://gb25.streamgates.net/radios-audio/100StandUp/icecast.audio
 #EXTINF:-1,Kol Israel Reshet Bet
 https://cdn.cybercdn.live/Lev_Hamedina/Video/playlist.m3u8
 #EXTINF:-1,Kan Bet (כאן ב' / רשת ב')
-https://27863.live.streamtheworld.com/KAN_BET_SC
+https://25693.live.streamtheworld.com/KAN_BET_SC
 #EXTINF:-1,Radio HaTahana
 https://cdn.cybercdn.live/Hatahana_1015/Live_Audio/icecast.audio?1663924962014=
 #EXTINF:-1,Radio Har Carmel
-https://26343.live.streamtheworld.com/SAM04AAC608_SC
+https://15113.live.streamtheworld.com/SAM04AAC608_SC
 #EXTINF:-1,Radio 770 Jerusalem
 https://listen.radioking.com/radio/321044/stream/368747
-#EXTINF:-1,ParisTelAvivMusicWebRadioStation
-https://listen.radioking.com/radio/37085/stream/73406
 #EXTINF:-1,#joint radio Blues Rock
 https://icecast.kab.tv/live1-rus-574bcfd5.mp3
 #EXTINF:-1,קול ברמה - Kol Barama
@@ -904,7 +934,7 @@ https://gb25.streamgates.net/radios-audio/100Stars/icecast.audio
 #EXTINF:-1,Radios 100FM - 100% Kids
 https://gb25.streamgates.net/radios-audio/100Kids/icecast.audio
 #EXTINF:-1,Star 33 Radiostation
-https://25603.live.streamtheworld.com/KAN_TARBUT.mp3?dist=tunein
+https://27913.live.streamtheworld.com/KAN_TARBUT.mp3?dist=tunein
 #EXTINF:-1,Free FM Gaita Venezuela
 https://gaita.radioca.st/stream
 #EXTINF:-1,Radio France Israël
@@ -919,3 +949,9 @@ https://gb25.streamgates.net/radios-audio/100kpop/icecast.audio
 https://listen.adtonos.com/psystation-twilight-sounds
 #EXTINF:-1,SPANISH ONLINE RADIO | HAPEI DUBOIS
 https://fluxfm.streamabc.net/flx-event01-mp3-320-4988078?sABC=64480rs6%230%23n1q9s1ns4osoonq326452q0po510q6pp%23&ampampaw_0_1st.playerid=&ampampamsparams=playerid:skey:1682444022
+#EXTINF:-1,Tel Aviv 102FM רדיו תל אביב
+https://25583.live.streamtheworld.com/KAN_BET.mp3?dist=bynetredirect&1737047133
+#EXTINF:-1,94fm רדיו גלי ישראל
+https://n-121-11.il.cdn-redge.media/livehls/oil/kancdn-live/live/radio/kan_88/live.livx/playlist.m3u8?renditions&dvr=7200000
+#EXTINF:-1,KAN Kol HaMusica כאן קול המוזיקה
+https://25453.live.streamtheworld.com/KAN_KOL_HAMUSICA.mp3
