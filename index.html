@@ -3151,6 +3151,41 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
     body .header-actions > .header-tools { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; min-width: 0; }
 }
 </style>
+
+<style id="loading-surface-fix-v12">
+/* File Viewer loading-surface fix. Append after the existing styles in <head>. */
+
+/* The inactive twin pane is normally dimmed. A placeholder is not real content,
+   so keep both loading panes at full opacity; normal content still dims at 0.9. */
+.tw-pane:not(.active) .tw-scroll:has(.skeleton-list) {
+    opacity: 1 !important;
+}
+
+@media (forced-colors: active) {
+    /* Opt out of system Canvas only while the loading skeleton is present.
+       Once real rows replace it, normal light-theme forced-colors return. */
+    html[data-theme] .main:has(.skeleton-list),
+    html:not([data-theme]) .main:has(.skeleton-list),
+    html[data-theme] #twin .tw-pane:has(.skeleton-list),
+    html:not([data-theme]) #twin .tw-pane:has(.skeleton-list),
+    html[data-theme] #twin .tw-pane .tw-scroll:has(.skeleton-list),
+    html:not([data-theme]) #twin .tw-pane .tw-scroll:has(.skeleton-list) {
+        background-color: var(--bg-primary) !important;
+        forced-color-adjust: none !important;
+    }
+
+    /* The six full-width row wrappers become the solid gray slab. Keep those
+       wrappers transparent, but leave the small skeleton bars on HC colors. */
+    html[data-theme] .app-container .skeleton-list,
+    html:not([data-theme]) .app-container .skeleton-list,
+    html[data-theme] .app-container .skeleton-row,
+    html:not([data-theme]) .app-container .skeleton-row {
+        background-color: transparent !important;
+        forced-color-adjust: none !important;
+    }
+}
+
+</style>
 </head>
 <body>
     <noscript><p class="noscript-msg">File Viewer needs JavaScript to list and preview the files in this repository.</p></noscript>
