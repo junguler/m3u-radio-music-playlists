@@ -428,7 +428,9 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture, the lit one the same picture clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. As tall as the plain bar (--seek-h), so switching moves nothing. */
+/* Seek-bar waveform: height = loudness and busyness, smoothed. Sources: decoded music files (8 kHz, 40 MB / 20 min cap),
+   decoded live-cache chunks, else the leveler's measurements; CORS-refused stations get flat ticks, never an invented shape.
+   Live axis is 1:1 for a minute each side of the playhead, log-condensed beyond. The style never switches by itself. */
 :root { --seek-h: 22px; }
 .player-seek-row .player-wave { position: absolute; display: none; pointer-events: none; z-index: 0; color: var(--seek-fill, var(--stat-fill, var(--accent))); }
 .player-seek-row.wave-on .player-wave { display: block; }
@@ -1542,7 +1544,7 @@ button, input, select, textarea { font-family: inherit; }
 #modalContent:not(.focus-view):not(.rail-off) #playlistBar #playlistList { display: none !important; }
 html[data-theme="concrete"] .gal-item.active { box-shadow: none; }
 @media (max-width: 640px) { .gallery-rail { width: clamp(5.25rem, 29vw, 7.5rem); } .gal-num { display: none; } .gal-head { padding: 0.45rem 0.4rem 0.3rem; font-size: 0.62rem; } .gal-item { padding: 0.3rem 0.4rem; font-size: 0.74rem; } }
-/* ===== Standalone player layout ===== */
+/*  Standalone player layout  */
 /* The player window is the page: one large fixed-size window (it never changes height with what is playing),
    Settings and Theme are centered panels over this window only. */
 html, body { height: 100%; }
@@ -1592,12 +1594,12 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
 </style>
 
 <style>
-/* =====================================================================
+/*
    Visual-pass fixes v2 — the player keeps only the theme-selection
    styling below: the .view-btn fixes and the sorting-indicator script
    belong to the file viewer and have no counterpart here.
    5. selected theme segment/tile = grey ring + muted label
-   ===================================================================== */
+    */
 
 /* 5: selected segment / theme tile wears the accent, not a grey step */
 html:not([data-vivid]) #variantToggle .variant-btn.active,
@@ -2019,6 +2021,1092 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
     <input type="file" id="saDirInput" class="sr-only" webkitdirectory directory multiple tabindex="-1" aria-hidden="true" />
     <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Add something to play. Drop files, playlists or a whole folder anywhere on this window.</p><p class="sa-library-prompt">Need a playlist? <button type="button" data-act="saApi" aria-label="Browse the radio playlist library">Browse the radio library.</button></p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">M3U</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
     <div id="srAnnouncer" class="sr-only" aria-live="polite" role="status"></div>
+<script>
+    /* Lean HLS engine (RFC 8216). Written for this page: no dependencies, no license to carry.
+       Plays HLS through Media Source Extensions:
+         playlists    master + media, live (sliding window) and VOD, EXT-X-KEY AES-128, EXT-X-MAP, byte ranges
+         segments     MPEG-TS (AAC, MP3, H.264, ID3 timed metadata), packed AAC / MP3, fragmented MP4 (passed through)
+         playback     adaptive quality (Auto) or a chosen level, seeking, live edge, buffer limits, stall recovery
+       Not included: separate audio renditions, subtitles, DRM / SAMPLE-AES, HEVC inside TS, low-latency parts.
+       Events beyond the usual: VIDEO_FOUND (the stream carries pictures, so the page can swap its sound-only player for a video one).
+       Surface used by the page: new Hls(cfg), isSupported(), Events, ErrorTypes, loadSource, attachMedia, on, off, destroy,
+       recoverMediaError, levels, currentLevel (-1 = Auto), loadLevel, autoLevelEnabled. */
+    const Hls = (() => {
+        "use strict";
+
+        const Events = {
+            MANIFEST_PARSED: "manifestParsed",
+            LEVEL_LOADED: "levelLoaded",
+            LEVEL_SWITCHED: "levelSwitched",
+            FRAG_BUFFERED: "fragBuffered",
+            FRAG_PARSING_METADATA: "fragParsingMetadata",
+            VIDEO_FOUND: "videoFound",
+            ERROR: "error",
+        };
+        const ErrorTypes = { NETWORK_ERROR: "networkError", MEDIA_ERROR: "mediaError", OTHER_ERROR: "otherError" };
+
+        // ------------------------------------------------------------------ bytes
+        const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+        const w16 = (v) => Uint8Array.of(v >>> 8, v);
+        const w32 = (v) => Uint8Array.of(v >>> 24, v >>> 16, v >>> 8, v);
+        const w64 = (v) => cat([w32(Math.floor(v / 4294967296)), w32(v >>> 0)]);
+        const rd32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+        const hex2 = (v) => (v < 16 ? "0" : "") + v.toString(16);
+        function cat(parts) {
+            let n = 0;
+            for (const p of parts) n += p.length;
+            const out = new Uint8Array(n);
+            let k = 0;
+            for (const p of parts) { out.set(p, k); k += p.length; }
+            return out;
+        }
+        const sleep = (ms, signal) => new Promise((res) => {
+            const done = () => { clearTimeout(t); if (signal) signal.removeEventListener("abort", done); res(); };
+            const t = setTimeout(done, ms);
+            if (signal) signal.addEventListener("abort", done, { once: true });
+        });
+
+        // ------------------------------------------------------------------ network
+        class HttpError extends Error {
+            constructor(status, url) { super("HTTP " + status + " " + url); this.status = status; }
+        }
+        // Resolves to text or bytes. Retries network failures and 5xx / 408 / 429 with a growing delay; other 4xx fail at once.
+        async function fetchRetry(url, { signal, text, headers, timeout = 20000, retries = 2, delay = 700 } = {}) {
+            for (let attempt = 0; ; attempt++) {
+                const ac = new AbortController();
+                const stop = () => ac.abort();
+                if (signal) { if (signal.aborted) throw new DOMException("aborted", "AbortError"); signal.addEventListener("abort", stop, { once: true }); }
+                const timer = setTimeout(stop, timeout);
+                try {
+                    const res = await fetch(url, { signal: ac.signal, headers, credentials: "omit" });
+                    if (!res.ok) throw new HttpError(res.status, url);
+                    return text ? await res.text() : new Uint8Array(await res.arrayBuffer());
+                } catch (err) {
+                    if (signal && signal.aborted) throw err;
+                    const s = err && err.status;
+                    if (attempt >= retries || (s >= 400 && s < 500 && s !== 408 && s !== 429)) throw err;
+                    await sleep(delay * 2 ** attempt, signal);
+                } finally {
+                    clearTimeout(timer);
+                    if (signal) signal.removeEventListener("abort", stop);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ playlists
+        function attrList(s) {
+            const o = {};
+            for (const m of s.matchAll(/([A-Z0-9-]+)=("[^"]*"|[^,]*)/g)) o[m[1]] = m[2].replace(/^"|"$/g, "");
+            return o;
+        }
+        const absUrl = (u, base) => { try { return new URL(u, base).href; } catch (e) { return u; } };
+        // "mp4a.40.2,avc1.64001f" -> the first audio and first video codec
+        function splitCodecs(s) {
+            const out = { audioCodec: "", videoCodec: "", codecSet: "" };
+            const list = String(s || "").toLowerCase().split(/[\s,]+/).filter(Boolean);
+            out.codecSet = list.join(",");
+            for (const c of list) {
+                if (!out.videoCodec && /^(avc[13]|hev1|hvc1|av01|vp0?9|dvh[1e])/.test(c)) out.videoCodec = c;
+                else if (!out.audioCodec && /^(mp4a|opus|flac|ac-3|ec-3|mp3|vorbis)/.test(c)) out.audioCodec = c;
+            }
+            return out;
+        }
+        // Master playlist -> levels sorted by bitrate, or null when the text is a media playlist.
+        function parseMaster(text, base) {
+            if (!/^\s*#EXTM3U/.test(text) || !/#EXT-X-STREAM-INF/.test(text)) return null;
+            const levels = [];
+            let cur = null;
+            for (let line of text.split(/\r?\n/)) {
+                line = line.trim();
+                if (!line) continue;
+                if (line.startsWith("#EXT-X-STREAM-INF:")) {
+                    const a = attrList(line.slice(18));
+                    const [w, h] = (a.RESOLUTION || "0x0").split("x");
+                    const bw = parseInt(a.BANDWIDTH, 10) || 0;
+                    cur = {
+                        bitrate: bw, averageBitrate: parseInt(a["AVERAGE-BANDWIDTH"], 10) || bw,
+                        width: parseInt(w, 10) || 0, height: parseInt(h, 10) || 0, name: a.NAME || "",
+                        frameRate: parseFloat(a["FRAME-RATE"]) || 0, ...splitCodecs(a.CODECS),
+                    };
+                } else if (line[0] !== "#" && cur) {
+                    cur.url = absUrl(line, base);
+                    if (!levels.some((l) => l.url === cur.url)) levels.push(cur);
+                    cur = null;
+                }
+            }
+            levels.sort((a, b) => a.bitrate - b.bitrate);
+            return levels.length ? levels : null;
+        }
+        function parseRange(spec, prevEnd) {
+            const m = /^(\d+)(?:@(\d+))?$/.exec(spec.trim());
+            return m ? { offset: m[2] !== undefined ? +m[2] : prevEnd, length: +m[1] } : null;
+        }
+        // Media playlist -> { frags, startSn, endSn, target, live, ended, total } or null when it lists no segments.
+        function parseMedia(text, url) {
+            if (!/^\s*#EXTM3U/.test(text)) return null;
+            const frags = [];
+            let sn = 0, startSn = 0, target = 10, ended = false, vod = false;
+            let dur = 0, disc = false, key = null, map = null, range = null, start = 0, prevEnd = 0;
+            for (let line of text.split(/\r?\n/)) {
+                line = line.trim();
+                if (!line) continue;
+                if (line[0] === "#") {
+                    if (line.startsWith("#EXTINF:")) dur = parseFloat(line.slice(8)) || 0;
+                    else if (line.startsWith("#EXT-X-TARGETDURATION:")) target = parseInt(line.slice(22), 10) || 10;
+                    else if (line.startsWith("#EXT-X-MEDIA-SEQUENCE:")) sn = startSn = parseInt(line.slice(22), 10) || 0;
+                    else if (line.startsWith("#EXT-X-KEY:")) {
+                        const a = attrList(line.slice(11));
+                        key = !a.METHOD || a.METHOD === "NONE" ? null : { method: a.METHOD, uri: a.URI ? absUrl(a.URI, url) : "", iv: a.IV || "" };
+                    } else if (line.startsWith("#EXT-X-MAP:")) {
+                        const a = attrList(line.slice(11));
+                        map = a.URI ? { url: absUrl(a.URI, url), range: a.BYTERANGE ? parseRange(a.BYTERANGE, 0) : null } : null;
+                    } else if (line.startsWith("#EXT-X-BYTERANGE:")) range = parseRange(line.slice(17), prevEnd);
+                    else if (line === "#EXT-X-DISCONTINUITY") disc = true;
+                    else if (line === "#EXT-X-ENDLIST") ended = true;
+                    else if (line.startsWith("#EXT-X-PLAYLIST-TYPE:") && /VOD/.test(line)) vod = true;
+                    continue;
+                }
+                frags.push({ sn: sn++, url: absUrl(line, url), dur, start, key, map, range, disc });
+                start += dur;
+                if (range) prevEnd = range.offset + range.length;
+                dur = 0; disc = false; range = null;
+            }
+            if (!frags.length) return null;
+            return { frags, startSn, endSn: startSn + frags.length - 1, target, live: !(ended || vod), ended: ended || vod, total: start };
+        }
+
+        // ------------------------------------------------------------------ MPEG-TS demuxer
+        const AAC_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+        const TS_KINDS = { 0x0f: "aac", 0x03: "mp3", 0x04: "mp3", 0x1b: "avc", 0x15: "id3", 0x24: "hevc", 0x11: "latm", 0x81: "ac3", 0x87: "ec3" };
+        const MP3_KBPS = {
+            1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+            2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+            3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+            low1: [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+            low: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+        };
+        const WRAP = 2 ** 33;
+
+        const pts33 = (b, o) => ((b[o] >> 1) & 7) * 1073741824 + b[o + 1] * 4194304 + (b[o + 2] >> 1) * 32768 + b[o + 3] * 128 + (b[o + 4] >> 1);
+        // Seconds from the first stamp, safe across the 33-bit wrap.
+        const relSecs = (v, first) => { let d = v - first; if (d < -WRAP / 2) d += WRAP; else if (d > WRAP / 2) d -= WRAP; return d / 90000; };
+
+        function id3Tags(b) {
+            const tags = [];
+            let o = 0;
+            while (o + 10 <= b.length && b[o] === 0x49 && b[o + 1] === 0x44 && b[o + 2] === 0x33) {
+                const len = 10 + (((b[o + 6] & 127) << 21) | ((b[o + 7] & 127) << 14) | ((b[o + 8] & 127) << 7) | (b[o + 9] & 127)) + (b[o + 5] & 16 ? 10 : 0);
+                if (o + len > b.length) break;
+                tags.push(b.subarray(o, o + len));
+                o += len;
+            }
+            return { tags, end: o };
+        }
+        // Seconds carried by the Apple PRIV frame "com.apple.streaming.transportStreamTimestamp" (packed audio), else null.
+        function id3Time(tag) {
+            const s = String.fromCharCode(...tag.subarray(10, Math.min(tag.length, 120)));
+            const i = s.indexOf("com.apple.streaming.transportStreamTimestamp");
+            if (i < 0) return null;
+            const o = 10 + i + 45; // text + NUL
+            if (o + 8 > tag.length) return null;
+            // RFC 8216 §3.4: the low 32 bits are bytes 4-7 and the 33rd bit is the least-significant bit of byte 3.
+            return (((tag[o + 3] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
+        }
+
+        // One ADTS or MPEG-audio frame header at b[i] -> { len, rate, ch, ... } or null.
+        function adtsHead(b, i) {
+            if (b[i] !== 0xff || (b[i + 1] & 0xf6) !== 0xf0) return null;
+            const sf = (b[i + 2] >> 2) & 15, len = ((b[i + 3] & 3) << 11) | (b[i + 4] << 3) | (b[i + 5] >> 5);
+            const hdr = b[i + 1] & 1 ? 7 : 9;
+            if (sf > 12 || len <= hdr) return null;
+            return { len, hdr, sf, rate: AAC_RATES[sf], aot: ((b[i + 2] >> 6) & 3) + 1, ch: ((b[i + 2] & 1) << 2) | (b[i + 3] >> 6) };
+        }
+        function mpegHead(b, i) {
+            if (b[i] !== 0xff || (b[i + 1] & 0xe0) !== 0xe0) return null;
+            const ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3, br = b[i + 2] >> 4, sr = (b[i + 2] >> 2) & 3;
+            if (ver === 1 || layer === 0 || br === 0 || br === 15 || sr === 3) return null;
+            const v1 = ver === 3, l = 4 - layer, pad = (b[i + 2] >> 1) & 1;
+            const kbps = (v1 ? MP3_KBPS[l] : l === 1 ? MP3_KBPS.low1 : MP3_KBPS.low)[br];
+            const rate = [44100, 48000, 32000][sr] / (v1 ? 1 : ver === 2 ? 2 : 4);
+            const len = l === 1 ? (Math.floor((12 * kbps * 1000) / rate) + pad) * 4 : Math.floor(((l === 3 && !v1 ? 72 : 144) * kbps * 1000) / rate) + pad;
+            return { len, rate, ch: ((b[i + 3] >> 6) & 3) === 3 ? 1 : 2, kbps };
+        }
+        // Walks a continuous audio byte stream and returns its whole frames (resyncs after junk, drops a cut-off tail).
+        function walkAudio(buf, kind) {
+            const head = kind === "aac" ? adtsHead : mpegHead;
+            const frames = [];
+            let cfg = null, i = 0;
+            while (i + 7 < buf.length) {
+                const h = head(buf, i);
+                if (!h) { i++; continue; }
+                const next = i + h.len;
+                if (next > buf.length) break;
+                if (next + 1 < buf.length && !head(buf, next)) { i++; continue; }
+                if (!cfg) cfg = h;
+                frames.push(kind === "aac" ? buf.subarray(i + h.hdr, next) : buf.subarray(i, next));
+                i = next;
+            }
+            return frames.length ? { kind, frames, cfg } : null;
+        }
+
+        // Annex B byte stream -> [start, end) pairs of NAL units (start-code free)
+        function nalRanges(d) {
+            const out = [];
+            let s = -1;
+            for (let i = 0; i + 2 < d.length; i++) {
+                if (d[i + 2] > 1) { i += 2; continue; }
+                if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 1) {
+                    if (s >= 0) { let e = i; while (e > s && d[e - 1] === 0) e--; out.push([s, e]); }
+                    s = i + 3;
+                    i += 2;
+                }
+            }
+            if (s >= 0 && s < d.length) { let e = d.length; while (e > s && d[e - 1] === 0) e--; out.push([s, e]); }
+            return out;
+        }
+        // PES payloads of H.264 -> access units with 4-byte length prefixes, plus the first SPS/PPS seen.
+        function avcSamples(pesList, first) {
+            const samples = [];
+            let sps = null, pps = null, frameDur = 0;
+            for (const pes of pesList) {
+                const d = pes.data;
+                let units = [], size = 0, key = false;
+                const flush = (dts, pts) => {
+                    if (!units.length) return;
+                    const o = new Uint8Array(size);
+                    let p = 0;
+                    for (const u of units) { o[p++] = u.length >>> 24; o[p++] = u.length >>> 16; o[p++] = u.length >>> 8; o[p++] = u.length; o.set(u, p); p += u.length; }
+                    samples.push({ data: o, dts, pts, key });
+                    units = []; size = 0; key = false;
+                };
+                const dts0 = relSecs(pes.dts, first), pts0 = relSecs(pes.pts, first);
+                let n = 0;
+                for (const [s, e] of nalRanges(d)) {
+                    const t = d[s] & 31, u = d.subarray(s, e);
+                    if (t === 9) { if (units.length) { flush(dts0 + n * frameDur, pts0 + n * frameDur); n++; } continue; }
+                    if (t === 7) { if (!sps) sps = u; continue; }
+                    if (t === 8) { if (!pps) pps = u; continue; }
+                    if (t === 5) key = true;
+                    units.push(u); size += 4 + u.length;
+                }
+                flush(dts0 + n * frameDur, pts0 + n * frameDur);
+                const k = samples.length;
+                if (k > 1 && !frameDur) frameDur = Math.max(0.005, samples[k - 1].dts - samples[k - 2].dts);
+            }
+            return { samples, sps, pps };
+        }
+
+        // Splits a transport stream into audio / video / ID3 streams.
+        // -> { audio: {kind, frames, cfg, pts}, video: {samples, sps, pps, ...}, id3: [{data, pts}], unsupported: [kinds] }
+        function demuxTs(d) {
+            const out = { audio: null, video: null, id3: [], unsupported: [] };
+            let step = 188, start = -1;
+            for (const sz of [188, 192, 204]) {
+                for (let i = 0; i < sz && start < 0; i++) if (d[i] === 0x47 && d[i + sz] === 0x47 && (d[i + 2 * sz] === 0x47 || i + 2 * sz >= d.length)) { start = i; step = sz; }
+                if (start >= 0) break;
+            }
+            if (start < 0) return out;
+            const streams = new Map(); // pid -> { kind, parts, size, pts, dts, done: [] }
+            let pmtPid = -1, sect = null;
+            const addSection = (pid, p, pusi) => {
+                if (pusi) { sect = { pid, buf: p.subarray(1 + p[0]) }; } else if (sect && sect.pid === pid) sect.buf = cat([sect.buf, p]);
+                else return;
+                const b = sect.buf;
+                if (b.length < 3) return;
+                const len = 3 + (((b[1] & 15) << 8) | b[2]);
+                if (b.length < len) return;
+                sect = null;
+                if (pid === 0 && b[0] === 0) {
+                    for (let i = 8; i + 4 <= len - 4; i += 4) if ((b[i] << 8 | b[i + 1]) !== 0 && pmtPid < 0) pmtPid = ((b[i + 2] & 31) << 8) | b[i + 3];
+                } else if (pid === pmtPid && b[0] === 2) {
+                    let i = 12 + (((b[10] & 15) << 8) | b[11]);
+                    while (i + 5 <= len - 4) {
+                        const kind = TS_KINDS[b[i]], epid = ((b[i + 1] & 31) << 8) | b[i + 2];
+                        if (kind && !streams.has(epid)) {
+                            const have = [...streams.values()].some((s) => s.kind === kind || (kind !== "avc" && kind !== "id3" && /^(aac|mp3)$/.test(s.kind) && /^(aac|mp3)$/.test(kind)));
+                            if (!have) streams.set(epid, { kind, parts: [], size: 0, pts: 0, dts: 0, done: [] });
+                            else if (!/^(avc|id3|aac|mp3)$/.test(kind)) out.unsupported.push(kind);
+                        } else if (!kind) out.unsupported.push("0x" + hex2(b[i]));
+                        i += 5 + (((b[i + 3] & 15) << 8) | b[i + 4]);
+                    }
+                }
+            };
+            const flush = (s) => {
+                if (s.parts.length) s.done.push({ pts: s.pts, dts: s.dts, data: cat(s.parts) });
+                s.parts = []; s.size = 0;
+            };
+            for (let p = start; p + 188 <= d.length; p += step) {
+                if (d[p] !== 0x47) continue;
+                const pusi = !!(d[p + 1] & 0x40), pid = ((d[p + 1] & 31) << 8) | d[p + 2], afc = (d[p + 3] >> 4) & 3;
+                let o = p + 4;
+                if (afc & 2) o += 1 + d[p + 4];
+                if (!(afc & 1) || o >= p + 188) continue;
+                const pay = d.subarray(o, p + 188);
+                if (pid === 0 || pid === pmtPid) { addSection(pid, pay, pusi); continue; }
+                const s = streams.get(pid);
+                if (!s) continue;
+                if (pusi) {
+                    flush(s);
+                    if (pay.length < 9 || pay[0] || pay[1] || pay[2] !== 1) continue;
+                    const fl = pay[7] >> 6;
+                    if (fl & 2) { s.pts = pts33(pay, 9); s.dts = fl & 1 ? pts33(pay, 14) : s.pts; }
+                    const body = pay.subarray(9 + pay[8]);
+                    s.parts.push(body); s.size += body.length;
+                } else if (s.parts.length) { s.parts.push(pay); s.size += pay.length; }
+            }
+            for (const s of streams.values()) flush(s);
+            for (const s of streams.values()) {
+                if (!s.done.length) continue;
+                if (s.kind === "aac" || s.kind === "mp3") {
+                    const a = walkAudio(cat(s.done.map((x) => x.data)), s.kind);
+                    if (a && !out.audio) out.audio = { ...a, pts: s.done[0].pts / 90000, ptsRaw: s.done[0].pts };
+                } else if (s.kind === "avc") {
+                    const first = s.done[0].dts;
+                    const v = avcSamples(s.done, first);
+                    if (v.samples.length) out.video = { ...v, ptsRaw: first };
+                } else if (s.kind === "id3") {
+                    for (const x of s.done) if (x.data.length > 10) out.id3.push({ data: x.data, pts: x.pts / 90000 });
+                } else out.unsupported.push(s.kind);
+            }
+            if (out.audio && out.video) { // one clock for both: seconds of audio relative to the video start
+                out.audio.pts = relSecs(out.audio.ptsRaw, out.video.ptsRaw);
+                out.video.pts = 0;
+            } else if (out.video) out.video.pts = 0;
+            return out;
+        }
+
+        // ------------------------------------------------------------------ H.264 SPS (picture size)
+        function spsSize(sps) {
+            try {
+                const b = [];
+                for (let i = 1; i < sps.length; i++) { if (i > 2 && sps[i] === 3 && !sps[i - 1] && !sps[i - 2]) continue; b.push(sps[i]); }
+                let p = 0;
+                const bit = () => { const v = (b[p >> 3] >> (7 - (p & 7))) & 1; p++; return v; };
+                const bits = (n) => { let v = 0; while (n--) v = v * 2 + bit(); return v; };
+                const ue = () => { let z = 0; while (!bit() && z < 32) z++; return 2 ** z - 1 + bits(z); };
+                const se = () => { const k = ue(); return k & 1 ? (k + 1) / 2 : -(k / 2); };
+                const profile = bits(8); bits(16); ue();
+                let chroma = 1;
+                if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].includes(profile)) {
+                    chroma = ue();
+                    if (chroma === 3) bit();
+                    ue(); ue(); bit();
+                    if (bit()) for (let i = 0; i < (chroma === 3 ? 12 : 8); i++) if (bit()) {
+                        let last = 8, next = 8;
+                        for (let j = 0; j < (i < 6 ? 16 : 64); j++) { if (next) next = (last + se() + 256) % 256; if (next) last = next; }
+                    }
+                }
+                ue();
+                const poc = ue();
+                if (poc === 0) ue();
+                else if (poc === 1) { bit(); se(); se(); for (let n = ue(); n > 0; n--) se(); }
+                ue(); bit();
+                const w = ue() + 1, h = ue() + 1, frameOnly = bit();
+                if (!frameOnly) bit();
+                bit();
+                let l = 0, r = 0, t = 0, bt = 0;
+                if (bit()) { l = ue(); r = ue(); t = ue(); bt = ue(); }
+                const cx = chroma === 0 || chroma === 3 ? 1 : 2, cy = (chroma === 1 ? 2 : 1) * (2 - frameOnly) * (chroma === 0 ? 1 : 1);
+                return { width: w * 16 - (l + r) * cx, height: (2 - frameOnly) * h * 16 - (t + bt) * cy };
+            } catch (e) { return { width: 0, height: 0 }; }
+        }
+
+        // ------------------------------------------------------------------ fMP4 writer (init segments and fragments)
+        function box(type, ...parts) {
+            let n = 8;
+            for (const p of parts) n += p.length;
+            const o = new Uint8Array(n);
+            o.set(w32(n)); o.set(ascii(type), 4);
+            let k = 8;
+            for (const p of parts) { o.set(p, k); k += p.length; }
+            return o;
+        }
+        const fbox = (type, ver, flags, ...parts) => box(type, Uint8Array.of(ver, flags >> 16, flags >> 8, flags), ...parts);
+        const zeros = (n) => new Uint8Array(n);
+        const MATRIX = cat([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].map(w32));
+        function descr(tag, payload) {
+            const len = [];
+            let n = payload.length;
+            do { len.unshift((n & 127) | (len.length ? 128 : 0)); n >>>= 7; } while (n);
+            return cat([Uint8Array.of(tag, ...len), payload]);
+        }
+        function trakBox(t) {
+            const video = t.kind === "video";
+            const tkhd = fbox("tkhd", 0, 7, w32(0), w32(0), w32(t.id), w32(0), w32(0), zeros(8), w16(0), w16(0), w16(video ? 0 : 0x100), w16(0), MATRIX, w32((t.width || 0) * 65536), w32((t.height || 0) * 65536));
+            const mdhd = fbox("mdhd", 0, 0, w32(0), w32(0), w32(t.scale), w32(0), w16(0x55c4), w16(0));
+            const hdlr = fbox("hdlr", 0, 0, w32(0), ascii(video ? "vide" : "soun"), zeros(12), ascii("hls\0"));
+            let entry;
+            if (video) {
+                const sps = t.sps, pps = t.pps;
+                const avcC = box("avcC", Uint8Array.of(1, sps[1], sps[2], sps[3], 0xff, 0xe1), w16(sps.length), sps, Uint8Array.of(1), w16(pps.length), pps);
+                entry = box("avc1", zeros(6), w16(1), zeros(16), w16(t.width), w16(t.height), w32(0x480000), w32(0x480000), w32(0), w16(1), zeros(32), w16(0x18), w16(0xffff), avcC);
+            } else {
+                const dcd = descr(4, cat([Uint8Array.of(0x40, 0x15, 0, 0x18, 0, 0, 1, 0xf4, 0, 0, 1, 0xf4, 0), descr(5, t.asc)]));
+                const esds = fbox("esds", 0, 0, descr(3, cat([w16(t.id), Uint8Array.of(0), dcd, descr(6, Uint8Array.of(2))])));
+                entry = box("mp4a", zeros(6), w16(1), zeros(8), w16(t.channels), w16(16), w16(0), w16(0), w32(t.scale * 65536), esds);
+            }
+            const stbl = box("stbl", fbox("stsd", 0, 0, w32(1), entry), fbox("stts", 0, 0, w32(0)), fbox("stsc", 0, 0, w32(0)), fbox("stsz", 0, 0, w32(0), w32(0)), fbox("stco", 0, 0, w32(0)));
+            const dinf = box("dinf", fbox("dref", 0, 0, w32(1), fbox("url ", 0, 1)));
+            const head = video ? fbox("vmhd", 0, 1, zeros(8)) : fbox("smhd", 0, 0, zeros(4));
+            return box("trak", tkhd, box("mdia", mdhd, hdlr, box("minf", head, dinf, stbl)));
+        }
+        function initSegment(tracks) {
+            const ftyp = box("ftyp", ascii("isom"), w32(512), ascii("isomiso6mp41"));
+            const mvhd = fbox("mvhd", 0, 0, w32(0), w32(0), w32(1000), w32(0), w32(0x10000), w16(0x100), zeros(10), MATRIX, zeros(24), w32(tracks.length + 1));
+            const trex = tracks.map((t) => fbox("trex", 0, 0, w32(t.id), w32(1), w32(0), w32(0), w32(0)));
+            return cat([ftyp, box("moov", mvhd, ...tracks.map(trakBox), box("mvex", ...trex))]);
+        }
+        // One moof + mdat for the given tracks: [{ id, tfdt (track ticks), samples: [{ data, dur, flags, cts }] }]
+        function fragment(seq, tracks) {
+            let moofSize = 8 + 16, mdat = 0;
+            const withCts = tracks.map((t) => t.samples.some((s) => s.cts));
+            tracks.forEach((t, i) => { moofSize += 8 + 16 + 20 + 12 + 8 + t.samples.length * (withCts[i] ? 16 : 12); });
+            let offset = moofSize + 8;
+            const trafs = tracks.map((t, i) => {
+                const entries = [];
+                for (const s of t.samples) { entries.push(w32(s.dur), w32(s.data.length), w32(s.flags)); if (withCts[i]) entries.push(w32(s.cts >>> 0)); mdat += s.data.length; }
+                const trun = fbox("trun", withCts[i] ? 1 : 0, 0x701 | (withCts[i] ? 0x800 : 0), w32(t.samples.length), w32(offset), ...entries);
+                offset += t.samples.reduce((a, s) => a + s.data.length, 0);
+                return box("traf", fbox("tfhd", 0, 0x20000, w32(t.id)), fbox("tfdt", 1, 0, w64(Math.max(0, t.tfdt))), trun);
+            });
+            const moof = box("moof", fbox("mfhd", 0, 0, w32(seq)), ...trafs);
+            const data = [];
+            for (const t of tracks) for (const s of t.samples) data.push(s.data);
+            return cat([moof, w32(mdat + 8), ascii("mdat"), ...data]);
+        }
+
+        // ------------------------------------------------------------------ reading existing fMP4
+        function* boxes(b, s = 0, e = b.length) {
+            while (s + 8 <= e) {
+                let n = rd32(b, s), hdr = 8;
+                if (n === 1) { n = rd32(b, s + 8) * 4294967296 + rd32(b, s + 12); hdr = 16; } else if (n === 0) n = e - s;
+                if (n < hdr || s + n > e) return;
+                yield { type: String.fromCharCode(b[s + 4], b[s + 5], b[s + 6], b[s + 7]), start: s, body: s + hdr, end: s + n };
+                s += n;
+            }
+        }
+        const find = (b, parent, type) => { for (const x of boxes(b, parent.body, parent.end)) if (x.type === type) return x; return null; };
+        // MSE codec string of one sample entry
+        function entryCodec(b, e) {
+            const t = e.type;
+            if (t === "avc1" || t === "avc3") { const c = find(b, { body: e.body + 78, end: e.end }, "avcC"); return c ? "avc1." + hex2(b[c.body + 1]) + hex2(b[c.body + 2]) + hex2(b[c.body + 3]) : ""; }
+            if (t === "hvc1" || t === "hev1") {
+                const c = find(b, { body: e.body + 78, end: e.end }, "hvcC");
+                if (!c) return "";
+                const o = c.body, compat = rd32(b, o + 2);
+                let rev = 0;
+                for (let i = 0; i < 32; i++) if (compat & (1 << i)) rev |= 1 << (31 - i);
+                const cons = [...b.subarray(o + 6, o + 12)].map(hex2).join(".").replace(/(\.00)+$/, "");
+                return `${t}.${["", "A", "B", "C"][b[o] >> 6]}${b[o] & 31}.${(rev >>> 0).toString(16)}.${b[o + 1] & 32 ? "H" : "L"}${b[o + 11]}${cons ? "." + cons : ""}`.replace(/\.\./g, ".");
+            }
+            if (t === "mp4a") {
+                const es = find(b, { body: e.body + 28, end: e.end }, "esds");
+                if (!es) return "mp4a.40.2";
+                let i = es.body + 4, ot = 0x40, aot = 2;
+                const tag = () => { const k = b[i++]; let n = 0, c; do { c = b[i++]; n = (n << 7) | (c & 127); } while (c & 128); return [k, n]; };
+                for (let g = 0; g < 4 && i < es.end; g++) {
+                    const [k] = tag();
+                    if (k === 3) i += 3; else if (k === 4) { ot = b[i]; i += 13; } else if (k === 5) { aot = b[i] >> 3; break; }
+                }
+                return ot === 0x6b || ot === 0x69 ? "mp3" : "mp4a.40." + aot;
+            }
+            return { Opus: "opus", fLaC: "flac", "ac-3": "ac-3", "ec-3": "ec-3", av01: "" }[t] || "";
+        }
+        // Looks into an init segment: { codecs, video, scales: {trackId: timescale} }
+        function mp4Info(b) {
+            const info = { codecs: [], video: false, scales: {} };
+            for (const moov of boxes(b)) {
+                if (moov.type !== "moov") continue;
+                for (const trak of boxes(b, moov.body, moov.end)) {
+                    if (trak.type !== "trak") continue;
+                    const tkhd = find(b, trak, "tkhd"), mdia = find(b, trak, "mdia");
+                    if (!tkhd || !mdia) continue;
+                    const id = rd32(b, tkhd.body + (b[tkhd.body] === 1 ? 20 : 12)), mdhd = find(b, mdia, "mdhd"), hdlr = find(b, mdia, "hdlr");
+                    if (mdhd) info.scales[id] = rd32(b, mdhd.body + (b[mdhd.body] === 1 ? 20 : 12));
+                    if (hdlr && String.fromCharCode(...b.subarray(hdlr.body + 8, hdlr.body + 12)) === "vide") info.video = true;
+                    const minf = find(b, mdia, "minf"), stbl = minf && find(b, minf, "stbl"), stsd = stbl && find(b, stbl, "stsd");
+                    if (!stsd) continue;
+                    for (const e of boxes(b, stsd.body + 8, stsd.end)) { const c = entryCodec(b, e); if (c) info.codecs.push(c); }
+                }
+            }
+            return info;
+        }
+        // Decode time (seconds) of the first fragment in an fMP4 segment, or null.
+        function firstDecodeTime(b, scales) {
+            for (const moof of boxes(b)) {
+                if (moof.type !== "moof") continue;
+                for (const traf of boxes(b, moof.body, moof.end)) {
+                    if (traf.type !== "traf") continue;
+                    const tfhd = find(b, traf, "tfhd"), tfdt = find(b, traf, "tfdt");
+                    if (!tfhd || !tfdt) continue;
+                    const scale = scales[rd32(b, tfhd.body + 4)] || 90000;
+                    const t = b[tfdt.body] === 1 ? rd32(b, tfdt.body + 4) * 4294967296 + rd32(b, tfdt.body + 8) : rd32(b, tfdt.body + 4);
+                    return t / scale;
+                }
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------------ the player
+        const sniff = (b) => {
+            if (b.length < 8) return "";
+            for (let i = 0; i < 188 && i + 376 < b.length; i++) if (b[i] === 0x47 && b[i + 188] === 0x47 && b[i + 376] === 0x47) return "ts";
+            if (b[0] === 0x47 && b.length < 564) return "ts";
+            const t = String.fromCharCode(b[4], b[5], b[6], b[7]);
+            if (t === "ftyp" || t === "styp" || t === "moof" || t === "moov" || t === "sidx") return "mp4";
+            const i = id3Tags(b).end;
+            if (adtsHead(b, i)) return "aac";
+            if (mpegHead(b, i)) return "mp3";
+            return b[0] === 0x47 ? "ts" : "";
+        };
+        const MS_OK = (m) => { try { return MediaSource.isTypeSupported(m); } catch (e) { return false; } };
+
+        class Hls {
+            static isSupported() {
+                return typeof MediaSource !== "undefined" && (MS_OK('audio/mp4; codecs="mp4a.40.2"') || MS_OK("audio/mpeg"));
+            }
+            constructor(cfg) {
+                this.cfg = { maxBufferLength: 30, backBufferLength: 120, liveSyncCount: 3, fragRetries: 3, levelRetries: 3, ...cfg };
+                this.levels = [];
+                this.media = null;
+                this.url = "";
+                this.live = false;
+                this.bandwidth = 0;
+                this._auto = true;
+                this._cur = -1;          // level the next segment comes from
+                this._shown = -1;        // level of the last appended segment
+                this._ev = {};
+                this._gen = 0;
+                this._maps = new Map();
+                this._keys = new Map();
+                this._resetPlayback();
+            }
+            on(ev, fn) { (this._ev[ev] || (this._ev[ev] = [])).push(fn); return this; }
+            off(ev, fn) { const l = this._ev[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } return this; }
+            _emit(ev, data) { for (const fn of (this._ev[ev] || []).slice()) { try { fn(ev, data); } catch (e) { console.error(e); } } }
+
+            get currentLevel() { return this._shown >= 0 ? this._shown : this._cur; }
+            set currentLevel(v) {
+                if (v < 0 || v >= this.levels.length) { this._auto = true; return; }
+                this._auto = false;
+                this._pending = { type: "level", idx: v };
+                this._poke();
+            }
+            get loadLevel() { return this._cur; }
+            set loadLevel(v) { this.currentLevel = v; }
+            get autoLevelEnabled() { return this._auto; }
+
+            loadSource(url) {
+                // A second loadSource starts over from the new manifest: without this the loading loop would keep the old levels and never fetch the new playlist.
+                this.url = absUrl(url, location.href);
+                this.levels = [];
+                this._cur = -1;
+                this._shown = -1;
+                if (this.media) { this._rebuildMediaSource(); this._run(); }
+            }
+            attachMedia(el) {
+                if (this.media && this._onSeeking) this.media.removeEventListener("seeking", this._onSeeking); // a second attach must not leak the first listener
+                this.media = el;
+                clearInterval(this._timer); // a second attach must not leak the first watcher
+                this._resetPlayback(); // a new MediaSource means a new SourceBuffer: the old init-segment and placement state must not be reused
+                const ms = (this.ms = new MediaSource());
+                const obj = URL.createObjectURL(ms);
+                this._objUrl = obj;
+                this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
+                this._onSeeking = () => this._seeking();
+                el.addEventListener("seeking", this._onSeeking);
+                el.src = obj;
+                this._timer = setInterval(() => this._watch(), 1000);
+                if (this.url) this._run();
+            }
+            destroy() {
+                this._gen++;
+                if (this._abort) this._abort.abort();
+                clearInterval(this._timer);
+                const el = this.media;
+                if (el) {
+                    el.removeEventListener("seeking", this._onSeeking);
+                    if (this._objUrl && el.src === this._objUrl) el.removeAttribute("src");
+                }
+                try { if (this.ms && this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
+                if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch (e) {} } // also covers an attach whose sourceopen never fired
+                this.media = this.ms = this.sb = null;
+                this._ev = {};
+                this._resetPlayback(); // and an attachMedia after this starts with a clean SourceBuffer, not the old init-segment key
+            }
+            // Rebuilds the MediaSource and carries on from the playhead (VOD) or the live edge.
+            recoverMediaError() {
+                const el = this.media;
+                if (!el) return;
+                const t = el.currentTime;
+                this._rebuildMediaSource();
+                if (!this.live) this._resumeAt = t;
+                this._run();
+            }
+            // A fresh MediaSource on the attached element with clean per-run state (the old SourceBuffer goes with the old MediaSource).
+            _rebuildMediaSource() {
+                const el = this.media;
+                this._gen++;
+                if (this._abort) this._abort.abort();
+                try { if (this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
+                this.sb = null;
+                const ms = (this.ms = new MediaSource());
+                const obj = (this._objUrl = URL.createObjectURL(ms));
+                this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
+                this._resetPlayback();
+                el.src = obj;
+            }
+
+            _resetPlayback() {
+                this.sb = null; this.mime = ""; this._initKey = null; this._tsOff = null; this._sbOff = 0;
+                this.nextSn = null; this._ring = []; this._tl = {}; this._base = 0; this._pending = null;
+                this._placed = false; this._seq = 1; this._lastT = -1; this._stuck = 0; this._misses = 0;
+                this._seekTo = null; this._seqStart = null; this._vtrack = null; this._resumeAt = null;
+            }
+            _fatal(err, type, details) {
+                if (!this.media && !this.ms) return;
+                this._gen++;
+                if (this._abort) this._abort.abort();
+                this._emit(Events.ERROR, { type: type || ErrorTypes.OTHER_ERROR, details: details || "error", fatal: true, error: err, reason: err && err.message });
+            }
+            _poke() { if (this._fragAc) this._fragAc.abort(); if (this._wake) this._wake(); }
+            _idle(ms) {
+                return new Promise((res) => {
+                    const done = () => { clearTimeout(t); this._wake = null; res(); };
+                    const t = setTimeout(done, ms);
+                    this._wake = done;
+                });
+            }
+            _run() {
+                const gen = ++this._gen;
+                if (this._abort) this._abort.abort();
+                const ac = (this._abort = new AbortController());
+                this._loop(gen, ac.signal).catch((err) => {
+                    if (gen !== this._gen || ac.signal.aborted) return;
+                    if (err && err.name === "NetErr") this._fatal(err.cause, ErrorTypes.NETWORK_ERROR, err.details);
+                    else if (err && err.name === "MediaErr") this._fatal(err.cause, ErrorTypes.MEDIA_ERROR, err.details);
+                    else this._fatal(err, ErrorTypes.OTHER_ERROR, "internalError");
+                });
+            }
+
+            // ---- playlists
+            async _text(url, sig, details) {
+                try { return await fetchRetry(url, { signal: sig, text: true, timeout: 10000, retries: this.cfg.levelRetries }); }
+                catch (e) { if (sig.aborted) throw e; throw Object.assign(new Error(e.message), { name: "NetErr", cause: e, details }); }
+            }
+            async _loadManifest(sig) {
+                const text = await this._text(this.url, sig, "manifestLoadError");
+                const levels = parseMaster(text, this.url);
+                if (levels) this.levels = levels;
+                else {
+                    const d = parseMedia(text, this.url);
+                    if (!d) throw Object.assign(new Error("not a playlist"), { name: "NetErr", details: "manifestParsingError" });
+                    this.levels = [{ url: this.url, bitrate: 0, averageBitrate: 0, width: 0, height: 0, name: "", audioCodec: "", videoCodec: "", codecSet: "", details: d, at: performance.now() }];
+                }
+                this._cur = this._pickStart();
+                this._emit(Events.MANIFEST_PARSED, { levels: this.levels, firstLevel: this._cur });
+            }
+            _pickStart() {
+                if (this.levels.length < 2) return 0;
+                const est = this.bandwidth || (navigator.connection && navigator.connection.downlink * 1e6) || 5e6;
+                let pick = 0;
+                this.levels.forEach((l, i) => { if ((l.averageBitrate || l.bitrate) <= est * 0.8) pick = i; });
+                return pick;
+            }
+            async _loadLevel(idx, sig) {
+                const lv = this.levels[idx];
+                const text = await this._text(lv.url, sig, "levelLoadError");
+                const d = parseMedia(text, lv.url);
+                if (!d) throw Object.assign(new Error("empty playlist"), { name: "NetErr", details: "levelEmptyError" });
+                lv.details = d;
+                lv.at = performance.now();
+                if (idx === this._cur) this.live = d.live;
+                this._emit(Events.LEVEL_LOADED, { level: idx, details: d });
+            }
+
+            // ---- the loading loop
+            async _loop(gen, sig) {
+                const ok = () => gen === this._gen && !sig.aborted;
+                if (!this.levels.length) await this._loadManifest(sig);
+                await this._opened;
+                if (!ok()) return;
+                while (ok()) {
+                    if (this._pending) { const p = this._pending; this._pending = null; await this._apply(p, sig); continue; }
+                    const lv = this.levels[this._cur], d = lv.details;
+                    const age = performance.now() - (lv.at || 0);
+                    if (!d || (d.live && ((this.nextSn !== null && this.nextSn > d.endSn && age > Math.max(1000, d.target * 500)) || age > d.target * 3000))) {
+                        await this._loadLevel(this._cur, sig);
+                        continue;
+                    }
+                    this.live = d.live;
+                    if (this.nextSn === null) this._startPosition(d);
+                    if (this.nextSn < d.startSn) this.nextSn = d.startSn; // fell out of the live window
+                    if (this.nextSn > d.endSn) {
+                        if (d.ended) { this._endOfStream(); await this._idle(1000); } else await this._idle(Math.max(500, d.target * 250));
+                        continue;
+                    }
+                    if (this._ahead() >= this.cfg.maxBufferLength) { await this._idle(400); continue; }
+                    await this._fragment(d.frags[this.nextSn - d.startSn], this._cur, d, sig, ok);
+                }
+            }
+            _startPosition(d) {
+                if (this._resumeAt != null) {
+                    const t = this._resumeAt;
+                    this._resumeAt = null;
+                    const f = d.frags.find((x) => t < x.start + x.dur) || d.frags[0];
+                    if (!d.live) { this.nextSn = f.sn; this._base = f.start; this._seekTo = t; return; }
+                }
+                if (d.live) { this.nextSn = Math.max(d.startSn, d.endSn - this.cfg.liveSyncCount + 1); this._base = 0; }
+                else { this.nextSn = d.startSn; this._base = 0; }
+            }
+            _ahead() {
+                const sb = this.sb, el = this.media;
+                if (!sb || !el) return 0;
+                const t = el.currentTime, b = sb.buffered;
+                let end = t;
+                for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.3 && b.end(i) > end) end = b.end(i);
+                return end - t;
+            }
+            _inBuffer(t) {
+                const b = this.sb && this.sb.buffered;
+                if (!b) return false;
+                for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i)) return true;
+                return false;
+            }
+
+            // ---- one segment: download, decrypt, convert, append
+            async _fragment(frag, idx, d, sig, ok) {
+                const lv = this.levels[idx];
+                const fc = (this._fragAc = new AbortController());
+                const stop = () => fc.abort();
+                sig.addEventListener("abort", stop, { once: true });
+                const t0 = performance.now();
+                let data, unit;
+                try {
+                    const headers = frag.range ? { Range: `bytes=${frag.range.offset}-${frag.range.offset + frag.range.length - 1}` } : undefined;
+                    try { data = await fetchRetry(frag.url, { signal: fc.signal, headers, retries: this.cfg.fragRetries, timeout: 30000 }); }
+                    catch (e) {
+                        if (fc.signal.aborted) return; // superseded by a seek or a level change
+                        if (d.live && e && (e.status === 404 || e.status === 410) && ++this._misses < 6) { lv.at = 0; this.nextSn = null; await this._idle(1000); return; }
+                        throw Object.assign(new Error(e.message), { name: "NetErr", cause: e, details: "fragLoadError" });
+                    }
+                    const secs = Math.max(0.01, (performance.now() - t0) / 1000);
+                    if (this._pending || !ok()) return;
+                    if (frag.key) data = await this._decrypt(data, frag, fc.signal);
+                    if (this._pending || !ok()) return;
+                    unit = await this._convert(data, frag, lv, d, fc.signal);
+                    if (this._pending || !ok()) return;
+                    if (!unit) { this.nextSn = frag.sn + 1; return; } // nothing usable in this segment (e.g. video without parameter sets yet): move on, or the same one would be refetched forever
+                    await this._append(unit, fc.signal);
+                    this._misses = 0;
+                    this._afterAppend(frag, idx, unit, d);
+                    this._abr(data.length, secs, frag, idx);
+                } finally {
+                    sig.removeEventListener("abort", stop);
+                    if (this._fragAc === fc) this._fragAc = null;
+                }
+            }
+            async _decrypt(data, frag, sig) {
+                const k = frag.key;
+                if (k.method !== "AES-128" || !k.uri) throw Object.assign(new Error("unsupported encryption " + k.method), { name: "NetErr", details: "keyLoadError" });
+                let p = this._keys.get(k.uri);
+                if (!p) {
+                    p = fetchRetry(k.uri, { signal: sig, retries: 2, timeout: 10000 }).then((raw) => crypto.subtle.importKey("raw", raw, "AES-CBC", false, ["decrypt"]));
+                    this._keys.set(k.uri, p);
+                    p.catch(() => this._keys.delete(k.uri));
+                }
+                const iv = new Uint8Array(16);
+                if (k.iv) { const h = k.iv.replace(/^0x/i, "").padStart(32, "0").slice(-32); for (let i = 0; i < 16; i++) iv[i] = parseInt(h.substr(i * 2, 2), 16); }
+                else for (let i = 15, n = frag.sn; i >= 0 && n > 0; i--, n = Math.floor(n / 256)) iv[i] = n & 255;
+                try { return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, await p, data)); }
+                catch (e) { if (sig.aborted) throw e; throw Object.assign(new Error("decryption failed"), { name: "NetErr", cause: e, details: "keyLoadError" }); }
+            }
+            async _initFor(map, sig) {
+                const id = map.url + (map.range ? "@" + map.range.offset : "");
+                let p = this._maps.get(id);
+                if (!p) {
+                    const headers = map.range ? { Range: `bytes=${map.range.offset}-${map.range.offset + map.range.length - 1}` } : undefined;
+                    p = fetchRetry(map.url, { signal: sig, headers, retries: 2 });
+                    this._maps.set(id, p);
+                    p.catch(() => this._maps.delete(id));
+                }
+                return { id, bytes: await p };
+            }
+            _media(err, details) { return Object.assign(new Error(err), { name: "MediaErr", details }); }
+
+            // -> { mime, init, initKey, media, mode, start, end, id3 }: what the SourceBuffer needs for this segment
+            async _convert(data, frag, lv, d, sig) {
+                const kind = sniff(data);
+                if (kind === "mp4") return this._passthrough(data, frag, lv, sig);
+                if (!kind) throw this._media("unrecognized segment format", "fragParsingError");
+                let dm;
+                if (kind === "ts") dm = demuxTs(data);
+                else {
+                    const { tags, end } = id3Tags(data);
+                    const a = walkAudio(data.subarray(end), kind);
+                    const stamp = tags.map(id3Time).find((x) => x != null);
+                    dm = { audio: a && { ...a, pts: stamp != null ? stamp : null }, video: null, id3: tags.map((t) => ({ data: t, pts: stamp || 0 })), unsupported: [] };
+                }
+                if (dm.id3.length) this._emit(Events.FRAG_PARSING_METADATA, { frag, samples: dm.id3.map((x) => ({ data: x.data, pts: x.pts })) });
+                if (!dm.audio && !dm.video) {
+                    if (dm.unsupported.length) throw this._media("unsupported stream type " + dm.unsupported.join(","), "unsupportedCodecError");
+                    throw this._media("no audio or video in segment", "fragParsingError");
+                }
+                if (dm.audio && dm.audio.kind === "mp3") {
+                    // MPEG audio goes in raw: the browser lays the frames out one after the other.
+                    if (!MS_OK("audio/mpeg")) throw this._media("MP3 is not supported here", "bufferIncompatibleCodecsError");
+                    const media = cat(dm.audio.frames);
+                    return { mime: "audio/mpeg", init: null, initKey: "mp3", media, mode: "sequence", start: this._base, id3: dm.id3 };
+                }
+                return this._remux(dm, frag);
+            }
+            _remux(dm, frag) {
+                const tracks = [], init = [];
+                const firsts = [dm.audio && dm.audio.pts, dm.video && dm.video.pts].filter((x) => x != null);
+                const ref = firsts.length ? Math.min(...firsts) : 0;
+                let sig = "", codecs = [], start = Infinity, end = 0;
+                // timeline of one track: continuous from the previous segment, re-synced after a jump in the stream's own clock
+                const place = (key, first, secs) => {
+                    let st = this._tl[key];
+                    let at;
+                    if (!st) { st = this._tl[key] = { off: this._base - ref, end: 0 }; at = (first != null ? first : ref) + st.off; }
+                    else {
+                        const act = first != null ? first + st.off : st.end;
+                        if (first != null && Math.abs(act - st.end) > 0.5) st.off += st.end - act;
+                        at = st.end;
+                    }
+                    st.end = at + secs;
+                    start = Math.min(start, at); end = Math.max(end, st.end);
+                    return at;
+                };
+                if (dm.audio) {
+                    const a = dm.audio, c = a.cfg, n = a.frames.length;
+                    const asc = c.aot < 31 ? Uint8Array.of((c.aot << 3) | (c.sf >> 1), ((c.sf & 1) << 7) | (c.ch << 3)) : null;
+                    const t = { id: 1, kind: "audio", scale: c.rate, channels: c.ch || 2, asc, tfdt: 0, samples: a.frames.map((f) => ({ data: f, dur: 1024, flags: 0x2000000, cts: 0 })) };
+                    t.tfdt = Math.round(place("a", a.pts, (n * 1024) / c.rate) * c.rate);
+                    tracks.push(t);
+                    sig += `a${c.aot}.${c.sf}.${c.ch}`;
+                    codecs.push("mp4a.40." + c.aot);
+                    init.push(t);
+                }
+                if (dm.video) {
+                    const v = dm.video;
+                    const have = this._vtrack;
+                    const sps = v.sps || (have && have.sps), pps = v.pps || (have && have.pps);
+                    if (!sps || !pps) { // no parameter sets yet: wait for a segment that carries them
+                        if (!dm.audio) return null;
+                    } else {
+                        const { width, height } = spsSize(sps);
+                        const t = (this._vtrack = { id: 2, kind: "video", scale: 90000, sps, pps, width, height, tfdt: 0, samples: [] });
+                        const s = v.samples;
+                        let total = 0;
+                        t.samples = s.map((x, i) => {
+                            const dur = i + 1 < s.length ? Math.max(1, Math.round((s[i + 1].dts - x.dts) * 90000)) : Math.max(1, Math.round((i ? (x.dts - s[0].dts) / i : 1 / 30) * 90000));
+                            total += dur;
+                            return { data: x.data, dur, flags: x.key ? 0x2000000 : 0x1010000, cts: Math.max(0, Math.round((x.pts - x.dts) * 90000)) };
+                        });
+                        t.tfdt = Math.round(place("v", v.pts, total / 90000) * 90000);
+                        tracks.push(t);
+                        sig += `v${hex2(sps[1])}${hex2(sps[2])}${hex2(sps[3])}.${width}x${height}`;
+                        codecs.unshift("avc1." + hex2(sps[1]) + hex2(sps[2]) + hex2(sps[3]));
+                        init.push(t);
+                    }
+                }
+                if (!tracks.length) return null;
+                const mime = `${tracks.some((t) => t.kind === "video") ? "video" : "audio"}/mp4; codecs="${codecs.join(",")}"`;
+                return { mime, init: initSegment(init), initKey: sig, media: fragment(this._seq++, tracks), mode: "segments", start, end, id3: dm.id3 };
+            }
+            async _passthrough(data, frag, lv, sig) {
+                let init = null, key = "", info = null;
+                if (frag.map) { const m = await this._initFor(frag.map, sig); init = m.bytes; key = m.id; info = mp4Info(init); }
+                else info = mp4Info(data);
+                let codecs = info.codecs.join(",") || lv.codecSet;
+                const mime = `${info.video || lv.videoCodec ? "video" : "audio"}/mp4${codecs ? `; codecs="${codecs}"` : ""}`;
+                // A discontinuity can restart the media clock: re-derive the offset so the segment lands where the buffered media ends.
+                // frag.start is relative to the current playlist window (it shifts on every live reload), so it is not used here; with nothing
+                // buffered yet, _base already holds the start position (seek or run start).
+                if (frag.disc) { this._tsOff = null; if (this._ring.length) this._base = this._ring[this._ring.length - 1].end; }
+                if (this._tsOff === null) { // place the first segment of a run at the playlist position (VOD) or at 0 (live)
+                    const t = firstDecodeTime(data, info.scales);
+                    this._tsOff = t == null ? 0 : this._base - t;
+                }
+                return { mime, init, initKey: key || "inline", media: data, mode: "segments", offset: this._tsOff, start: null, end: null, id3: [] };
+            }
+
+            // ---- the SourceBuffer
+            _op(fn) {
+                return new Promise((res, rej) => {
+                    const sb = this.sb;
+                    if (!sb || this.ms.readyState === "closed") return rej(this._media("media source closed", "bufferAppendError"));
+                    const done = () => { sb.removeEventListener("updateend", done); sb.removeEventListener("error", fail); res(); };
+                    const fail = () => { sb.removeEventListener("updateend", done); sb.removeEventListener("error", fail); rej(this._media("buffer error", "bufferAppendError")); };
+                    sb.addEventListener("updateend", done);
+                    sb.addEventListener("error", fail);
+                    try { fn(sb); } catch (e) { sb.removeEventListener("updateend", done); sb.removeEventListener("error", fail); rej(e); }
+                });
+            }
+            async _ensureBuffer(u) {
+                const ms = this.ms;
+                if (!this.sb) {
+                    if (!MS_OK(u.mime)) throw this._media("unsupported codec " + u.mime, "bufferIncompatibleCodecsError");
+                    try { this.sb = ms.addSourceBuffer(u.mime); } catch (e) { throw this._media(e.message, "bufferAddCodecError"); }
+                    this.mime = u.mime;
+                    if (/^video\//.test(u.mime)) this._emit(Events.VIDEO_FOUND, { mime: u.mime }); // the page may be showing a sound-only player
+                    try { this.sb.mode = u.mode; } catch (e) {}
+                    try { ms.duration = this.live ? Infinity : this.levels[this._cur].details.total; } catch (e) {}
+                } else if (u.mime !== this.mime) {
+                    if (!MS_OK(u.mime)) throw this._media("unsupported codec " + u.mime, "bufferIncompatibleCodecsError");
+                    if (!this.sb.changeType) throw this._media("codec change not supported", "bufferIncompatibleCodecsError");
+                    if (this.sb.updating) await this._op(() => {});
+                    this.sb.changeType(u.mime);
+                    this.mime = u.mime;
+                    this._initKey = null;
+                }
+            }
+            async _append(u, sig) {
+                await this._ensureBuffer(u);
+                const sb = this.sb;
+                if (sb.updating) await this._op(() => {});
+                if (u.offset !== undefined && sb.timestampOffset !== u.offset) sb.timestampOffset = u.offset;
+                if (u.mode === "sequence" && this._seqStart != null) { sb.timestampOffset = this._seqStart; this._seqStart = null; }
+                const put = (bytes) => this._appendBytes(bytes);
+                if (u.init && u.initKey !== this._initKey) { await put(u.init); this._initKey = u.initKey; }
+                else if (!u.init && u.initKey !== this._initKey) this._initKey = u.initKey;
+                await put(u.media);
+            }
+            async _appendBytes(bytes) {
+                for (let tries = 0; ; tries++) {
+                    try { return await this._op((sb) => sb.appendBuffer(bytes)); }
+                    catch (e) {
+                        if (!e || e.name !== "QuotaExceededError" || tries > 2) throw e && e.name === "MediaErr" ? e : this._media((e && e.message) || "append failed", "bufferAppendError");
+                        // buffer full: drop what has been played, then shrink the target so it does not happen again
+                        const t = this.media.currentTime, b = this.sb.buffered;
+                        if (b.length && t - b.start(0) > 1) await this._op((sb) => sb.remove(b.start(0), t - 1));
+                        else this.cfg.maxBufferLength = Math.max(8, this._ahead() * 0.7);
+                        this._prune();
+                    }
+                }
+            }
+            _prune() {
+                const b = this.sb && this.sb.buffered;
+                if (!b || !b.length) { this._ring.length = 0; return; }
+                const s = b.start(0);
+                while (this._ring.length && this._ring[0].end <= s) this._ring.shift();
+            }
+            _afterAppend(frag, idx, u, d) {
+                const sb = this.sb, b = sb.buffered, el = this.media;
+                const bEnd = b.length ? b.end(b.length - 1) : 0;
+                const start = u.start != null ? u.start : this._ring.length ? this._ring[this._ring.length - 1].end : this._base;
+                const end = u.end != null ? u.end : bEnd;
+                this._ring.push({ sn: frag.sn, level: idx, start, end, tl: JSON.parse(JSON.stringify(this._tl)) });
+                if (this._ring.length > 600) this._ring.shift();
+                this.nextSn = frag.sn + 1;
+                if (!this._placed && b.length) { // first data of a run: put the playhead on it
+                    this._placed = true;
+                    const want = this._seekTo != null ? this._seekTo : el.currentTime;
+                    this._seekTo = null;
+                    if (!this._inBuffer(want)) { try { el.currentTime = b.start(0); } catch (e) {} }
+                    else if (want !== el.currentTime) { try { el.currentTime = want; } catch (e) {} }
+                }
+                if (this.live && this.ms.setLiveSeekableRange && b.length) { try { this.ms.setLiveSeekableRange(b.start(0), bEnd); } catch (e) {} }
+                if (this._shown !== idx) { this._shown = idx; this._emit(Events.LEVEL_SWITCHED, { level: idx }); }
+                this._emit(Events.FRAG_BUFFERED, { frag });
+                // played media beyond the back buffer goes
+                const keep = this.cfg.backBufferLength;
+                if (b.length && el.currentTime - b.start(0) > keep + 10 && !sb.updating) {
+                    try { sb.remove(b.start(0), el.currentTime - keep); } catch (e) {}
+                }
+                if (!d.live && frag.sn === d.endSn) this._endOfStream();
+            }
+            _endOfStream() {
+                const ms = this.ms, sb = this.sb;
+                if (ms && sb && ms.readyState === "open" && !sb.updating) { try { ms.endOfStream(); } catch (e) {} }
+            }
+
+            // ---- adaptive quality
+            _abr(bytes, secs, frag, idx) {
+                const bps = (bytes * 8) / secs;
+                this.bandwidth = this.bandwidth ? this.bandwidth * 0.6 + bps * 0.4 : bps;
+                if (!this._auto || this.levels.length < 2 || this._pending) return;
+                const rate = (l) => l.averageBitrate || l.bitrate;
+                let target = 0;
+                this.levels.forEach((l, i) => { if (rate(l) <= this.bandwidth * 0.75) target = i; });
+                if (target < idx) this._cur = target;                                     // too slow: step down at once
+                else if (target > idx && this._ahead() > frag.dur * 1.5) this._cur = idx + 1; // plenty buffered: step up one level
+                if (this._cur !== idx && !this.levels[this._cur].details) this._wake && this._wake();
+            }
+
+            // ---- seeking, manual level changes
+            _seeking() {
+                const el = this.media;
+                if (!el || !this.sb) return;
+                const t = el.currentTime;
+                if (this._inBuffer(t)) return;
+                if (this.live) {
+                    const b = this.sb.buffered;
+                    if (b.length && t < b.start(0)) el.currentTime = b.start(0);
+                    return;
+                }
+                this._pending = { type: "seek", t };
+                this._poke();
+            }
+            async _apply(p, sig) {
+                const sb = this.sb, el = this.media;
+                const wipe = async (from) => {
+                    if (!sb || !sb.buffered.length) return;
+                    if (sb.updating) await this._op(() => {});
+                    await this._op((s) => s.remove(from, Infinity));
+                };
+                if (p.type === "seek") {
+                    const d = this.levels[this._cur].details;
+                    const f = d.frags.find((x) => p.t < x.start + x.dur) || d.frags[d.frags.length - 1];
+                    if (this._inBuffer(p.t)) return;
+                    await wipe(0);
+                    this._ring.length = 0; this._tl = {}; this._tsOff = null; this._base = f.start;
+                    if (this.mime === "audio/mpeg") this._seqStart = f.start;
+                    this.nextSn = f.sn;
+                } else if (p.type === "level") {
+                    const keepOld = p.idx === this._cur && this._shown === this._cur;
+                    this._cur = p.idx;
+                    if (keepOld) return;
+                    const t = el ? el.currentTime : 0;
+                    const cut = this._ring.find((e) => e.end > t + 0.5);
+                    if (cut && sb) { // everything after the segment being played is replaced by the new quality
+                        await wipe(cut.end);
+                        this._ring = this._ring.filter((e) => e.end <= cut.end);
+                        this._tl = JSON.parse(JSON.stringify(cut.tl));
+                        if (this.mime === "audio/mpeg") this._seqStart = cut.end;
+                        this.nextSn = cut.sn + 1;
+                    }
+                    if (!this.levels[this._cur].details) await this._loadLevel(this._cur, sig);
+                }
+            }
+
+            // ---- watchdog: start-up gaps, small gaps, frozen playback
+            _watch() {
+                const el = this.media, sb = this.sb;
+                if (!el || !sb) return;
+                if (this.live && this.ms.setLiveSeekableRange && sb.buffered.length) { try { this.ms.setLiveSeekableRange(sb.buffered.start(0), sb.buffered.end(sb.buffered.length - 1)); } catch (e) {} }
+                if (el.paused || el.ended || el.seeking) { this._stuck = 0; this._lastT = el.currentTime; return; }
+                const t = el.currentTime, b = sb.buffered;
+                if (el.readyState < 3 && b.length) {
+                    let next = -1;
+                    for (let i = 0; i < b.length; i++) if (b.start(i) > t && b.start(i) - t < 2.5) { next = b.start(i); break; }
+                    if (next >= 0 && !this._inBuffer(t)) { try { el.currentTime = next + 0.02; } catch (e) {} this._stuck = 0; return; }
+                    if (this._inBuffer(t) && t === this._lastT && this._ahead() > 0.5) {
+                        if (++this._stuck > 3) { this._stuck = 0; this._emit(Events.ERROR, { type: ErrorTypes.MEDIA_ERROR, details: "bufferStalledError", fatal: true }); return; }
+                        try { el.currentTime = t + 0.1; } catch (e) {}
+                    }
+                } else this._stuck = 0;
+                this._lastT = t;
+            }
+        }
+
+        Hls.Events = Events;
+        Hls.ErrorTypes = ErrorTypes;
+        return Hls;
+    })();
+    </script>
 <script>
 "use strict";
 // Shared lookups: the page has one #main, so these two live here instead of being re-declared per feature.
@@ -3821,11 +4909,8 @@ function isPlaylistExtension(e) {
     const t = e.toLowerCase();
     return t.endsWith(".m3u") || t.endsWith(".m3u8") || t.endsWith(".pls") || t.endsWith(".asx") || t.endsWith(".xspf") || t.endsWith(".wpl");
 }
-// ---- Loudness leveler (on by default) ----
-// Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers. The level gain follows loudness measured per EBU R128 / BS.1770
-// (K-weighting, 3 s window, silence ignored); only the limiter catches peaks. The element's own volume is applied before Web Audio, so the meter divides it back out.
-// The loudness target (stream loudness at the level gain's output) is a sound setting: FX_DEFAULTS.target.
-// stream loudness at the level gain's output, as -LUFS (-16 LUFS)
+// Leveler: source -> compressor? -> level gain -> make-up -> EQ -> limiter. Gain follows EBU R128 loudness (3 s window,
+// silence ignored); element volume is divided back out. Target (as -LUFS) is FX_DEFAULTS.target.
 const LEVEL_POST_DB = 14;
 // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
@@ -4616,11 +5701,9 @@ function formatTime(seconds) {
         sec = Math.floor(seconds % 60);
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
-// ---- Waveform on the seek bar ----
-// Each bar shows how loud that stretch is (stretched between the track's quiet and loud ends, peaks expanded) and how busy it is (rapid jumps draw taller); bars are smoothed in time.
-// Data: music files are decoded once (8 kHz, then dropped; 40 MB / 20 min limit); live radio on the page's own buffer is decoded chunk by chunk, so cached audio ahead of the playhead is drawn and survives un-pausing;
-// anything else uses the loudness the leveler measures during playback. A station refusing CORS can't be measured: flat ticks for the cached stretch, never an invented picture.
-// Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The bar style is the user's choice and never switches by itself.
+// Seek-bar waveform: height = loudness and busyness, smoothed. Sources: decoded music files (8 kHz, 40 MB / 20 min cap),
+// decoded live-cache chunks, else the leveler's measurements; CORS-refused stations get flat ticks, never an invented shape.
+// Live axis is 1:1 for a minute each side of the playhead, log-condensed beyond. The style never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_FAR_C = 12;
 // how fast the log scale condenses beyond that
@@ -5072,10 +6155,8 @@ function wireWaveform(mediaEl, seek, getRange) {
         const lim = Math.min(S.L.length, Math.floor((r.start - 5) * S.spr));
         while (S.pruned < lim) { S.L[S.pruned] = 0; S.F[S.pruned] = 0; S.pruned++; }
     }
-    // ---- Visualizer: the third seek-bar style ----
-    // Cheap on purpose: a 1024-point analyser is attached to the source node only while this style shows and read ~20 times a second; the spectrum is folded into a few dozen
-    // log-spaced, smoothed bars (quick up, slower down). A frame is painted only when a bar's height really changed (whole-pixel steps, one path filled into both layers), and the loop stops once the bars settle.
-    // Hidden tab, closed player or a style change stop it; silence or a muted context slows it to a few checks a second. Volume is divided out, so the slider doesn't shrink the bars.
+    // Visualizer seek style: 1024-point analyser attached only while shown, read ~20/s, log-spaced bars; paints only on a
+// whole-pixel change. Stops when hidden, closed or restyled; slows on silence. Volume is divided out.
     function vizAttach() {
         if (V.an) return V.an;
         if (V.bad || !audioCtx) return null;
@@ -6190,9 +7271,8 @@ function plTextItems(text, abs) {
     }
     return items;
 }
-// Reads the text itself (any extension) and returns its entries as { url, title, header }, [] when it isn't a playlist.
-// base is the playlist's URL (or directory); relative entries resolve against it. asM3u: the caller knows it is an m3u/m3u8
-// (by name), so a list without any #EXT line is still read line by line like before (any non-# line is an entry).
+// Returns { url, title, header } entries, [] if not a playlist. base resolves relative entries; asM3u reads lists with no
+// #EXT lines. #EXTINF title starts at the first comma outside quotes (same rule in radio-player).
 function parsePlaylistItems(text, base, asM3u) {
     plFmt = "none";
     try {
@@ -10379,22 +11459,7 @@ function attachStream(session, el, url) {
         return startOwnBuffer(session, el, url, onBlocked, startNative);
     }
     if (!lower.includes(".m3u8")) return startNative();
-    if (typeof Hls !== "undefined") return Hls.isSupported() ? startHls() : startNative();
-    // The HLS engine (a separate block at the end of the page) is compiled only the first time an .m3u8 stream plays.
-    loadHlsEngine().then(() => { if (playSession === session) return Hls.isSupported() ? startHls() : startNative(); }, () => { if (playSession === session) startNative(); });
-}
-let hlsLoading = null;
-function loadHlsEngine() {
-    if (typeof Hls !== "undefined") return Promise.resolve();
-    if (!hlsLoading) hlsLoading = new Promise((resolve, reject) => {
-        try {
-            const tag = document.createElement("script");
-            tag.textContent = document.getElementById("hlsSrc").textContent;
-            document.head.appendChild(tag);
-            if (typeof Hls !== "undefined") resolve(); else reject(new Error("HLS engine did not load"));
-        } catch (err) { reject(err); }
-    });
-    return hlsLoading;
+    return typeof Hls !== "undefined" && Hls.isSupported() ? startHls() : startNative();
 }
 async function playPlaylistTrack(e) {
     if (e < 0 || e >= currentPlaylist.length) return;
@@ -10989,12 +12054,8 @@ function categoryForName(name) {
     if (i > 0) return CAT_EXT[name.slice(i + 1).toLowerCase()] || "other";
     return TEXT_NAMES.has(name.toLowerCase()) ? "text" : "other";
 }
-// ---- Whole-API import ----
-// An "API" here is a static JSON site such as the m3u REST API: an index.json lists endpoints and every endpoint is one playlist (a genre).
-// No schema is assumed. The index is searched for links to .json files of the same site, so any layout that lists its endpoints works.
-// Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
-// One catalogue reader powers the built-in API button and custom API links through loadExtraSource, plus the hidden five-tap preview.
-// Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
+// Whole-API import: a static JSON site (index.json listing .json endpoints, one playlist each). No schema assumed.
+// Safety: endpoints must be on the index's origin and inside its folder. Parsed by parsePlaylistItems.
 const M3U_REST_API_INDEX_URL = "https://junguler.github.io/m3u-rest-api/api/index.json";
 const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
@@ -11867,7 +12928,7 @@ const Marquee = (() => {
     }
     return { refresh: queueAll, fitBar };
 })();
-// ===== Standalone player shell =====
+//  Standalone player shell
 // The file viewer is gone: everything below the shell is the player engine, driven only by playlists.
 // A single file or link is just a one-item playlist. Do not reintroduce viewer state (paths, folders, gallery) here.
 
@@ -12623,1091 +13684,5 @@ function initStandalone() {
 initStandalone();
 
 </script>
-<script type="text/plain" id="hlsSrc">
-    /* Lean HLS engine (RFC 8216). Written for this page: no dependencies, no license to carry.
-       Plays HLS through Media Source Extensions:
-         playlists    master + media, live (sliding window) and VOD, EXT-X-KEY AES-128, EXT-X-MAP, byte ranges
-         segments     MPEG-TS (AAC, MP3, H.264, ID3 timed metadata), packed AAC / MP3, fragmented MP4 (passed through)
-         playback     adaptive quality (Auto) or a chosen level, seeking, live edge, buffer limits, stall recovery
-       Not included: separate audio renditions, subtitles, DRM / SAMPLE-AES, HEVC inside TS, low-latency parts.
-       Events beyond the usual: VIDEO_FOUND (the stream carries pictures, so the page can swap its sound-only player for a video one).
-       Surface used by the page: new Hls(cfg), isSupported(), Events, ErrorTypes, loadSource, attachMedia, on, off, destroy,
-       recoverMediaError, levels, currentLevel (-1 = Auto), loadLevel, autoLevelEnabled. */
-    const Hls = (() => {
-        "use strict";
-
-        const Events = {
-            MANIFEST_PARSED: "manifestParsed",
-            LEVEL_LOADED: "levelLoaded",
-            LEVEL_SWITCHED: "levelSwitched",
-            FRAG_BUFFERED: "fragBuffered",
-            FRAG_PARSING_METADATA: "fragParsingMetadata",
-            VIDEO_FOUND: "videoFound",
-            ERROR: "error",
-        };
-        const ErrorTypes = { NETWORK_ERROR: "networkError", MEDIA_ERROR: "mediaError", OTHER_ERROR: "otherError" };
-
-        // ------------------------------------------------------------------ bytes
-        const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
-        const w16 = (v) => Uint8Array.of(v >>> 8, v);
-        const w32 = (v) => Uint8Array.of(v >>> 24, v >>> 16, v >>> 8, v);
-        const w64 = (v) => cat([w32(Math.floor(v / 4294967296)), w32(v >>> 0)]);
-        const rd32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
-        const hex2 = (v) => (v < 16 ? "0" : "") + v.toString(16);
-        function cat(parts) {
-            let n = 0;
-            for (const p of parts) n += p.length;
-            const out = new Uint8Array(n);
-            let k = 0;
-            for (const p of parts) { out.set(p, k); k += p.length; }
-            return out;
-        }
-        const sleep = (ms, signal) => new Promise((res) => {
-            const done = () => { clearTimeout(t); if (signal) signal.removeEventListener("abort", done); res(); };
-            const t = setTimeout(done, ms);
-            if (signal) signal.addEventListener("abort", done, { once: true });
-        });
-
-        // ------------------------------------------------------------------ network
-        class HttpError extends Error {
-            constructor(status, url) { super("HTTP " + status + " " + url); this.status = status; }
-        }
-        // Resolves to text or bytes. Retries network failures and 5xx / 408 / 429 with a growing delay; other 4xx fail at once.
-        async function fetchRetry(url, { signal, text, headers, timeout = 20000, retries = 2, delay = 700 } = {}) {
-            for (let attempt = 0; ; attempt++) {
-                const ac = new AbortController();
-                const stop = () => ac.abort();
-                if (signal) { if (signal.aborted) throw new DOMException("aborted", "AbortError"); signal.addEventListener("abort", stop, { once: true }); }
-                const timer = setTimeout(stop, timeout);
-                try {
-                    const res = await fetch(url, { signal: ac.signal, headers, credentials: "omit" });
-                    if (!res.ok) throw new HttpError(res.status, url);
-                    return text ? await res.text() : new Uint8Array(await res.arrayBuffer());
-                } catch (err) {
-                    if (signal && signal.aborted) throw err;
-                    const s = err && err.status;
-                    if (attempt >= retries || (s >= 400 && s < 500 && s !== 408 && s !== 429)) throw err;
-                    await sleep(delay * 2 ** attempt, signal);
-                } finally {
-                    clearTimeout(timer);
-                    if (signal) signal.removeEventListener("abort", stop);
-                }
-            }
-        }
-
-        // ------------------------------------------------------------------ playlists
-        function attrList(s) {
-            const o = {};
-            for (const m of s.matchAll(/([A-Z0-9-]+)=("[^"]*"|[^,]*)/g)) o[m[1]] = m[2].replace(/^"|"$/g, "");
-            return o;
-        }
-        const absUrl = (u, base) => { try { return new URL(u, base).href; } catch (e) { return u; } };
-        // "mp4a.40.2,avc1.64001f" -> the first audio and first video codec
-        function splitCodecs(s) {
-            const out = { audioCodec: "", videoCodec: "", codecSet: "" };
-            const list = String(s || "").toLowerCase().split(/[\s,]+/).filter(Boolean);
-            out.codecSet = list.join(",");
-            for (const c of list) {
-                if (!out.videoCodec && /^(avc[13]|hev1|hvc1|av01|vp0?9|dvh[1e])/.test(c)) out.videoCodec = c;
-                else if (!out.audioCodec && /^(mp4a|opus|flac|ac-3|ec-3|mp3|vorbis)/.test(c)) out.audioCodec = c;
-            }
-            return out;
-        }
-        // Master playlist -> levels sorted by bitrate, or null when the text is a media playlist.
-        function parseMaster(text, base) {
-            if (!/^\s*#EXTM3U/.test(text) || !/#EXT-X-STREAM-INF/.test(text)) return null;
-            const levels = [];
-            let cur = null;
-            for (let line of text.split(/\r?\n/)) {
-                line = line.trim();
-                if (!line) continue;
-                if (line.startsWith("#EXT-X-STREAM-INF:")) {
-                    const a = attrList(line.slice(18));
-                    const [w, h] = (a.RESOLUTION || "0x0").split("x");
-                    const bw = parseInt(a.BANDWIDTH, 10) || 0;
-                    cur = {
-                        bitrate: bw, averageBitrate: parseInt(a["AVERAGE-BANDWIDTH"], 10) || bw,
-                        width: parseInt(w, 10) || 0, height: parseInt(h, 10) || 0, name: a.NAME || "",
-                        frameRate: parseFloat(a["FRAME-RATE"]) || 0, ...splitCodecs(a.CODECS),
-                    };
-                } else if (line[0] !== "#" && cur) {
-                    cur.url = absUrl(line, base);
-                    if (!levels.some((l) => l.url === cur.url)) levels.push(cur);
-                    cur = null;
-                }
-            }
-            levels.sort((a, b) => a.bitrate - b.bitrate);
-            return levels.length ? levels : null;
-        }
-        function parseRange(spec, prevEnd) {
-            const m = /^(\d+)(?:@(\d+))?$/.exec(spec.trim());
-            return m ? { offset: m[2] !== undefined ? +m[2] : prevEnd, length: +m[1] } : null;
-        }
-        // Media playlist -> { frags, startSn, endSn, target, live, ended, total } or null when it lists no segments.
-        function parseMedia(text, url) {
-            if (!/^\s*#EXTM3U/.test(text)) return null;
-            const frags = [];
-            let sn = 0, startSn = 0, target = 10, ended = false, vod = false;
-            let dur = 0, disc = false, key = null, map = null, range = null, start = 0, prevEnd = 0;
-            for (let line of text.split(/\r?\n/)) {
-                line = line.trim();
-                if (!line) continue;
-                if (line[0] === "#") {
-                    if (line.startsWith("#EXTINF:")) dur = parseFloat(line.slice(8)) || 0;
-                    else if (line.startsWith("#EXT-X-TARGETDURATION:")) target = parseInt(line.slice(22), 10) || 10;
-                    else if (line.startsWith("#EXT-X-MEDIA-SEQUENCE:")) sn = startSn = parseInt(line.slice(22), 10) || 0;
-                    else if (line.startsWith("#EXT-X-KEY:")) {
-                        const a = attrList(line.slice(11));
-                        key = !a.METHOD || a.METHOD === "NONE" ? null : { method: a.METHOD, uri: a.URI ? absUrl(a.URI, url) : "", iv: a.IV || "" };
-                    } else if (line.startsWith("#EXT-X-MAP:")) {
-                        const a = attrList(line.slice(11));
-                        map = a.URI ? { url: absUrl(a.URI, url), range: a.BYTERANGE ? parseRange(a.BYTERANGE, 0) : null } : null;
-                    } else if (line.startsWith("#EXT-X-BYTERANGE:")) range = parseRange(line.slice(17), prevEnd);
-                    else if (line === "#EXT-X-DISCONTINUITY") disc = true;
-                    else if (line === "#EXT-X-ENDLIST") ended = true;
-                    else if (line.startsWith("#EXT-X-PLAYLIST-TYPE:") && /VOD/.test(line)) vod = true;
-                    continue;
-                }
-                frags.push({ sn: sn++, url: absUrl(line, url), dur, start, key, map, range, disc });
-                start += dur;
-                if (range) prevEnd = range.offset + range.length;
-                dur = 0; disc = false; range = null;
-            }
-            if (!frags.length) return null;
-            return { frags, startSn, endSn: startSn + frags.length - 1, target, live: !(ended || vod), ended: ended || vod, total: start };
-        }
-
-        // ------------------------------------------------------------------ MPEG-TS demuxer
-        const AAC_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
-        const TS_KINDS = { 0x0f: "aac", 0x03: "mp3", 0x04: "mp3", 0x1b: "avc", 0x15: "id3", 0x24: "hevc", 0x11: "latm", 0x81: "ac3", 0x87: "ec3" };
-        const MP3_KBPS = {
-            1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-            2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-            3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
-            low1: [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
-            low: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-        };
-        const WRAP = 2 ** 33;
-
-        const pts33 = (b, o) => ((b[o] >> 1) & 7) * 1073741824 + b[o + 1] * 4194304 + (b[o + 2] >> 1) * 32768 + b[o + 3] * 128 + (b[o + 4] >> 1);
-        // Seconds from the first stamp, safe across the 33-bit wrap.
-        const relSecs = (v, first) => { let d = v - first; if (d < -WRAP / 2) d += WRAP; else if (d > WRAP / 2) d -= WRAP; return d / 90000; };
-
-        function id3Tags(b) {
-            const tags = [];
-            let o = 0;
-            while (o + 10 <= b.length && b[o] === 0x49 && b[o + 1] === 0x44 && b[o + 2] === 0x33) {
-                const len = 10 + (((b[o + 6] & 127) << 21) | ((b[o + 7] & 127) << 14) | ((b[o + 8] & 127) << 7) | (b[o + 9] & 127)) + (b[o + 5] & 16 ? 10 : 0);
-                if (o + len > b.length) break;
-                tags.push(b.subarray(o, o + len));
-                o += len;
-            }
-            return { tags, end: o };
-        }
-        // Seconds carried by the Apple PRIV frame "com.apple.streaming.transportStreamTimestamp" (packed audio), else null.
-        function id3Time(tag) {
-            const s = String.fromCharCode(...tag.subarray(10, Math.min(tag.length, 120)));
-            const i = s.indexOf("com.apple.streaming.transportStreamTimestamp");
-            if (i < 0) return null;
-            const o = 10 + i + 45; // text + NUL
-            if (o + 8 > tag.length) return null;
-            // RFC 8216 §3.4: the low 32 bits are bytes 4-7 and the 33rd bit is the least-significant bit of byte 3.
-            return (((tag[o + 3] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
-        }
-
-        // One ADTS or MPEG-audio frame header at b[i] -> { len, rate, ch, ... } or null.
-        function adtsHead(b, i) {
-            if (b[i] !== 0xff || (b[i + 1] & 0xf6) !== 0xf0) return null;
-            const sf = (b[i + 2] >> 2) & 15, len = ((b[i + 3] & 3) << 11) | (b[i + 4] << 3) | (b[i + 5] >> 5);
-            const hdr = b[i + 1] & 1 ? 7 : 9;
-            if (sf > 12 || len <= hdr) return null;
-            return { len, hdr, sf, rate: AAC_RATES[sf], aot: ((b[i + 2] >> 6) & 3) + 1, ch: ((b[i + 2] & 1) << 2) | (b[i + 3] >> 6) };
-        }
-        function mpegHead(b, i) {
-            if (b[i] !== 0xff || (b[i + 1] & 0xe0) !== 0xe0) return null;
-            const ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3, br = b[i + 2] >> 4, sr = (b[i + 2] >> 2) & 3;
-            if (ver === 1 || layer === 0 || br === 0 || br === 15 || sr === 3) return null;
-            const v1 = ver === 3, l = 4 - layer, pad = (b[i + 2] >> 1) & 1;
-            const kbps = (v1 ? MP3_KBPS[l] : l === 1 ? MP3_KBPS.low1 : MP3_KBPS.low)[br];
-            const rate = [44100, 48000, 32000][sr] / (v1 ? 1 : ver === 2 ? 2 : 4);
-            const len = l === 1 ? (Math.floor((12 * kbps * 1000) / rate) + pad) * 4 : Math.floor(((l === 3 && !v1 ? 72 : 144) * kbps * 1000) / rate) + pad;
-            return { len, rate, ch: ((b[i + 3] >> 6) & 3) === 3 ? 1 : 2, kbps };
-        }
-        // Walks a continuous audio byte stream and returns its whole frames (resyncs after junk, drops a cut-off tail).
-        function walkAudio(buf, kind) {
-            const head = kind === "aac" ? adtsHead : mpegHead;
-            const frames = [];
-            let cfg = null, i = 0;
-            while (i + 7 < buf.length) {
-                const h = head(buf, i);
-                if (!h) { i++; continue; }
-                const next = i + h.len;
-                if (next > buf.length) break;
-                if (next + 1 < buf.length && !head(buf, next)) { i++; continue; }
-                if (!cfg) cfg = h;
-                frames.push(kind === "aac" ? buf.subarray(i + h.hdr, next) : buf.subarray(i, next));
-                i = next;
-            }
-            return frames.length ? { kind, frames, cfg } : null;
-        }
-
-        // Annex B byte stream -> [start, end) pairs of NAL units (start-code free)
-        function nalRanges(d) {
-            const out = [];
-            let s = -1;
-            for (let i = 0; i + 2 < d.length; i++) {
-                if (d[i + 2] > 1) { i += 2; continue; }
-                if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 1) {
-                    if (s >= 0) { let e = i; while (e > s && d[e - 1] === 0) e--; out.push([s, e]); }
-                    s = i + 3;
-                    i += 2;
-                }
-            }
-            if (s >= 0 && s < d.length) { let e = d.length; while (e > s && d[e - 1] === 0) e--; out.push([s, e]); }
-            return out;
-        }
-        // PES payloads of H.264 -> access units with 4-byte length prefixes, plus the first SPS/PPS seen.
-        function avcSamples(pesList, first) {
-            const samples = [];
-            let sps = null, pps = null, frameDur = 0;
-            for (const pes of pesList) {
-                const d = pes.data;
-                let units = [], size = 0, key = false;
-                const flush = (dts, pts) => {
-                    if (!units.length) return;
-                    const o = new Uint8Array(size);
-                    let p = 0;
-                    for (const u of units) { o[p++] = u.length >>> 24; o[p++] = u.length >>> 16; o[p++] = u.length >>> 8; o[p++] = u.length; o.set(u, p); p += u.length; }
-                    samples.push({ data: o, dts, pts, key });
-                    units = []; size = 0; key = false;
-                };
-                const dts0 = relSecs(pes.dts, first), pts0 = relSecs(pes.pts, first);
-                let n = 0;
-                for (const [s, e] of nalRanges(d)) {
-                    const t = d[s] & 31, u = d.subarray(s, e);
-                    if (t === 9) { if (units.length) { flush(dts0 + n * frameDur, pts0 + n * frameDur); n++; } continue; }
-                    if (t === 7) { if (!sps) sps = u; continue; }
-                    if (t === 8) { if (!pps) pps = u; continue; }
-                    if (t === 5) key = true;
-                    units.push(u); size += 4 + u.length;
-                }
-                flush(dts0 + n * frameDur, pts0 + n * frameDur);
-                const k = samples.length;
-                if (k > 1 && !frameDur) frameDur = Math.max(0.005, samples[k - 1].dts - samples[k - 2].dts);
-            }
-            return { samples, sps, pps };
-        }
-
-        // Splits a transport stream into audio / video / ID3 streams.
-        // -> { audio: {kind, frames, cfg, pts}, video: {samples, sps, pps, ...}, id3: [{data, pts}], unsupported: [kinds] }
-        function demuxTs(d) {
-            const out = { audio: null, video: null, id3: [], unsupported: [] };
-            let step = 188, start = -1;
-            for (const sz of [188, 192, 204]) {
-                for (let i = 0; i < sz && start < 0; i++) if (d[i] === 0x47 && d[i + sz] === 0x47 && (d[i + 2 * sz] === 0x47 || i + 2 * sz >= d.length)) { start = i; step = sz; }
-                if (start >= 0) break;
-            }
-            if (start < 0) return out;
-            const streams = new Map(); // pid -> { kind, parts, size, pts, dts, done: [] }
-            let pmtPid = -1, sect = null;
-            const addSection = (pid, p, pusi) => {
-                if (pusi) { sect = { pid, buf: p.subarray(1 + p[0]) }; } else if (sect && sect.pid === pid) sect.buf = cat([sect.buf, p]);
-                else return;
-                const b = sect.buf;
-                if (b.length < 3) return;
-                const len = 3 + (((b[1] & 15) << 8) | b[2]);
-                if (b.length < len) return;
-                sect = null;
-                if (pid === 0 && b[0] === 0) {
-                    for (let i = 8; i + 4 <= len - 4; i += 4) if ((b[i] << 8 | b[i + 1]) !== 0 && pmtPid < 0) pmtPid = ((b[i + 2] & 31) << 8) | b[i + 3];
-                } else if (pid === pmtPid && b[0] === 2) {
-                    let i = 12 + (((b[10] & 15) << 8) | b[11]);
-                    while (i + 5 <= len - 4) {
-                        const kind = TS_KINDS[b[i]], epid = ((b[i + 1] & 31) << 8) | b[i + 2];
-                        if (kind && !streams.has(epid)) {
-                            const have = [...streams.values()].some((s) => s.kind === kind || (kind !== "avc" && kind !== "id3" && /^(aac|mp3)$/.test(s.kind) && /^(aac|mp3)$/.test(kind)));
-                            if (!have) streams.set(epid, { kind, parts: [], size: 0, pts: 0, dts: 0, done: [] });
-                            else if (!/^(avc|id3|aac|mp3)$/.test(kind)) out.unsupported.push(kind);
-                        } else if (!kind) out.unsupported.push("0x" + hex2(b[i]));
-                        i += 5 + (((b[i + 3] & 15) << 8) | b[i + 4]);
-                    }
-                }
-            };
-            const flush = (s) => {
-                if (s.parts.length) s.done.push({ pts: s.pts, dts: s.dts, data: cat(s.parts) });
-                s.parts = []; s.size = 0;
-            };
-            for (let p = start; p + 188 <= d.length; p += step) {
-                if (d[p] !== 0x47) continue;
-                const pusi = !!(d[p + 1] & 0x40), pid = ((d[p + 1] & 31) << 8) | d[p + 2], afc = (d[p + 3] >> 4) & 3;
-                let o = p + 4;
-                if (afc & 2) o += 1 + d[p + 4];
-                if (!(afc & 1) || o >= p + 188) continue;
-                const pay = d.subarray(o, p + 188);
-                if (pid === 0 || pid === pmtPid) { addSection(pid, pay, pusi); continue; }
-                const s = streams.get(pid);
-                if (!s) continue;
-                if (pusi) {
-                    flush(s);
-                    if (pay.length < 9 || pay[0] || pay[1] || pay[2] !== 1) continue;
-                    const fl = pay[7] >> 6;
-                    if (fl & 2) { s.pts = pts33(pay, 9); s.dts = fl & 1 ? pts33(pay, 14) : s.pts; }
-                    const body = pay.subarray(9 + pay[8]);
-                    s.parts.push(body); s.size += body.length;
-                } else if (s.parts.length) { s.parts.push(pay); s.size += pay.length; }
-            }
-            for (const s of streams.values()) flush(s);
-            for (const s of streams.values()) {
-                if (!s.done.length) continue;
-                if (s.kind === "aac" || s.kind === "mp3") {
-                    const a = walkAudio(cat(s.done.map((x) => x.data)), s.kind);
-                    if (a && !out.audio) out.audio = { ...a, pts: s.done[0].pts / 90000, ptsRaw: s.done[0].pts };
-                } else if (s.kind === "avc") {
-                    const first = s.done[0].dts;
-                    const v = avcSamples(s.done, first);
-                    if (v.samples.length) out.video = { ...v, ptsRaw: first };
-                } else if (s.kind === "id3") {
-                    for (const x of s.done) if (x.data.length > 10) out.id3.push({ data: x.data, pts: x.pts / 90000 });
-                } else out.unsupported.push(s.kind);
-            }
-            if (out.audio && out.video) { // one clock for both: seconds of audio relative to the video start
-                out.audio.pts = relSecs(out.audio.ptsRaw, out.video.ptsRaw);
-                out.video.pts = 0;
-            } else if (out.video) out.video.pts = 0;
-            return out;
-        }
-
-        // ------------------------------------------------------------------ H.264 SPS (picture size)
-        function spsSize(sps) {
-            try {
-                const b = [];
-                for (let i = 1; i < sps.length; i++) { if (i > 2 && sps[i] === 3 && !sps[i - 1] && !sps[i - 2]) continue; b.push(sps[i]); }
-                let p = 0;
-                const bit = () => { const v = (b[p >> 3] >> (7 - (p & 7))) & 1; p++; return v; };
-                const bits = (n) => { let v = 0; while (n--) v = v * 2 + bit(); return v; };
-                const ue = () => { let z = 0; while (!bit() && z < 32) z++; return 2 ** z - 1 + bits(z); };
-                const se = () => { const k = ue(); return k & 1 ? (k + 1) / 2 : -(k / 2); };
-                const profile = bits(8); bits(16); ue();
-                let chroma = 1;
-                if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].includes(profile)) {
-                    chroma = ue();
-                    if (chroma === 3) bit();
-                    ue(); ue(); bit();
-                    if (bit()) for (let i = 0; i < (chroma === 3 ? 12 : 8); i++) if (bit()) {
-                        let last = 8, next = 8;
-                        for (let j = 0; j < (i < 6 ? 16 : 64); j++) { if (next) next = (last + se() + 256) % 256; if (next) last = next; }
-                    }
-                }
-                ue();
-                const poc = ue();
-                if (poc === 0) ue();
-                else if (poc === 1) { bit(); se(); se(); for (let n = ue(); n > 0; n--) se(); }
-                ue(); bit();
-                const w = ue() + 1, h = ue() + 1, frameOnly = bit();
-                if (!frameOnly) bit();
-                bit();
-                let l = 0, r = 0, t = 0, bt = 0;
-                if (bit()) { l = ue(); r = ue(); t = ue(); bt = ue(); }
-                const cx = chroma === 0 || chroma === 3 ? 1 : 2, cy = (chroma === 1 ? 2 : 1) * (2 - frameOnly) * (chroma === 0 ? 1 : 1);
-                return { width: w * 16 - (l + r) * cx, height: (2 - frameOnly) * h * 16 - (t + bt) * cy };
-            } catch (e) { return { width: 0, height: 0 }; }
-        }
-
-        // ------------------------------------------------------------------ fMP4 writer (init segments and fragments)
-        function box(type, ...parts) {
-            let n = 8;
-            for (const p of parts) n += p.length;
-            const o = new Uint8Array(n);
-            o.set(w32(n)); o.set(ascii(type), 4);
-            let k = 8;
-            for (const p of parts) { o.set(p, k); k += p.length; }
-            return o;
-        }
-        const fbox = (type, ver, flags, ...parts) => box(type, Uint8Array.of(ver, flags >> 16, flags >> 8, flags), ...parts);
-        const zeros = (n) => new Uint8Array(n);
-        const MATRIX = cat([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].map(w32));
-        function descr(tag, payload) {
-            const len = [];
-            let n = payload.length;
-            do { len.unshift((n & 127) | (len.length ? 128 : 0)); n >>>= 7; } while (n);
-            return cat([Uint8Array.of(tag, ...len), payload]);
-        }
-        function trakBox(t) {
-            const video = t.kind === "video";
-            const tkhd = fbox("tkhd", 0, 7, w32(0), w32(0), w32(t.id), w32(0), w32(0), zeros(8), w16(0), w16(0), w16(video ? 0 : 0x100), w16(0), MATRIX, w32((t.width || 0) * 65536), w32((t.height || 0) * 65536));
-            const mdhd = fbox("mdhd", 0, 0, w32(0), w32(0), w32(t.scale), w32(0), w16(0x55c4), w16(0));
-            const hdlr = fbox("hdlr", 0, 0, w32(0), ascii(video ? "vide" : "soun"), zeros(12), ascii("hls\0"));
-            let entry;
-            if (video) {
-                const sps = t.sps, pps = t.pps;
-                const avcC = box("avcC", Uint8Array.of(1, sps[1], sps[2], sps[3], 0xff, 0xe1), w16(sps.length), sps, Uint8Array.of(1), w16(pps.length), pps);
-                entry = box("avc1", zeros(6), w16(1), zeros(16), w16(t.width), w16(t.height), w32(0x480000), w32(0x480000), w32(0), w16(1), zeros(32), w16(0x18), w16(0xffff), avcC);
-            } else {
-                const dcd = descr(4, cat([Uint8Array.of(0x40, 0x15, 0, 0x18, 0, 0, 1, 0xf4, 0, 0, 1, 0xf4, 0), descr(5, t.asc)]));
-                const esds = fbox("esds", 0, 0, descr(3, cat([w16(t.id), Uint8Array.of(0), dcd, descr(6, Uint8Array.of(2))])));
-                entry = box("mp4a", zeros(6), w16(1), zeros(8), w16(t.channels), w16(16), w16(0), w16(0), w32(t.scale * 65536), esds);
-            }
-            const stbl = box("stbl", fbox("stsd", 0, 0, w32(1), entry), fbox("stts", 0, 0, w32(0)), fbox("stsc", 0, 0, w32(0)), fbox("stsz", 0, 0, w32(0), w32(0)), fbox("stco", 0, 0, w32(0)));
-            const dinf = box("dinf", fbox("dref", 0, 0, w32(1), fbox("url ", 0, 1)));
-            const head = video ? fbox("vmhd", 0, 1, zeros(8)) : fbox("smhd", 0, 0, zeros(4));
-            return box("trak", tkhd, box("mdia", mdhd, hdlr, box("minf", head, dinf, stbl)));
-        }
-        function initSegment(tracks) {
-            const ftyp = box("ftyp", ascii("isom"), w32(512), ascii("isomiso6mp41"));
-            const mvhd = fbox("mvhd", 0, 0, w32(0), w32(0), w32(1000), w32(0), w32(0x10000), w16(0x100), zeros(10), MATRIX, zeros(24), w32(tracks.length + 1));
-            const trex = tracks.map((t) => fbox("trex", 0, 0, w32(t.id), w32(1), w32(0), w32(0), w32(0)));
-            return cat([ftyp, box("moov", mvhd, ...tracks.map(trakBox), box("mvex", ...trex))]);
-        }
-        // One moof + mdat for the given tracks: [{ id, tfdt (track ticks), samples: [{ data, dur, flags, cts }] }]
-        function fragment(seq, tracks) {
-            let moofSize = 8 + 16, mdat = 0;
-            const withCts = tracks.map((t) => t.samples.some((s) => s.cts));
-            tracks.forEach((t, i) => { moofSize += 8 + 16 + 20 + 12 + 8 + t.samples.length * (withCts[i] ? 16 : 12); });
-            let offset = moofSize + 8;
-            const trafs = tracks.map((t, i) => {
-                const entries = [];
-                for (const s of t.samples) { entries.push(w32(s.dur), w32(s.data.length), w32(s.flags)); if (withCts[i]) entries.push(w32(s.cts >>> 0)); mdat += s.data.length; }
-                const trun = fbox("trun", withCts[i] ? 1 : 0, 0x701 | (withCts[i] ? 0x800 : 0), w32(t.samples.length), w32(offset), ...entries);
-                offset += t.samples.reduce((a, s) => a + s.data.length, 0);
-                return box("traf", fbox("tfhd", 0, 0x20000, w32(t.id)), fbox("tfdt", 1, 0, w64(Math.max(0, t.tfdt))), trun);
-            });
-            const moof = box("moof", fbox("mfhd", 0, 0, w32(seq)), ...trafs);
-            const data = [];
-            for (const t of tracks) for (const s of t.samples) data.push(s.data);
-            return cat([moof, w32(mdat + 8), ascii("mdat"), ...data]);
-        }
-
-        // ------------------------------------------------------------------ reading existing fMP4
-        function* boxes(b, s = 0, e = b.length) {
-            while (s + 8 <= e) {
-                let n = rd32(b, s), hdr = 8;
-                if (n === 1) { n = rd32(b, s + 8) * 4294967296 + rd32(b, s + 12); hdr = 16; } else if (n === 0) n = e - s;
-                if (n < hdr || s + n > e) return;
-                yield { type: String.fromCharCode(b[s + 4], b[s + 5], b[s + 6], b[s + 7]), start: s, body: s + hdr, end: s + n };
-                s += n;
-            }
-        }
-        const find = (b, parent, type) => { for (const x of boxes(b, parent.body, parent.end)) if (x.type === type) return x; return null; };
-        // MSE codec string of one sample entry
-        function entryCodec(b, e) {
-            const t = e.type;
-            if (t === "avc1" || t === "avc3") { const c = find(b, { body: e.body + 78, end: e.end }, "avcC"); return c ? "avc1." + hex2(b[c.body + 1]) + hex2(b[c.body + 2]) + hex2(b[c.body + 3]) : ""; }
-            if (t === "hvc1" || t === "hev1") {
-                const c = find(b, { body: e.body + 78, end: e.end }, "hvcC");
-                if (!c) return "";
-                const o = c.body, compat = rd32(b, o + 2);
-                let rev = 0;
-                for (let i = 0; i < 32; i++) if (compat & (1 << i)) rev |= 1 << (31 - i);
-                const cons = [...b.subarray(o + 6, o + 12)].map(hex2).join(".").replace(/(\.00)+$/, "");
-                return `${t}.${["", "A", "B", "C"][b[o] >> 6]}${b[o] & 31}.${(rev >>> 0).toString(16)}.${b[o + 1] & 32 ? "H" : "L"}${b[o + 11]}${cons ? "." + cons : ""}`.replace(/\.\./g, ".");
-            }
-            if (t === "mp4a") {
-                const es = find(b, { body: e.body + 28, end: e.end }, "esds");
-                if (!es) return "mp4a.40.2";
-                let i = es.body + 4, ot = 0x40, aot = 2;
-                const tag = () => { const k = b[i++]; let n = 0, c; do { c = b[i++]; n = (n << 7) | (c & 127); } while (c & 128); return [k, n]; };
-                for (let g = 0; g < 4 && i < es.end; g++) {
-                    const [k] = tag();
-                    if (k === 3) i += 3; else if (k === 4) { ot = b[i]; i += 13; } else if (k === 5) { aot = b[i] >> 3; break; }
-                }
-                return ot === 0x6b || ot === 0x69 ? "mp3" : "mp4a.40." + aot;
-            }
-            return { Opus: "opus", fLaC: "flac", "ac-3": "ac-3", "ec-3": "ec-3", av01: "" }[t] || "";
-        }
-        // Looks into an init segment: { codecs, video, scales: {trackId: timescale} }
-        function mp4Info(b) {
-            const info = { codecs: [], video: false, scales: {} };
-            for (const moov of boxes(b)) {
-                if (moov.type !== "moov") continue;
-                for (const trak of boxes(b, moov.body, moov.end)) {
-                    if (trak.type !== "trak") continue;
-                    const tkhd = find(b, trak, "tkhd"), mdia = find(b, trak, "mdia");
-                    if (!tkhd || !mdia) continue;
-                    const id = rd32(b, tkhd.body + (b[tkhd.body] === 1 ? 20 : 12)), mdhd = find(b, mdia, "mdhd"), hdlr = find(b, mdia, "hdlr");
-                    if (mdhd) info.scales[id] = rd32(b, mdhd.body + (b[mdhd.body] === 1 ? 20 : 12));
-                    if (hdlr && String.fromCharCode(...b.subarray(hdlr.body + 8, hdlr.body + 12)) === "vide") info.video = true;
-                    const minf = find(b, mdia, "minf"), stbl = minf && find(b, minf, "stbl"), stsd = stbl && find(b, stbl, "stsd");
-                    if (!stsd) continue;
-                    for (const e of boxes(b, stsd.body + 8, stsd.end)) { const c = entryCodec(b, e); if (c) info.codecs.push(c); }
-                }
-            }
-            return info;
-        }
-        // Decode time (seconds) of the first fragment in an fMP4 segment, or null.
-        function firstDecodeTime(b, scales) {
-            for (const moof of boxes(b)) {
-                if (moof.type !== "moof") continue;
-                for (const traf of boxes(b, moof.body, moof.end)) {
-                    if (traf.type !== "traf") continue;
-                    const tfhd = find(b, traf, "tfhd"), tfdt = find(b, traf, "tfdt");
-                    if (!tfhd || !tfdt) continue;
-                    const scale = scales[rd32(b, tfhd.body + 4)] || 90000;
-                    const t = b[tfdt.body] === 1 ? rd32(b, tfdt.body + 4) * 4294967296 + rd32(b, tfdt.body + 8) : rd32(b, tfdt.body + 4);
-                    return t / scale;
-                }
-            }
-            return null;
-        }
-
-        // ------------------------------------------------------------------ the player
-        const sniff = (b) => {
-            if (b.length < 8) return "";
-            for (let i = 0; i < 188 && i + 376 < b.length; i++) if (b[i] === 0x47 && b[i + 188] === 0x47 && b[i + 376] === 0x47) return "ts";
-            if (b[0] === 0x47 && b.length < 564) return "ts";
-            const t = String.fromCharCode(b[4], b[5], b[6], b[7]);
-            if (t === "ftyp" || t === "styp" || t === "moof" || t === "moov" || t === "sidx") return "mp4";
-            const i = id3Tags(b).end;
-            if (adtsHead(b, i)) return "aac";
-            if (mpegHead(b, i)) return "mp3";
-            return b[0] === 0x47 ? "ts" : "";
-        };
-        const MS_OK = (m) => { try { return MediaSource.isTypeSupported(m); } catch (e) { return false; } };
-
-        class Hls {
-            static isSupported() {
-                return typeof MediaSource !== "undefined" && (MS_OK('audio/mp4; codecs="mp4a.40.2"') || MS_OK("audio/mpeg"));
-            }
-            constructor(cfg) {
-                this.cfg = { maxBufferLength: 30, backBufferLength: 120, liveSyncCount: 3, fragRetries: 3, levelRetries: 3, ...cfg };
-                this.levels = [];
-                this.media = null;
-                this.url = "";
-                this.live = false;
-                this.bandwidth = 0;
-                this._auto = true;
-                this._cur = -1;          // level the next segment comes from
-                this._shown = -1;        // level of the last appended segment
-                this._ev = {};
-                this._gen = 0;
-                this._maps = new Map();
-                this._keys = new Map();
-                this._resetPlayback();
-            }
-            on(ev, fn) { (this._ev[ev] || (this._ev[ev] = [])).push(fn); return this; }
-            off(ev, fn) { const l = this._ev[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } return this; }
-            _emit(ev, data) { for (const fn of (this._ev[ev] || []).slice()) { try { fn(ev, data); } catch (e) { console.error(e); } } }
-
-            get currentLevel() { return this._shown >= 0 ? this._shown : this._cur; }
-            set currentLevel(v) {
-                if (v < 0 || v >= this.levels.length) { this._auto = true; return; }
-                this._auto = false;
-                this._pending = { type: "level", idx: v };
-                this._poke();
-            }
-            get loadLevel() { return this._cur; }
-            set loadLevel(v) { this.currentLevel = v; }
-            get autoLevelEnabled() { return this._auto; }
-
-            loadSource(url) {
-                // A second loadSource starts over from the new manifest: without this the loading loop would keep the old levels and never fetch the new playlist.
-                this.url = absUrl(url, location.href);
-                this.levels = [];
-                this._cur = -1;
-                this._shown = -1;
-                if (this.media) { this._rebuildMediaSource(); this._run(); }
-            }
-            attachMedia(el) {
-                if (this.media && this._onSeeking) this.media.removeEventListener("seeking", this._onSeeking); // a second attach must not leak the first listener
-                this.media = el;
-                clearInterval(this._timer); // a second attach must not leak the first watcher
-                this._resetPlayback(); // a new MediaSource means a new SourceBuffer: the old init-segment and placement state must not be reused
-                const ms = (this.ms = new MediaSource());
-                const obj = URL.createObjectURL(ms);
-                this._objUrl = obj;
-                this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
-                this._onSeeking = () => this._seeking();
-                el.addEventListener("seeking", this._onSeeking);
-                el.src = obj;
-                this._timer = setInterval(() => this._watch(), 1000);
-                if (this.url) this._run();
-            }
-            destroy() {
-                this._gen++;
-                if (this._abort) this._abort.abort();
-                clearInterval(this._timer);
-                const el = this.media;
-                if (el) {
-                    el.removeEventListener("seeking", this._onSeeking);
-                    if (this._objUrl && el.src === this._objUrl) el.removeAttribute("src");
-                }
-                try { if (this.ms && this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
-                if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch (e) {} } // also covers an attach whose sourceopen never fired
-                this.media = this.ms = this.sb = null;
-                this._ev = {};
-                this._resetPlayback(); // and an attachMedia after this starts with a clean SourceBuffer, not the old init-segment key
-            }
-            // Rebuilds the MediaSource and carries on from the playhead (VOD) or the live edge.
-            recoverMediaError() {
-                const el = this.media;
-                if (!el) return;
-                const t = el.currentTime;
-                this._rebuildMediaSource();
-                if (!this.live) this._resumeAt = t;
-                this._run();
-            }
-            // A fresh MediaSource on the attached element with clean per-run state (the old SourceBuffer goes with the old MediaSource).
-            _rebuildMediaSource() {
-                const el = this.media;
-                this._gen++;
-                if (this._abort) this._abort.abort();
-                try { if (this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
-                this.sb = null;
-                const ms = (this.ms = new MediaSource());
-                const obj = (this._objUrl = URL.createObjectURL(ms));
-                this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
-                this._resetPlayback();
-                el.src = obj;
-            }
-
-            _resetPlayback() {
-                this.sb = null; this.mime = ""; this._initKey = null; this._tsOff = null; this._sbOff = 0;
-                this.nextSn = null; this._ring = []; this._tl = {}; this._base = 0; this._pending = null;
-                this._placed = false; this._seq = 1; this._lastT = -1; this._stuck = 0; this._misses = 0;
-                this._seekTo = null; this._seqStart = null; this._vtrack = null; this._resumeAt = null;
-            }
-            _fatal(err, type, details) {
-                if (!this.media && !this.ms) return;
-                this._gen++;
-                if (this._abort) this._abort.abort();
-                this._emit(Events.ERROR, { type: type || ErrorTypes.OTHER_ERROR, details: details || "error", fatal: true, error: err, reason: err && err.message });
-            }
-            _poke() { if (this._fragAc) this._fragAc.abort(); if (this._wake) this._wake(); }
-            _idle(ms) {
-                return new Promise((res) => {
-                    const done = () => { clearTimeout(t); this._wake = null; res(); };
-                    const t = setTimeout(done, ms);
-                    this._wake = done;
-                });
-            }
-            _run() {
-                const gen = ++this._gen;
-                if (this._abort) this._abort.abort();
-                const ac = (this._abort = new AbortController());
-                this._loop(gen, ac.signal).catch((err) => {
-                    if (gen !== this._gen || ac.signal.aborted) return;
-                    if (err && err.name === "NetErr") this._fatal(err.cause, ErrorTypes.NETWORK_ERROR, err.details);
-                    else if (err && err.name === "MediaErr") this._fatal(err.cause, ErrorTypes.MEDIA_ERROR, err.details);
-                    else this._fatal(err, ErrorTypes.OTHER_ERROR, "internalError");
-                });
-            }
-
-            // ---- playlists
-            async _text(url, sig, details) {
-                try { return await fetchRetry(url, { signal: sig, text: true, timeout: 10000, retries: this.cfg.levelRetries }); }
-                catch (e) { if (sig.aborted) throw e; throw Object.assign(new Error(e.message), { name: "NetErr", cause: e, details }); }
-            }
-            async _loadManifest(sig) {
-                const text = await this._text(this.url, sig, "manifestLoadError");
-                const levels = parseMaster(text, this.url);
-                if (levels) this.levels = levels;
-                else {
-                    const d = parseMedia(text, this.url);
-                    if (!d) throw Object.assign(new Error("not a playlist"), { name: "NetErr", details: "manifestParsingError" });
-                    this.levels = [{ url: this.url, bitrate: 0, averageBitrate: 0, width: 0, height: 0, name: "", audioCodec: "", videoCodec: "", codecSet: "", details: d, at: performance.now() }];
-                }
-                this._cur = this._pickStart();
-                this._emit(Events.MANIFEST_PARSED, { levels: this.levels, firstLevel: this._cur });
-            }
-            _pickStart() {
-                if (this.levels.length < 2) return 0;
-                const est = this.bandwidth || (navigator.connection && navigator.connection.downlink * 1e6) || 5e6;
-                let pick = 0;
-                this.levels.forEach((l, i) => { if ((l.averageBitrate || l.bitrate) <= est * 0.8) pick = i; });
-                return pick;
-            }
-            async _loadLevel(idx, sig) {
-                const lv = this.levels[idx];
-                const text = await this._text(lv.url, sig, "levelLoadError");
-                const d = parseMedia(text, lv.url);
-                if (!d) throw Object.assign(new Error("empty playlist"), { name: "NetErr", details: "levelEmptyError" });
-                lv.details = d;
-                lv.at = performance.now();
-                if (idx === this._cur) this.live = d.live;
-                this._emit(Events.LEVEL_LOADED, { level: idx, details: d });
-            }
-
-            // ---- the loading loop
-            async _loop(gen, sig) {
-                const ok = () => gen === this._gen && !sig.aborted;
-                if (!this.levels.length) await this._loadManifest(sig);
-                await this._opened;
-                if (!ok()) return;
-                while (ok()) {
-                    if (this._pending) { const p = this._pending; this._pending = null; await this._apply(p, sig); continue; }
-                    const lv = this.levels[this._cur], d = lv.details;
-                    const age = performance.now() - (lv.at || 0);
-                    if (!d || (d.live && ((this.nextSn !== null && this.nextSn > d.endSn && age > Math.max(1000, d.target * 500)) || age > d.target * 3000))) {
-                        await this._loadLevel(this._cur, sig);
-                        continue;
-                    }
-                    this.live = d.live;
-                    if (this.nextSn === null) this._startPosition(d);
-                    if (this.nextSn < d.startSn) this.nextSn = d.startSn; // fell out of the live window
-                    if (this.nextSn > d.endSn) {
-                        if (d.ended) { this._endOfStream(); await this._idle(1000); } else await this._idle(Math.max(500, d.target * 250));
-                        continue;
-                    }
-                    if (this._ahead() >= this.cfg.maxBufferLength) { await this._idle(400); continue; }
-                    await this._fragment(d.frags[this.nextSn - d.startSn], this._cur, d, sig, ok);
-                }
-            }
-            _startPosition(d) {
-                if (this._resumeAt != null) {
-                    const t = this._resumeAt;
-                    this._resumeAt = null;
-                    const f = d.frags.find((x) => t < x.start + x.dur) || d.frags[0];
-                    if (!d.live) { this.nextSn = f.sn; this._base = f.start; this._seekTo = t; return; }
-                }
-                if (d.live) { this.nextSn = Math.max(d.startSn, d.endSn - this.cfg.liveSyncCount + 1); this._base = 0; }
-                else { this.nextSn = d.startSn; this._base = 0; }
-            }
-            _ahead() {
-                const sb = this.sb, el = this.media;
-                if (!sb || !el) return 0;
-                const t = el.currentTime, b = sb.buffered;
-                let end = t;
-                for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.3 && b.end(i) > end) end = b.end(i);
-                return end - t;
-            }
-            _inBuffer(t) {
-                const b = this.sb && this.sb.buffered;
-                if (!b) return false;
-                for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i)) return true;
-                return false;
-            }
-
-            // ---- one segment: download, decrypt, convert, append
-            async _fragment(frag, idx, d, sig, ok) {
-                const lv = this.levels[idx];
-                const fc = (this._fragAc = new AbortController());
-                const stop = () => fc.abort();
-                sig.addEventListener("abort", stop, { once: true });
-                const t0 = performance.now();
-                let data, unit;
-                try {
-                    const headers = frag.range ? { Range: `bytes=${frag.range.offset}-${frag.range.offset + frag.range.length - 1}` } : undefined;
-                    try { data = await fetchRetry(frag.url, { signal: fc.signal, headers, retries: this.cfg.fragRetries, timeout: 30000 }); }
-                    catch (e) {
-                        if (fc.signal.aborted) return; // superseded by a seek or a level change
-                        if (d.live && e && (e.status === 404 || e.status === 410) && ++this._misses < 6) { lv.at = 0; this.nextSn = null; await this._idle(1000); return; }
-                        throw Object.assign(new Error(e.message), { name: "NetErr", cause: e, details: "fragLoadError" });
-                    }
-                    const secs = Math.max(0.01, (performance.now() - t0) / 1000);
-                    if (this._pending || !ok()) return;
-                    if (frag.key) data = await this._decrypt(data, frag, fc.signal);
-                    if (this._pending || !ok()) return;
-                    unit = await this._convert(data, frag, lv, d, fc.signal);
-                    if (this._pending || !ok()) return;
-                    if (!unit) { this.nextSn = frag.sn + 1; return; } // nothing usable in this segment (e.g. video without parameter sets yet): move on, or the same one would be refetched forever
-                    await this._append(unit, fc.signal);
-                    this._misses = 0;
-                    this._afterAppend(frag, idx, unit, d);
-                    this._abr(data.length, secs, frag, idx);
-                } finally {
-                    sig.removeEventListener("abort", stop);
-                    if (this._fragAc === fc) this._fragAc = null;
-                }
-            }
-            async _decrypt(data, frag, sig) {
-                const k = frag.key;
-                if (k.method !== "AES-128" || !k.uri) throw Object.assign(new Error("unsupported encryption " + k.method), { name: "NetErr", details: "keyLoadError" });
-                let p = this._keys.get(k.uri);
-                if (!p) {
-                    p = fetchRetry(k.uri, { signal: sig, retries: 2, timeout: 10000 }).then((raw) => crypto.subtle.importKey("raw", raw, "AES-CBC", false, ["decrypt"]));
-                    this._keys.set(k.uri, p);
-                    p.catch(() => this._keys.delete(k.uri));
-                }
-                const iv = new Uint8Array(16);
-                if (k.iv) { const h = k.iv.replace(/^0x/i, "").padStart(32, "0").slice(-32); for (let i = 0; i < 16; i++) iv[i] = parseInt(h.substr(i * 2, 2), 16); }
-                else for (let i = 15, n = frag.sn; i >= 0 && n > 0; i--, n = Math.floor(n / 256)) iv[i] = n & 255;
-                try { return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, await p, data)); }
-                catch (e) { if (sig.aborted) throw e; throw Object.assign(new Error("decryption failed"), { name: "NetErr", cause: e, details: "keyLoadError" }); }
-            }
-            async _initFor(map, sig) {
-                const id = map.url + (map.range ? "@" + map.range.offset : "");
-                let p = this._maps.get(id);
-                if (!p) {
-                    const headers = map.range ? { Range: `bytes=${map.range.offset}-${map.range.offset + map.range.length - 1}` } : undefined;
-                    p = fetchRetry(map.url, { signal: sig, headers, retries: 2 });
-                    this._maps.set(id, p);
-                    p.catch(() => this._maps.delete(id));
-                }
-                return { id, bytes: await p };
-            }
-            _media(err, details) { return Object.assign(new Error(err), { name: "MediaErr", details }); }
-
-            // -> { mime, init, initKey, media, mode, start, end, id3 }: what the SourceBuffer needs for this segment
-            async _convert(data, frag, lv, d, sig) {
-                const kind = sniff(data);
-                if (kind === "mp4") return this._passthrough(data, frag, lv, sig);
-                if (!kind) throw this._media("unrecognized segment format", "fragParsingError");
-                let dm;
-                if (kind === "ts") dm = demuxTs(data);
-                else {
-                    const { tags, end } = id3Tags(data);
-                    const a = walkAudio(data.subarray(end), kind);
-                    const stamp = tags.map(id3Time).find((x) => x != null);
-                    dm = { audio: a && { ...a, pts: stamp != null ? stamp : null }, video: null, id3: tags.map((t) => ({ data: t, pts: stamp || 0 })), unsupported: [] };
-                }
-                if (dm.id3.length) this._emit(Events.FRAG_PARSING_METADATA, { frag, samples: dm.id3.map((x) => ({ data: x.data, pts: x.pts })) });
-                if (!dm.audio && !dm.video) {
-                    if (dm.unsupported.length) throw this._media("unsupported stream type " + dm.unsupported.join(","), "unsupportedCodecError");
-                    throw this._media("no audio or video in segment", "fragParsingError");
-                }
-                if (dm.audio && dm.audio.kind === "mp3") {
-                    // MPEG audio goes in raw: the browser lays the frames out one after the other.
-                    if (!MS_OK("audio/mpeg")) throw this._media("MP3 is not supported here", "bufferIncompatibleCodecsError");
-                    const media = cat(dm.audio.frames);
-                    return { mime: "audio/mpeg", init: null, initKey: "mp3", media, mode: "sequence", start: this._base, id3: dm.id3 };
-                }
-                return this._remux(dm, frag);
-            }
-            _remux(dm, frag) {
-                const tracks = [], init = [];
-                const firsts = [dm.audio && dm.audio.pts, dm.video && dm.video.pts].filter((x) => x != null);
-                const ref = firsts.length ? Math.min(...firsts) : 0;
-                let sig = "", codecs = [], start = Infinity, end = 0;
-                // timeline of one track: continuous from the previous segment, re-synced after a jump in the stream's own clock
-                const place = (key, first, secs) => {
-                    let st = this._tl[key];
-                    let at;
-                    if (!st) { st = this._tl[key] = { off: this._base - ref, end: 0 }; at = (first != null ? first : ref) + st.off; }
-                    else {
-                        const act = first != null ? first + st.off : st.end;
-                        if (first != null && Math.abs(act - st.end) > 0.5) st.off += st.end - act;
-                        at = st.end;
-                    }
-                    st.end = at + secs;
-                    start = Math.min(start, at); end = Math.max(end, st.end);
-                    return at;
-                };
-                if (dm.audio) {
-                    const a = dm.audio, c = a.cfg, n = a.frames.length;
-                    const asc = c.aot < 31 ? Uint8Array.of((c.aot << 3) | (c.sf >> 1), ((c.sf & 1) << 7) | (c.ch << 3)) : null;
-                    const t = { id: 1, kind: "audio", scale: c.rate, channels: c.ch || 2, asc, tfdt: 0, samples: a.frames.map((f) => ({ data: f, dur: 1024, flags: 0x2000000, cts: 0 })) };
-                    t.tfdt = Math.round(place("a", a.pts, (n * 1024) / c.rate) * c.rate);
-                    tracks.push(t);
-                    sig += `a${c.aot}.${c.sf}.${c.ch}`;
-                    codecs.push("mp4a.40." + c.aot);
-                    init.push(t);
-                }
-                if (dm.video) {
-                    const v = dm.video;
-                    const have = this._vtrack;
-                    const sps = v.sps || (have && have.sps), pps = v.pps || (have && have.pps);
-                    if (!sps || !pps) { // no parameter sets yet: wait for a segment that carries them
-                        if (!dm.audio) return null;
-                    } else {
-                        const { width, height } = spsSize(sps);
-                        const t = (this._vtrack = { id: 2, kind: "video", scale: 90000, sps, pps, width, height, tfdt: 0, samples: [] });
-                        const s = v.samples;
-                        let total = 0;
-                        t.samples = s.map((x, i) => {
-                            const dur = i + 1 < s.length ? Math.max(1, Math.round((s[i + 1].dts - x.dts) * 90000)) : Math.max(1, Math.round((i ? (x.dts - s[0].dts) / i : 1 / 30) * 90000));
-                            total += dur;
-                            return { data: x.data, dur, flags: x.key ? 0x2000000 : 0x1010000, cts: Math.max(0, Math.round((x.pts - x.dts) * 90000)) };
-                        });
-                        t.tfdt = Math.round(place("v", v.pts, total / 90000) * 90000);
-                        tracks.push(t);
-                        sig += `v${hex2(sps[1])}${hex2(sps[2])}${hex2(sps[3])}.${width}x${height}`;
-                        codecs.unshift("avc1." + hex2(sps[1]) + hex2(sps[2]) + hex2(sps[3]));
-                        init.push(t);
-                    }
-                }
-                if (!tracks.length) return null;
-                const mime = `${tracks.some((t) => t.kind === "video") ? "video" : "audio"}/mp4; codecs="${codecs.join(",")}"`;
-                return { mime, init: initSegment(init), initKey: sig, media: fragment(this._seq++, tracks), mode: "segments", start, end, id3: dm.id3 };
-            }
-            async _passthrough(data, frag, lv, sig) {
-                let init = null, key = "", info = null;
-                if (frag.map) { const m = await this._initFor(frag.map, sig); init = m.bytes; key = m.id; info = mp4Info(init); }
-                else info = mp4Info(data);
-                let codecs = info.codecs.join(",") || lv.codecSet;
-                const mime = `${info.video || lv.videoCodec ? "video" : "audio"}/mp4${codecs ? `; codecs="${codecs}"` : ""}`;
-                // A discontinuity can restart the media clock: re-derive the offset so the segment lands where the buffered media ends.
-                // frag.start is relative to the current playlist window (it shifts on every live reload), so it is not used here; with nothing
-                // buffered yet, _base already holds the start position (seek or run start).
-                if (frag.disc) { this._tsOff = null; if (this._ring.length) this._base = this._ring[this._ring.length - 1].end; }
-                if (this._tsOff === null) { // place the first segment of a run at the playlist position (VOD) or at 0 (live)
-                    const t = firstDecodeTime(data, info.scales);
-                    this._tsOff = t == null ? 0 : this._base - t;
-                }
-                return { mime, init, initKey: key || "inline", media: data, mode: "segments", offset: this._tsOff, start: null, end: null, id3: [] };
-            }
-
-            // ---- the SourceBuffer
-            _op(fn) {
-                return new Promise((res, rej) => {
-                    const sb = this.sb;
-                    if (!sb || this.ms.readyState === "closed") return rej(this._media("media source closed", "bufferAppendError"));
-                    const done = () => { sb.removeEventListener("updateend", done); sb.removeEventListener("error", fail); res(); };
-                    const fail = () => { sb.removeEventListener("updateend", done); sb.removeEventListener("error", fail); rej(this._media("buffer error", "bufferAppendError")); };
-                    sb.addEventListener("updateend", done);
-                    sb.addEventListener("error", fail);
-                    try { fn(sb); } catch (e) { sb.removeEventListener("updateend", done); sb.removeEventListener("error", fail); rej(e); }
-                });
-            }
-            async _ensureBuffer(u) {
-                const ms = this.ms;
-                if (!this.sb) {
-                    if (!MS_OK(u.mime)) throw this._media("unsupported codec " + u.mime, "bufferIncompatibleCodecsError");
-                    try { this.sb = ms.addSourceBuffer(u.mime); } catch (e) { throw this._media(e.message, "bufferAddCodecError"); }
-                    this.mime = u.mime;
-                    if (/^video\//.test(u.mime)) this._emit(Events.VIDEO_FOUND, { mime: u.mime }); // the page may be showing a sound-only player
-                    try { this.sb.mode = u.mode; } catch (e) {}
-                    try { ms.duration = this.live ? Infinity : this.levels[this._cur].details.total; } catch (e) {}
-                } else if (u.mime !== this.mime) {
-                    if (!MS_OK(u.mime)) throw this._media("unsupported codec " + u.mime, "bufferIncompatibleCodecsError");
-                    if (!this.sb.changeType) throw this._media("codec change not supported", "bufferIncompatibleCodecsError");
-                    if (this.sb.updating) await this._op(() => {});
-                    this.sb.changeType(u.mime);
-                    this.mime = u.mime;
-                    this._initKey = null;
-                }
-            }
-            async _append(u, sig) {
-                await this._ensureBuffer(u);
-                const sb = this.sb;
-                if (sb.updating) await this._op(() => {});
-                if (u.offset !== undefined && sb.timestampOffset !== u.offset) sb.timestampOffset = u.offset;
-                if (u.mode === "sequence" && this._seqStart != null) { sb.timestampOffset = this._seqStart; this._seqStart = null; }
-                const put = (bytes) => this._appendBytes(bytes);
-                if (u.init && u.initKey !== this._initKey) { await put(u.init); this._initKey = u.initKey; }
-                else if (!u.init && u.initKey !== this._initKey) this._initKey = u.initKey;
-                await put(u.media);
-            }
-            async _appendBytes(bytes) {
-                for (let tries = 0; ; tries++) {
-                    try { return await this._op((sb) => sb.appendBuffer(bytes)); }
-                    catch (e) {
-                        if (!e || e.name !== "QuotaExceededError" || tries > 2) throw e && e.name === "MediaErr" ? e : this._media((e && e.message) || "append failed", "bufferAppendError");
-                        // buffer full: drop what has been played, then shrink the target so it does not happen again
-                        const t = this.media.currentTime, b = this.sb.buffered;
-                        if (b.length && t - b.start(0) > 1) await this._op((sb) => sb.remove(b.start(0), t - 1));
-                        else this.cfg.maxBufferLength = Math.max(8, this._ahead() * 0.7);
-                        this._prune();
-                    }
-                }
-            }
-            _prune() {
-                const b = this.sb && this.sb.buffered;
-                if (!b || !b.length) { this._ring.length = 0; return; }
-                const s = b.start(0);
-                while (this._ring.length && this._ring[0].end <= s) this._ring.shift();
-            }
-            _afterAppend(frag, idx, u, d) {
-                const sb = this.sb, b = sb.buffered, el = this.media;
-                const bEnd = b.length ? b.end(b.length - 1) : 0;
-                const start = u.start != null ? u.start : this._ring.length ? this._ring[this._ring.length - 1].end : this._base;
-                const end = u.end != null ? u.end : bEnd;
-                this._ring.push({ sn: frag.sn, level: idx, start, end, tl: JSON.parse(JSON.stringify(this._tl)) });
-                if (this._ring.length > 600) this._ring.shift();
-                this.nextSn = frag.sn + 1;
-                if (!this._placed && b.length) { // first data of a run: put the playhead on it
-                    this._placed = true;
-                    const want = this._seekTo != null ? this._seekTo : el.currentTime;
-                    this._seekTo = null;
-                    if (!this._inBuffer(want)) { try { el.currentTime = b.start(0); } catch (e) {} }
-                    else if (want !== el.currentTime) { try { el.currentTime = want; } catch (e) {} }
-                }
-                if (this.live && this.ms.setLiveSeekableRange && b.length) { try { this.ms.setLiveSeekableRange(b.start(0), bEnd); } catch (e) {} }
-                if (this._shown !== idx) { this._shown = idx; this._emit(Events.LEVEL_SWITCHED, { level: idx }); }
-                this._emit(Events.FRAG_BUFFERED, { frag });
-                // played media beyond the back buffer goes
-                const keep = this.cfg.backBufferLength;
-                if (b.length && el.currentTime - b.start(0) > keep + 10 && !sb.updating) {
-                    try { sb.remove(b.start(0), el.currentTime - keep); } catch (e) {}
-                }
-                if (!d.live && frag.sn === d.endSn) this._endOfStream();
-            }
-            _endOfStream() {
-                const ms = this.ms, sb = this.sb;
-                if (ms && sb && ms.readyState === "open" && !sb.updating) { try { ms.endOfStream(); } catch (e) {} }
-            }
-
-            // ---- adaptive quality
-            _abr(bytes, secs, frag, idx) {
-                const bps = (bytes * 8) / secs;
-                this.bandwidth = this.bandwidth ? this.bandwidth * 0.6 + bps * 0.4 : bps;
-                if (!this._auto || this.levels.length < 2 || this._pending) return;
-                const rate = (l) => l.averageBitrate || l.bitrate;
-                let target = 0;
-                this.levels.forEach((l, i) => { if (rate(l) <= this.bandwidth * 0.75) target = i; });
-                if (target < idx) this._cur = target;                                     // too slow: step down at once
-                else if (target > idx && this._ahead() > frag.dur * 1.5) this._cur = idx + 1; // plenty buffered: step up one level
-                if (this._cur !== idx && !this.levels[this._cur].details) this._wake && this._wake();
-            }
-
-            // ---- seeking, manual level changes
-            _seeking() {
-                const el = this.media;
-                if (!el || !this.sb) return;
-                const t = el.currentTime;
-                if (this._inBuffer(t)) return;
-                if (this.live) {
-                    const b = this.sb.buffered;
-                    if (b.length && t < b.start(0)) el.currentTime = b.start(0);
-                    return;
-                }
-                this._pending = { type: "seek", t };
-                this._poke();
-            }
-            async _apply(p, sig) {
-                const sb = this.sb, el = this.media;
-                const wipe = async (from) => {
-                    if (!sb || !sb.buffered.length) return;
-                    if (sb.updating) await this._op(() => {});
-                    await this._op((s) => s.remove(from, Infinity));
-                };
-                if (p.type === "seek") {
-                    const d = this.levels[this._cur].details;
-                    const f = d.frags.find((x) => p.t < x.start + x.dur) || d.frags[d.frags.length - 1];
-                    if (this._inBuffer(p.t)) return;
-                    await wipe(0);
-                    this._ring.length = 0; this._tl = {}; this._tsOff = null; this._base = f.start;
-                    if (this.mime === "audio/mpeg") this._seqStart = f.start;
-                    this.nextSn = f.sn;
-                } else if (p.type === "level") {
-                    const keepOld = p.idx === this._cur && this._shown === this._cur;
-                    this._cur = p.idx;
-                    if (keepOld) return;
-                    const t = el ? el.currentTime : 0;
-                    const cut = this._ring.find((e) => e.end > t + 0.5);
-                    if (cut && sb) { // everything after the segment being played is replaced by the new quality
-                        await wipe(cut.end);
-                        this._ring = this._ring.filter((e) => e.end <= cut.end);
-                        this._tl = JSON.parse(JSON.stringify(cut.tl));
-                        if (this.mime === "audio/mpeg") this._seqStart = cut.end;
-                        this.nextSn = cut.sn + 1;
-                    }
-                    if (!this.levels[this._cur].details) await this._loadLevel(this._cur, sig);
-                }
-            }
-
-            // ---- watchdog: start-up gaps, small gaps, frozen playback
-            _watch() {
-                const el = this.media, sb = this.sb;
-                if (!el || !sb) return;
-                if (this.live && this.ms.setLiveSeekableRange && sb.buffered.length) { try { this.ms.setLiveSeekableRange(sb.buffered.start(0), sb.buffered.end(sb.buffered.length - 1)); } catch (e) {} }
-                if (el.paused || el.ended || el.seeking) { this._stuck = 0; this._lastT = el.currentTime; return; }
-                const t = el.currentTime, b = sb.buffered;
-                if (el.readyState < 3 && b.length) {
-                    let next = -1;
-                    for (let i = 0; i < b.length; i++) if (b.start(i) > t && b.start(i) - t < 2.5) { next = b.start(i); break; }
-                    if (next >= 0 && !this._inBuffer(t)) { try { el.currentTime = next + 0.02; } catch (e) {} this._stuck = 0; return; }
-                    if (this._inBuffer(t) && t === this._lastT && this._ahead() > 0.5) {
-                        if (++this._stuck > 3) { this._stuck = 0; this._emit(Events.ERROR, { type: ErrorTypes.MEDIA_ERROR, details: "bufferStalledError", fatal: true }); return; }
-                        try { el.currentTime = t + 0.1; } catch (e) {}
-                    }
-                } else this._stuck = 0;
-                this._lastT = t;
-            }
-        }
-
-        Hls.Events = Events;
-        Hls.ErrorTypes = ErrorTypes;
-        return Hls;
-    })();
-    </script>
 </body>
 </html>
