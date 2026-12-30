@@ -116,7 +116,7 @@ jobs:
 
               if (node.tagName === "script" && !("src" in attrs) && content.trim()) {
                 const type = (attrs.type || "").trim().toLowerCase().split(";")[0];
-                if (!type || type === "module" || attrs.id === "hlsSrc" ||
+                if (!type || type === "module" ||
                     /^(text|application)\/(javascript|ecmascript)$/.test(type)) {
                   if (type === "module") {
                     const r = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: content, encoding: "utf8" });
@@ -145,23 +145,30 @@ jobs:
               const original = fs.readFileSync(file, "utf8");
               validate(original, file);
 
-              const result = await minify(original, {
+              let result = await minify(original, {
                 collapseWhitespace: true,
                 conservativeCollapse: true,
+                preserveLineBreaks: false,
+                collapseBooleanAttributes: true,
+                removeScriptTypeAttributes: true,
+                removeStyleLinkTypeAttributes: true,
                 removeOptionalTags: false,
                 removeComments: true,
                 normalizeAttributeValues: false,
                 minifyCSS: true,
+                // Local names are shortened; top-level names stay, because inline handlers and
+                // separate <script> blocks share them.
                 minifyJS: {
-                  compress: true,
-                  mangle: false,
-                  keep_fnames: true,
-                  keep_classnames: true,
+                  compress: { passes: 3 },
+                  mangle: true,
                   format: { comments: false }
                 }
               });
 
               if (!result || !result.trim()) throw Error(`${file}: empty minification output`);
+              // html-minifier leaves JSON blocks alone; "<" stays escaped so the block can't close early.
+              result = result.replace(/(<script\b[^>]*type="application\/(?:ld\+)?json"[^>]*>)([\s\S]*?)(<\/script>)/gi,
+                (all, open, body, close) => body.trim() ? open + JSON.stringify(JSON.parse(body)).replace(/</g, "\\u003c") + close : all);
               const { scripts, styles } = validate(result, file);
               const tmp = `${file}.min`;
               fs.writeFileSync(tmp, result);
@@ -233,10 +240,8 @@ jobs:
               } else {
                 result = (await minify(source, {
                   module: isModule,
-                  compress: true,
-                  mangle: false,
-                  keep_fnames: true,
-                  keep_classnames: true,
+                  compress: { passes: 3 },
+                  mangle: true,
                   format: { comments: false }
                 })).code;
                 checkJs(result, file, isModule);
