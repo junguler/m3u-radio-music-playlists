@@ -1,60 +1,65 @@
-# m3u radio music playlists
+<a name="top"></a>
 
-<table align="center">
+<h1 align="center">m3u radio music playlists</h1>
+
+<p align="center"><img src="stuff/velociraptor.gif" alt="velociraptor"></p>
+
+## Index of content
+
+<div align="center">
+<table>
 <tr>
-<td><img align="right" src="stuff/velociraptor.gif" alt="velociraptor"></td>
+<td valign="top">
+<ul>
+<li><a href="#dedicated-file-previewer">Dedicated file previewer</a></li>
+<li><a href="#how-to-listen">How to listen</a></li>
+<li><a href="#what-do-these-genre-names-even-mean">What do these genre names even mean?</a></li>
+<li><a href="#check-for-dead-links-without-using-code">Check for dead links without using code</a></li>
+<li><a href="#how-to-add-metadata">How to add metadata</a></li>
+<li><a href="#how-to-add-station-logos">How to add station logos</a></li>
+<li><a href="#how-to-design-station-logos">How to design station logos</a></li>
+</ul>
+</td>
+<td valign="top">
+<ul>
+<li><a href="#convert-to-and-from-different-playlist-formats">Convert to and from different playlist formats</a></li>
+<li><a href="#how-to-download-from-a-station">How to download from a station</a></li>
+<li><a href="#how-to-download-this-repo">How to download this repo</a></li>
+<li><a href="#git-stats">Git stats</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#you">You</a></li>
+<li><a href="#me">Me</a></li>
+</ul>
+</td>
+<td valign="top">
+<ul>
+<li><a href="#related-projects">Related projects</a></li>
+<li><a href="#friends-of-the-repo">Friend(s) of the repo</a></li>
+<li><a href="#in-the-wild">In the wild</a></li>
+<li><a href="#acknowledgement-thanks">Acknowledgement</a></li>
+<li><a href="#behind-the-scenes">Behind the scenes</a></li>
+<li><a href="#legends">Legends</a></li>
+</ul>
+</td>
 </tr>
 </table>
+</div>
 
-<br>
+<p align="center"><img src="stuff/alpaca.gif" alt="alpaca"></p>
 
-### Index of content
-
-* [Dedicated file previewer](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#dedicated-file-previewer)
-* [How to listen](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#how-to-listen)
-* [What do these genre names even mean?](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#what-do-these-genre-names-even-mean)
-* [Check for dead links without using code](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#check-for-dead-links-without-using-code)
-* [How to add metadata](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#how-to-add-metadata)
-* [How to add station logos](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#how-to-add-station-logos)
-* [How to design station logos](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#how-to-design-station-logos)
-* [Convert to and from different playlist formats](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#convert-to-and-from-different-playlist-formats)
-* [How to download from a station](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#how-to-download-from-a-station)
-* [How to download this repo](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#how-to-download-this-repo)
-* [Git stats](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#git-stats)
-* [Sources](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#sources)
-* [You](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#you)
-* [Me](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#me)
-* [Related projects](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#related-projects)
-* [Friend(s) of the repo](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#friends-of-the-repo)
-* [In the wild](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#in-the-wild)
-* [Acknowledgement](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#acknowledgement-thanks)
-* [Behind the scenes](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#behind-the-scenes)
-* [Legends](https://github.com/junguler/m3u-radio-music-playlists?tab=readme-ov-file#legends)
-
-<br>
-
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/alpaca.gif" alt="alpaca"></td>
-</tr>
-</table>
-
-<br>
-
-### Dedicated file previewer
+## Dedicated file previewer
 if you don't like how the github file viewer looks, you can open the dedicated file viewer [here](https://junguler.github.io/m3u-radio-music-playlists/), which is a better viewing experience (i think). there are also two more variants of this page: [player](https://junguler.github.io/m3u-radio-music-playlists/player.html) which is the player section of the file viewer as a standalone page, it already has built-in playlists using my rest-api if you don't want to import or link your own playlists, and [mini](https://junguler.github.io/m3u-radio-music-playlists/mini.html) which is a pared-down, essentials-only version of the file viewer, especially designed for lower-powered devices and a bloat-free listening experience
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### How to listen
+## How to listen
 
-#### on the web
+### on the web
 a newly curated list of playlists containing many (500k+) checked streams from this repo can be listened to using this [web radio player](https://junguler.github.io/m3u-player-web/)
-
-<br>
 
 additionally, all of the stream files in the root folder of this repo can be listened to using their own page and the amazing [webamp player](https://github.com/captbaritone/webamp). use the playlist buttons or click on the entries and hit play
 
+<div align="center">
 <table>
 <thead>
 <tr>
@@ -197,11 +202,14 @@ additionally, all of the stream files in the root folder of this repo can be lis
 <td colspan="4"></td>
 </tr>
 </tbody></table>
-
-<br>
+</div>
 
 to listen to other m3u playlists in this repo, click on the specific repo for each folder and listen to them from there
 
+<details>
+<summary><b>repo</b></summary>
+<br>
+<div align="center">
 <table>
 <thead>
 <tr>
@@ -299,6 +307,8 @@ to listen to other m3u playlists in this repo, click on the specific repo for ea
 <td colspan="2"></td>
 </tr>
 </tbody></table>
+</div>
+</details>
 
 if you are on a chromium-based web browser (chrome, vivaldi, opera, edge, etc.), you are not able to listen to most of the streams. here is an explanation from [chrome support](https://support.google.com/chrome/thread/29505473?hl=en&msgid=29673696) which tells you why this happens and how to fix it
 
@@ -315,9 +325,7 @@ alternatively, use this [M3U radio player](https://junguler.github.io/M3U-radio-
 * click on the folder icon to load your local m3u playlist
 * click on the globe icon to load an online playlist (a raw github address for example)
 
-<br>
-
-#### on windows, mac and linux
+### on windows, mac and linux
 
 * KODI: a complete solution of all things iptv and much more
 * MPV: for the tinkerer types, see my [config files](https://github.com/junguler/win_confs/tree/main/mpv/portable_config) for an example
@@ -325,24 +333,18 @@ alternatively, use this [M3U radio player](https://junguler.github.io/M3U-radio-
 * AIMP: suggested by [@lux5am](https://github.com/lux5am) in [#23](https://github.com/junguler/m3u-radio-music-playlists/discussions/23), a winamp clone with everything you might need to listen and record radio
 * Transistor: suggested by [@Mohammed-Lahboub](https://github.com/Mohammed-Lahboub) in [#63](https://github.com/junguler/m3u-radio-music-playlists/issues/63), a lightweight, open-source radio player available on F-Droid featuring a very clean interface and a smooth radio listening experience
 
-note: i need to investigate players for other devices and i will update this section later. if you know of a good program to use, please let me know
+> note: i need to investigate players for other devices and i will update this section later. if you know of a good program to use, please let me know
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/turtle.gif" alt="turtle"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/turtle.gif" alt="turtle"></p>
 
-<br>
-
-### What do these genre names even mean?
+## What do these genre names even mean?
 you might not know what every genre name means, i'm the same, so you can either search for it online or check out my [repo](https://github.com/junguler/music_genres_explained) that has explanations for almost every music genre you see here
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### Check for dead links without using code
+## Check for dead links without using code
 unlike most music websites and other highly curated selections, my repo does not actively check for dead/off-air links due to the large number of stations (more than 1 million unique stream links) and this being a one-man project. i do have a folder called `+checked+`, but even that was only checked on the date i pushed the update, using american ips (github's), so things may not work in your region. so let's explain how you can check links for yourself without needing to know any coding
 
 with the help of chatgpt, i've made a simple [m3u link checker](https://junguler.github.io/M3U-link-checker/) web page. it has 3 main features:
@@ -367,45 +369,39 @@ now click on `Select All`, then `Copy`, and paste it into a txt editor. save it 
 
 ![cat-catch step 3](https://raw.githubusercontent.com/junguler/m3u-radio-music-playlists/main/stuff/cat_catch3.jpg)
 
-note: this method does not give you the stream title (tho most streams broadcast their names pretty regularly), and you have to wait for links to load, so keep that in mind
+> note: this method does not give you the stream title (tho most streams broadcast their names pretty regularly), and you have to wait for links to load, so keep that in mind
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/duck.gif" alt="duck"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/duck.gif" alt="duck"></p>
 
-<br>
-
-### How to add metadata
+## How to add metadata
 these playlists lack file type (mp3, aac, etc.) and bitrate (128kbps, 360kbps, etc.) metadata. there are a few reasons for this: firstly, i didn't know how to scrape them initially, secondly, many websites don't expose these to scrape, and finally, i think having them there makes people skip "low quality" streams and miss out on potentially great radio stations. but that doesn't mean nobody wants them, so with the help of claude and chatgpt, i've made an [m3u metadata embedder](https://junguler.github.io/M3U-Metadata-embedder/) page. it's set up in a very similar way to the m3u link checker and there is relative feature parity between them
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### How to add station logos
+## How to add station logos
 station logos are included in playlists where possible, but many of them don't have any. with the help of claude, i've made an [m3u logo embedder](https://junguler.github.io/M3U-Logo-embedder/) page. it's set up exactly like the other helpers i've made and included here, and it's the best effort i can make to give you the ability to have more station logos in your playlists
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### How to design station logos
+## How to design station logos
 so you ran your playlist thru the logo embedder but some stations still don't have a logo? with the help of claude, i've made an [m3u logo designer](https://junguler.github.io/M3U-Logo-designer/) page. it has many options for gradients, effects, fonts, sizes, colors, etc., and it creates jpg logos to your liking and bundles them beside the m3u playlist so they can be used together if the radio player supports relative paths like kodi. or you could upload the images to github or elsewhere and include the base path to that address in the page so they are automatically inserted in the playlist
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### Convert to and from different playlist formats
+## Convert to and from different playlist formats
 m3u playlists not working for you, or your favorite player doesn't support them? with help from chatgpt, i've made a [radio playlist converter](https://junguler.github.io/Radio-playlist-converter/) page that can convert these playlists to other formats (pls, xspf, wpl, asx, csv, json and plain text urls). you can also use this page to convert any playlist in these formats to m3u/m3u8
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### How to download from a station
+## How to download from a station
 
-#### as a long audio file
+### as a long audio file
 
 downloading from these m3u files directly is not possible as far as i know, since they contain multiple streams. but if you want to download from a particular stream, you can do it with ffmpeg. i'm using the most popular (first) stream in `trance.m3u` to showcase this. in your terminal, change the directory to where you want the file to be downloaded (note that lines starting with # are not actual streams, they are there to embed extra info for your media player)
 
-```
+```bash
 ffmpeg -y -i http://stream.dancewave.online:8080/dance.mp3 -c copy dancewave.mp3
 ```
 
@@ -413,19 +409,19 @@ change the filename at the end to whatever you like. as ffmpeg suggests, when yo
 
 because these are online streams, there is no way to download the whole thing since they are constantly changing, but you can set a hard limit for when the recording stops using the timeout command on bash/zsh shells
 
-```
+```bash
 timeout 60 ffmpeg -y -i http://stream.dancewave.online:8080/dance.mp3 -c copy dancewave.mp3
 ```
 
 the above command saves about one minute of the live audio stream. you can specify longer times by adding `m` for minutes, `h` for hours or `d` for days right after the number (no dash). these can also be used with decimals for more control, so one and a half minutes can be set with `1.5m` and 3 hours and 45 minutes can be set with `3.75h`
 
-```
+```bash
 timeout 1h ffmpeg -y -i http://stream.dancewave.online:8080/dance.mp3 -c copy dancewave.mp3
 ```
 
 another, more elegant way to do this is to use ffmpeg to segment these files at your desired interval and use a timestamp as the filename. the code was copied from [here](https://write.corbpie.com/ffmpeg-saving-stream-in-intervals-with-date-time-as-filename/)
 
-```
+```bash
 ffmpeg -i http://stream.dancewave.online:8080/dance.mp3 -c copy -f segment -strftime 1 -segment_time 60 %Y-%m-%d-%H-%M-%S.mp3
 ```
 
@@ -433,17 +429,9 @@ this will save a new mp3 file every minute. if you want to make this longer, cha
 
 this command can also be stopped using the `ctrl + c` shortcut or the timeout command showcased above, so adding `timeout 1h` in front of it stops the whole process after an hour
 
-<br>
+<p align="center"><img src="stuff/kangaroo.gif" alt="kangaroo"></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/kangaroo.gif" alt="kangaroo"></td>
-</tr>
-</table>
-
-<br>
-
-#### as individual songs
+### as individual songs
 
 i have been looking for a way to do this for a while. i found this program [streamwriter](https://streamwriter.org/en/downloads/) that does this, but unfortunately it's only available on windows. this [winehq page](https://appdb.winehq.org/objectManager.php?sClass=application&iId=19745) lists the program as platinum, so it should work with wine without any issues, but i have not tested it myself since i'm not on linux at the moment and don't have a virtual machine ready either
 
@@ -459,53 +447,41 @@ now paste it into the area shown below and click the button next to it to start 
 
 once you are happy with the number of songs downloaded, right-click the stream and click `stop recording after current title`
 
-note that in some rare cases a stream does not broadcast song titles. if you happen to come across one of these, there is really nothing else you can do and the program will continuously record the stream until you stop it manually
+> note that in some rare cases a stream does not broadcast song titles. if you happen to come across one of these, there is really nothing else you can do and the program will continuously record the stream until you stop it manually
 
 if you prefer to stay on the command line, use the [streamripper](https://streamripper.sourceforge.net/) program: change the directory to the folder you want to save songs in and run
 
-```
+```bash
 streamripper http://51.89.148.171:8022/stream/1/ -u Mozilla/5.0 -l 3600
 ```
 
 this command will download this stream `http://51.89.148.171:8022/stream/1/` for 1 hour, split all the songs, and use mozilla as the user agent. for more examples, visit the man page for the program
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/frog.gif" alt="frog"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/frog.gif" alt="frog"></p>
 
-<br>
+## How to download this repo
 
-### How to download this repo
-
-#### using git
+### using git
 
 run a git clone on this repo:
 
-```
+```bash
 git clone https://github.com/junguler/m3u-radio-music-playlists.git
 ```
 
 for further updates, cd into the folder and run `git pull`
 
-#### as a zip file
+### as a zip file
 
 download the [auto-generated zip file](https://github.com/junguler/m3u-radio-music-playlists/archive/refs/heads/main.zip)
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/sheep.gif" alt="sheep"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/sheep.gif" alt="sheep"></p>
 
-<br>
-
-### Git stats
+## Git stats
 
 since the traffic section of the insights tab is hidden from other viewers of this repo, i'm going to include and update the stats here every two weeks so you can get a feel for how this repo is doing
 
@@ -515,20 +491,18 @@ since the traffic section of the insights tab is hidden from other viewers of th
 
 ![git stats 3](https://raw.githubusercontent.com/junguler/m3u-radio-music-playlists/main/stuff/stats_3.jpg)
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/shark.gif" alt="shark"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/shark.gif" alt="shark"></p>
 
-<br>
-
-### Sources
+## Sources
 
 here is a list of websites i've already scraped and included m3u streams from in this repo
 
+<details>
+<summary><b>Website / Folder / Script</b></summary>
+<br>
+<div align="center">
 <table>
 <thead>
 <tr>
@@ -890,7 +864,7 @@ here is a list of websites i've already scraped and included m3u streams from in
 <td>59</td>
 <td><a href="http://l.lixty.com/en">http://l.lixty.com/en</a></td>
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/tree/main/lixty">/lixty</a></td>
-<td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/lixty.app.sh">lixty.sh</a></td>
+<td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/lixty.sh">lixty.sh</a></td>
 </tr>
 <tr>
 <td>60</td>
@@ -941,59 +915,51 @@ here is a list of websites i've already scraped and included m3u streams from in
 <td><a href="https://github.com/junguler/m3u-radio-music-playlists/blob/main/stuff/tuner.radio.sh">tuner.radio.sh</a></td>
 </tr>
 </tbody></table>
+</div>
+</details>
 
 my future plans for this repo are to keep scraping online radio websites, if and when i find one or a few that are easy enough for me to scrape or not overly complicated (unlike websites that have a cipher system to hide stream links or use services like cloudflare to avoid being easily scraped)
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/sloth.gif" alt="sloth"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/sloth.gif" alt="sloth"></p>
 
-<br>
-
-### You
+## You
 
 * found a bug or issue? open an issue or discussion
 * know a radio website you'd like to see scraped? suggest it to me
 * have knowledge of how to improve something? don't hesitate to share it with me
 
-### Me
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## Me
 
 * i'm planning to extend this repo as much as possible
 * trying to improve the quality of everything regarding this repo
 * looking for more websites to scrape
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/parrot.gif" alt="parrot"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/parrot.gif" alt="parrot"></p>
 
-<br>
-
-### Related projects
+## Related projects
 
 * [focus](https://github.com/gabrielproencaalves/focus) by [gabriel proenca alves](https://github.com/gabrielproencaalves): a fork of this repo that includes a script to easily listen to m3u streams using the [mpg123](https://www.mpg123.de/) linux audio player
 * [\*-moode](https://github.com/konzumpro/m3u-radio-music-playlists-moode) by [konzumpro](https://github.com/konzumpro): a fork of this repo that converts m3u files in the root of this repo to [MoOde](https://github.com/moode-player/moode)-compatible stream files
 * [pyradio-m3u-to-playlist](https://github.com/LionyxML/pyradio-m3u-to-playlist) by [Rahul M. Juliato (LionyxML)](https://github.com/LionyxML): converts any m3u file to [pyradio](https://github.com/coderholic/pyradio)-compatible csv playlist file, and includes the everything-full.m3u file in this repo as a quick way to generate a playlist
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### Friend(s) of the repo
+## Friend(s) of the repo
 
 * [fony repo](https://github.com/wadadawadada/fony) + [fony website](https://fony.fun/) by [@wadadawadada](https://github.com/wadadawadada), described by the author as "FONY is more than just a music player — it's a revolutionary Web3 platform designed for infinite global music streaming, blending freedom, decentralization, and cutting-edge technology."
 * [radio by jamalxcode](https://github.com/jamalxcode/radio) + [the player](https://radio.sala.company/), an ai-assisted player made by [@jamalxcode](https://github.com/jamalxcode) that has genuinely interesting features (such as station metadata and a list of songs listened to) which i stole for my own file viewer. among its many data sources, it includes a subset of my own playlists too. this is an active project, so make sure to check back later for improvements
 * [onlyai.fm by Waldemar](https://onlyai.fm/), originally suggested to me in [#74](https://github.com/junguler/m3u-radio-music-playlists/issues/74) by the owner [@LastSamuraj](https://github.com/LastSamuraj). this website is made to submit and listen to ai-generated music, and it has the option of listening to individual songs or to radio stations, of which i have an m3u here: [only-ai_fm](https://github.com/junguler/m3u-radio-music-playlists/blob/main/extras/only-ai_fm.m3u) (named weirdly, hey i can't help myself)
 * [@KevinPfeiffer](https://github.com/KevinPfeiffer) for adding the [sunshine-live.de.m3u](https://github.com/junguler/m3u-radio-music-playlists/blob/main/extras/sunshine-live.de.m3u) playlist. he initially wanted to learn how to scrape websites, so i told him about the cat-catch trick (documented in this readme). he then opened a pull request, but i denied it because this is a solo project and i'm weird like that. he graciously agreed to have his playlist included via my own commit instead
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### In the wild
+## In the wild
 
 these are some of the places that use playlists from this repo and build upon them, they are neither directly related to this repo nor friends of it
 
@@ -1011,17 +977,11 @@ these are some of the places that use playlists from this repo and build upon th
 
 * a few other projects and lists also link to this repo, [music megathread](https://github.com/MoonWalker440/Music-Megathread) lists it under podcasts / radio, [iptv action](https://github.com/mymel2001-holder/iptv-action) uses several m3u files from this repo alongside other sources for its github action, which checks the source playlists and builds usa iptv playlists, [recommended radio streams](https://github.com/deroverda/recommended-radio-streams) lists it under station directories and describes it as a github scrape of 50+ directory sites into genre-sorted playlists, with over a million unique streams
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/rhino.gif" alt="rhino"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/rhino.gif" alt="rhino"></p>
 
-<br>
-
-### Acknowledgement, Thanks
+## Acknowledgement, Thanks
 
 * to github for hosting this repo and the free access to its pages and actions
 * to all of the website owners and admins for making those awesome radio websites
@@ -1029,25 +989,19 @@ these are some of the places that use playlists from this repo and build upon th
 * to all those websites i stole code snippets from to scrape these websites
 * to you
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-<table align="center">
-<tr>
-<td><img align="right" src="stuff/raccoon.gif" alt="raccoon"></td>
-</tr>
-</table>
+<p align="center"><img src="stuff/raccoon.gif" alt="raccoon"></p>
 
-<br>
-
-### Behind the scenes
+## Behind the scenes
 
 if you are interested in how i actually scrape websites, i've made a markdown file that goes thru the nitty-gritty of it all. you can find it [here](https://github.com/junguler/how_to_m3u)
 
 this repo was made possible by github actions. you can see my temp repo [here](https://github.com/junguler/m3u-temp) for more details and access to the raw, unedited files
 
-<br>
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-### legends
+## legends
 
 because this repo has some quirky names and weird wording, here's a little guide to what they mean and why they're the way they are
 
@@ -1064,3 +1018,5 @@ because this repo has some quirky names and weird wording, here's a little guide
 | `extras/` | playlists that weren't substantial enough to have their own folders |
 | root playlists | 95 playlists kept around for backward compatibility with people who hardcoded their scripts or projects to this repo. they're updated from time to time, but they only barely scratch the surface of what's in here |
 | `index.html` / `generate_index.js` / `deploy.yml` | the three main pieces behind the file viewer. `index.html` is the viewer itself, `generate_index.js` builds the file indexes it uses, and `deploy.yml` prepares and deploys the site through github actions. the viewer shows the checked versions of folders instead of their unchecked copies. the big everything files are still listed, but link to github rather than being hosted on pages |
+
+<p align="right"><a href="#top">↑ back to top</a></p>
