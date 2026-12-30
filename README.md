@@ -206,9 +206,6 @@ additionally, all of the stream files in the root folder of this repo can be lis
 
 to listen to other m3u playlists in this repo, click on the specific repo for each folder and listen to them from there
 
-<details>
-<summary><b>repo</b></summary>
-<br>
 <div align="center">
 <table>
 <thead>
@@ -308,7 +305,6 @@ to listen to other m3u playlists in this repo, click on the specific repo for ea
 </tr>
 </tbody></table>
 </div>
-</details>
 
 if you are on a chromium-based web browser (chrome, vivaldi, opera, edge, etc.), you are not able to listen to most of the streams. here is an explanation from [chrome support](https://support.google.com/chrome/thread/29505473?hl=en&msgid=29673696) which tells you why this happens and how to fix it
 
